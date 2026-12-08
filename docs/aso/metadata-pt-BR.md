@@ -167,6 +167,6 @@ Fluxo para testar:
 3. Enviar mensagem / abrir Ações (posse)
 4. Avisos → Preferências de push
 
-Política de privacidade: https://[SEU-DOMINIO]/privacidade-mobile
-Suporte: suporte@operax.digital
+Política de privacidade: https://operax.digital/politica-de-privacidade
+Suporte: contato@operax.digital (página https://operax.digital/contato)
 ```

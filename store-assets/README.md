@@ -48,7 +48,7 @@ Workflow: https://expo.dev/accounts/operaxdigitals-team/projects/operax/workflow
 - [ ] Upload feature graphic (Play)  
 - [ ] Upload screenshots (iOS 01–10, Android 01–08)  
 - [ ] Colar metadados de `docs/aso/metadata-pt-BR.md`  
-- [ ] Privacy URL live: `https://operax.digital/privacidade-mobile`  
+- [x] Privacy URL live: `https://operax.digital/politica-de-privacidade` (seção 12 é a do app)  
 - [ ] Preencher senha demo em `review/APP_REVIEW_NOTES.md`  
 - [x] Build Android AAB (link acima)  
 - [ ] Build iOS após `credentials:configure-build`  
