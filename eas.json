@@ -39,7 +39,10 @@
     "production": {
       "ios": {
         "ascAppId": "6845007493",
-        "appleTeamId": "2HXX34R2X8"
+        "appleTeamId": "2HXX34R2X8",
+        "ascApiKeyPath": "./AuthKey_TNBTXCMN87.p8",
+        "ascApiKeyIssuerId": "cd28785f-9303-40ef-b14b-ac54c8adf40b",
+        "ascApiKeyId": "TNBTXCMN87"
       },
       "android": {
         "serviceAccountKeyPath": "./fcm-service-account.json",

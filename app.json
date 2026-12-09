@@ -8,7 +8,7 @@
     "scheme": "operax",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": true,
+      "supportsTablet": false,
       "bundleIdentifier": "digital.operax.mobile",
       "infoPlist": {
         "UIBackgroundModes": [
