@@ -7,6 +7,18 @@ Locale: **Brazil / Portuguese (Brazil)**.
 
 ## Apple App Store
 
+### No ar no App Store Connect desde 09/12/2026
+
+- Nome: `Operax: Atendimento e Fila`. Subtítulo: `Vendas, agenda e treino`.
+- Categorias: Negócios e Produtividade. Classificação 9+ (chat entre pessoas).
+- Texto promocional: `Atendimento, vendas no balcão e agenda para a equipe. Aulas, treino e corrida com GPS para os clientes. Tudo da sua empresa no Operax, no celular.`
+- Palavras-chave: `crm,recepção,whatsapp,mensagem,cliente,pdv,caixa,agenda,treino,academia,personal,corrida,gps,equipe`
+- Descrição: o texto do Google Play em uso desde 16/11/2026 (abaixo), com a linha "Treinos do app Saúde no seu histórico".
+- Grátis, 174 países (fora a China continental, que pede declaração de IA). Sem Mac nem Vision Pro. Lançamento manual depois da aprovação.
+
+As opções abaixo são o estudo original.
+
+
 ### Title options (≤30)
 
 | # | Title | Chars | Keywords |

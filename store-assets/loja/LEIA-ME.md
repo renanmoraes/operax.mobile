@@ -20,6 +20,7 @@ Ficaram de fora agenda, avisos, transferência, o mosaico "E muito mais" e os sl
 
 | Pasta | Onde sobe |
 |-------|-----------|
+| `envio/ios/iphone-6.3/01..06.png` | App Store, iPhone 6,3" (o espaço obrigatório desde 12/2026; redimensionadas das de 6,9") |
 | `envio/ios/iphone-6.9/01..06.png` | App Store, iPhone 6,9" |
 | `envio/ios/iphone-6.5/01..06.png` | App Store, iPhone 6,5" |
 | `envio/android/phone/01..06.png` | Google Play, celular |
