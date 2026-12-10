@@ -1104,38 +1104,71 @@
     ],
     "ipad": [
       {
-        "id": "s_mwhs6tji_a",
+        "id": "ipad-01",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "pt-BR": "Atendimento"
         },
         "headline": {
-          "en": "Made for\nthe big screen."
+          "pt-BR": "Atendimento\n*no bolso.*"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/ipad/pt-BR/staff-01-atendimento.png"
       },
       {
-        "id": "s_mwhs6tji_b",
-        "layout": "device-bottom",
-        "label": {
-          "en": "FEATURE 01"
-        },
-        "headline": {
-          "en": "Built for\nfocus."
-        },
-        "screenshot": ""
-      },
-      {
-        "id": "s_mwhs6tji_c",
+        "id": "ipad-02",
         "layout": "device-top",
         "label": {
-          "en": "FEATURE 02"
+          "pt-BR": "IA no atendimento"
         },
         "headline": {
-          "en": "Always within reach."
+          "pt-BR": "Resumo e resposta\n*prontos.*"
         },
-        "screenshot": "",
+        "screenshot": "/screenshots/apple/ipad/pt-BR/staff-04-resumo-ia.png"
+      },
+      {
+        "id": "ipad-03",
+        "layout": "device-bottom",
+        "label": {
+          "pt-BR": "PDV no celular"
+        },
+        "headline": {
+          "pt-BR": "Pese por *valor.*\nVenda no kg."
+        },
+        "screenshot": "/screenshots/apple/ipad/pt-BR/staff-06b-pdv-teclado.png"
+      },
+      {
+        "id": "ipad-04",
+        "layout": "device-bottom",
+        "label": {
+          "pt-BR": "PDV no celular"
+        },
+        "headline": {
+          "pt-BR": "Receba e dê\no *troco.*"
+        },
+        "screenshot": "/screenshots/apple/ipad/pt-BR/staff-06c-pdv-troco.png"
+      },
+      {
+        "id": "ipad-05",
+        "layout": "device-top",
+        "label": {
+          "pt-BR": "Para o cliente"
+        },
+        "headline": {
+          "pt-BR": "Aceite a vaga\n*na hora.*"
+        },
+        "screenshot": "/screenshots/apple/ipad/pt-BR/client-03-aula.png",
         "inverted": true
+      },
+      {
+        "id": "ipad-06",
+        "layout": "device-bottom",
+        "label": {
+          "pt-BR": "Treino"
+        },
+        "headline": {
+          "pt-BR": "Treino com\n*cronômetro.*"
+        },
+        "screenshot": "/screenshots/apple/ipad/pt-BR/client-06-sessao.png"
       }
     ],
     "tvos": [
@@ -1378,61 +1411,71 @@
     ],
     "duo-outer": [
       {
-        "id": "s_mwhs6tji_x",
+        "id": "duo-outer-01",
         "layout": "hero",
         "label": {
-          "en": "MEET YOUR APP"
+          "pt-BR": "Atendimento"
         },
         "headline": {
-          "en": "Everything,\none hand."
+          "pt-BR": "Atendimento\n*no bolso.*"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/duo-outer/pt-BR/staff-01-atendimento.png"
       },
       {
-        "id": "s_mwhs6tji_y",
+        "id": "duo-outer-02",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 01"
+          "pt-BR": "IA no atendimento"
         },
         "headline": {
-          "en": "One idea\nper screen."
+          "pt-BR": "Resumo e resposta\n*prontos.*"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/duo-outer/pt-BR/staff-04-resumo-ia.png"
       },
       {
-        "id": "s_mwhs6tji_z",
-        "layout": "two-devices",
+        "id": "duo-outer-03",
+        "layout": "device-bottom",
         "label": {
-          "en": "OPEN IT"
+          "pt-BR": "PDV no celular"
         },
         "headline": {
-          "en": "Open it for\nthe full view."
+          "pt-BR": "Pese por *valor.*\nVenda no kg."
         },
-        "screenshot": "",
-        "screenshotSecondary": ""
+        "screenshot": "/screenshots/apple/duo-outer/pt-BR/staff-06b-pdv-teclado.png"
       },
       {
-        "id": "s_mwhs6tji_10",
+        "id": "duo-outer-04",
+        "layout": "device-bottom",
+        "label": {
+          "pt-BR": "PDV no celular"
+        },
+        "headline": {
+          "pt-BR": "Receba e dê\no *troco.*"
+        },
+        "screenshot": "/screenshots/apple/duo-outer/pt-BR/staff-06c-pdv-troco.png"
+      },
+      {
+        "id": "duo-outer-05",
         "layout": "device-top",
         "label": {
-          "en": "FEATURE 02"
+          "pt-BR": "Para o cliente"
         },
         "headline": {
-          "en": "Flip the contrast."
+          "pt-BR": "Aceite a vaga\n*na hora.*"
         },
-        "screenshot": "",
+        "screenshot": "/screenshots/apple/duo-outer/pt-BR/client-03-aula.png",
         "inverted": true
       },
       {
-        "id": "s_mwhs6tji_11",
-        "layout": "no-device",
+        "id": "duo-outer-06",
+        "layout": "device-bottom",
         "label": {
-          "en": "MORE"
+          "pt-BR": "Treino"
         },
         "headline": {
-          "en": "And so\nmuch more."
+          "pt-BR": "Treino com\n*cronômetro.*"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/duo-outer/pt-BR/client-06-sessao.png"
       }
     ],
     "duo-outer-landscape": [
@@ -1473,50 +1516,71 @@
     ],
     "duo-inner": [
       {
-        "id": "s_mwhs6tji_15",
+        "id": "duo-inner-01",
         "layout": "hero",
         "label": {
-          "en": "UNFOLD IT"
+          "pt-BR": "Atendimento"
         },
         "headline": {
-          "en": "Room for\nthe whole view."
+          "pt-BR": "Atendimento\n*no bolso.*"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/duo-inner/pt-BR/staff-01-atendimento.png"
       },
       {
-        "id": "s_mwhs6tji_16",
+        "id": "duo-inner-02",
         "layout": "device-bottom",
         "label": {
-          "en": "FEATURE 01"
+          "pt-BR": "IA no atendimento"
         },
         "headline": {
-          "en": "One idea\nper screen."
+          "pt-BR": "Resumo e resposta\n*prontos.*"
         },
-        "screenshot": ""
+        "screenshot": "/screenshots/apple/duo-inner/pt-BR/staff-04-resumo-ia.png"
       },
       {
-        "id": "s_mwhs6tji_17",
-        "layout": "two-devices",
+        "id": "duo-inner-03",
+        "layout": "device-bottom",
         "label": {
-          "en": "FOLDED + OPEN"
+          "pt-BR": "PDV no celular"
         },
         "headline": {
-          "en": "Turn it, open it,\nkeep going."
+          "pt-BR": "Pese por *valor.*\nVenda no kg."
         },
-        "screenshot": "",
-        "screenshotSecondary": ""
+        "screenshot": "/screenshots/apple/duo-inner/pt-BR/staff-06b-pdv-teclado.png"
       },
       {
-        "id": "s_mwhs6tji_18",
+        "id": "duo-inner-04",
+        "layout": "device-bottom",
+        "label": {
+          "pt-BR": "PDV no celular"
+        },
+        "headline": {
+          "pt-BR": "Receba e dê\no *troco.*"
+        },
+        "screenshot": "/screenshots/apple/duo-inner/pt-BR/staff-06c-pdv-troco.png"
+      },
+      {
+        "id": "duo-inner-05",
         "layout": "device-top",
         "label": {
-          "en": "FEATURE 02"
+          "pt-BR": "Para o cliente"
         },
         "headline": {
-          "en": "Flip the contrast."
+          "pt-BR": "Aceite a vaga\n*na hora.*"
         },
-        "screenshot": "",
+        "screenshot": "/screenshots/apple/duo-inner/pt-BR/client-03-aula.png",
         "inverted": true
+      },
+      {
+        "id": "duo-inner-06",
+        "layout": "device-bottom",
+        "label": {
+          "pt-BR": "Treino"
+        },
+        "headline": {
+          "pt-BR": "Treino com\n*cronômetro.*"
+        },
+        "screenshot": "/screenshots/apple/duo-inner/pt-BR/client-06-sessao.png"
       }
     ],
     "duo-inner-landscape": [

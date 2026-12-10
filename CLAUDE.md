@@ -33,4 +33,8 @@ Rodar: `npx expo start`
   Checklist de envio: `docs/aso/store-readiness-checklist.md`.
 - Capturas de tela: rodar `npx expo start --web`, entrar no modo demo (equipe e cliente) e capturar em 430×932
   (iPhone 6,7") ou direto no iPhone com o Expo Go.
+- iPhone Duo (tela de fora e de dentro) e iPad 13": capturas no tamanho de cada tela com
+  `scripts/capture-store-sizes.mjs` (modo demo exportado, API apontada para endereço morto). Passo a passo em
+  `store-assets/loja/LEIA-ME.md`. O app roda no iPad (`supportsTablet`, só retrato, tela cheia): tela nova também
+  precisa abrir bem em 1032×1376, sem nada que cresça com a largura sem limite.
 

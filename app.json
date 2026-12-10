@@ -8,7 +8,8 @@
     "scheme": "operax",
     "userInterfaceStyle": "light",
     "ios": {
-      "supportsTablet": false,
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "digital.operax.mobile",
       "infoPlist": {
         "UIBackgroundModes": [

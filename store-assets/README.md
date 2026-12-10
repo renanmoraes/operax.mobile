@@ -9,6 +9,7 @@ Assets e metadados prontos para colar nas lojas. Builds via EAS Workflows.
 | `icon/icon-1024.png` | Ícone App Store / Play (1024×1024, opaco) |
 | `loja/android/feature-graphic/feature-graphic-1024x500.png` | Feature graphic Google Play |
 | `loja/ios/iphone-6.9/*.png`, `loja/ios/iphone-6.5/*.png` | 10 capturas iPhone com título (1320×2868 e 1284×2778) |
+| `loja/envio/ios/iphone-duo-externa`, `iphone-duo-interna`, `ipad-13` | 6 capturas cada para iPhone Duo (1398×2034 e 2007×2853) e iPad 13" (2064×2752) |
 | `loja/android/phone/*.png` | 8 capturas Play phone (1080×1920) |
 | `loja/gifs/` | GIFs e MP4 de atendimento, PDV e treino |
 | `loja/LEIA-ME.md` | Ordem de envio e títulos de cada slide |
@@ -47,6 +48,7 @@ Workflow: https://expo.dev/accounts/operaxdigitals-team/projects/operax/workflow
 - [ ] Upload ícone 1024  
 - [ ] Upload feature graphic (Play)  
 - [ ] Upload screenshots (iOS 01–10, Android 01–08)  
+- [ ] Upload iPad 13" e iPhone Duo (fora e dentro), 01–06 de `loja/envio/ios/`  
 - [ ] Colar metadados de `docs/aso/metadata-pt-BR.md`  
 - [x] Privacy URL live: `https://operax.digital/politica-de-privacidade` (seção 12 é a do app)  
 - [ ] Preencher senha demo em `review/APP_REVIEW_NOTES.md`  

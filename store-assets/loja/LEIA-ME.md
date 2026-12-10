@@ -23,10 +23,35 @@ Ficaram de fora agenda, avisos, transferência, o mosaico "E muito mais" e os sl
 | `envio/ios/iphone-6.3/01..06.png` | App Store, iPhone 6,3" (o espaço obrigatório desde 12/2026; redimensionadas das de 6,9") |
 | `envio/ios/iphone-6.9/01..06.png` | App Store, iPhone 6,9" |
 | `envio/ios/iphone-6.5/01..06.png` | App Store, iPhone 6,5" |
+| `envio/ios/iphone-duo-externa/01..06.png` | App Store, iPhone Duo, tela de fora (1398×2034) |
+| `envio/ios/iphone-duo-interna/01..06.png` | App Store, iPhone Duo, tela de dentro (2007×2853) |
+| `envio/ios/ipad-13/01..06.png` | App Store, iPad 13" (2064×2752). Obrigatório agora que o app roda no iPad |
 | `envio/android/phone/01..06.png` | Google Play, celular |
 | `envio/feature-graphic-1024x500.png` | Google Play, imagem de destaque |
 
 Cada loja aceita menos imagens do que o editor gera, então sobe a ordem de 01 a 06 e apaga o resto do que já estiver lá.
+
+### iPhone Duo e iPad (10/12/2026)
+
+O iPhone Duo tem seção própria no App Store Connect, com uma imagem por tela (a de fora e a de dentro). Mandar essas
+imagens põe o selo "feito para iPhone Duo" na página do app. Por enquanto é opcional; a Apple passa a exigir a partir de
+abril de 2027 para quem compilar com o SDK do iOS 27.1. O iPad 13" passa a ser obrigatório porque o app agora roda no iPad
+(`supportsTablet` no `app.json`).
+
+As capturas desses três tamanhos não são print de iPhone esticado: saem do próprio app, no tamanho de cada tela, pelo script
+`scripts/capture-store-sizes.mjs` (modo demonstração, sem falar com a API de produção). Ele grava em `raw/duo-outer/`,
+`raw/duo-inner/` e `raw/ipad/`; o editor (decks `duo-outer`, `duo-inner` e `ipad`) põe a moldura e os mesmos títulos do iPhone.
+
+Para regerar:
+
+```bash
+EXPO_PUBLIC_ALLOW_MOCK=1 EXPO_PUBLIC_API_URL=http://127.0.0.1:9 npx expo export -p web --output-dir <pasta>
+# servir <pasta> em http://127.0.0.1:8082 com volta para o index.html, depois:
+EXPO_WEB_URL=http://127.0.0.1:8082 node scripts/capture-store-sizes.mjs
+cp store-assets/raw/<aparelho>/*.png store-assets/screenshots-editor/public/screenshots/apple/<aparelho>/pt-BR/
+```
+
+No editor: iOS, Device "iPhone Duo outer", "iPhone Duo inner" ou "iPad", e **Export bundle**.
 
 ## Arquivos
 
