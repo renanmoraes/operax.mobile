@@ -42,7 +42,7 @@ const pos: Shape<typeof pt> = {
     stuck: '¿No lee? Aleja un poco el celular, enciende la linterna si está oscuro y amplía con el zoom.',
     permissionTitle: 'Cámara para leer los códigos',
     permissionText: 'Operax usa la cámara solo para leer el código de barras y el QR de los productos.',
-    allow: 'Permitir cámara',
+    allow: 'Continuar',
     settings: 'Abrir ajustes',
     unavailable: 'Este dispositivo no lee códigos con la cámara. Escribe el código o el nombre.',
     count_one: '{{count}} artículo leído',

@@ -42,7 +42,7 @@ const pos: Shape<typeof pt> = {
     stuck: 'Not reading? Move the phone back a little, turn on the flashlight if it is dark and zoom in.',
     permissionTitle: 'Camera to scan codes',
     permissionText: 'Operax only uses the camera to read product barcodes and QR codes.',
-    allow: 'Allow camera',
+    allow: 'Continue',
     settings: 'Open settings',
     unavailable: 'This device can\'t read codes with the camera. Type the code or the name.',
     count_one: '{{count}} item scanned',

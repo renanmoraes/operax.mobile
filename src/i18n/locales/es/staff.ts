@@ -77,11 +77,10 @@ const staff: Shape<typeof pt> = {
   permissions: {
     title: 'Permisos del dispositivo',
     onboardingTitle: 'Deja la app lista para la atención',
-    onboardingSub: 'Permite lo que vayas a usar. Puedes cambiarlo después en Perfil › Notificaciones y privacidad.',
-    sub: 'Si negaste algún permiso, permítelo aquí o en los ajustes del celular.',
-    enable: 'Activar',
-    allow: 'Permitir',
-    notNow: 'Ahora no',
+    onboardingSub: 'Elige lo que vas a usar. Puedes cambiarlo después en Perfil › Notificaciones y privacidad.',
+    sub: 'Mira qué puede usar la app en este dispositivo. Puedes cambiarlo en los ajustes del celular.',
+    enable: 'Continuar',
+    allow: 'Continuar',
     notifications: {
       title: 'Notificaciones',
       body: 'Mensajes nuevos de clientes, atenciones transferidas a ti, chat del equipo, agenda y avisos de Operax.',

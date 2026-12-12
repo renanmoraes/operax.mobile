@@ -26,6 +26,10 @@ Skills: `app-launch`, `app-rejection-recovery`, `aso-audit`, `android-aso`.
 
 ### Privacidade & permissões
 
+- [x] **Botão antes do pedido de permissão diz "Continuar"** (App Store 5.1.1(iv)). Em 12/12/2026 a Apple recusou a 1.2.0
+  (build 9) porque a tela de permissões mostrava "Permitir" antes do pedido de câmera e de localização. Não usar
+  Permitir, Ativar, Liberar nem "Agora não" em tela que vem antes do pedido do sistema, e não mandar a pessoa permitir.
+  Explicar para que serve pode. Quem já negou vai para os ajustes do celular.
 - [ ] Privacy Policy URL **pública** (HTTPS) específica do mobile
 - [ ] Terms of Use URL (recomendado)
 - [ ] App Privacy (ASC) preenchido: fotos, tokens push, identificadores, etc.

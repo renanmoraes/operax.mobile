@@ -27,9 +27,8 @@ const client = {
   onboarding: {
     title: 'Deixe o app do seu jeito',
     subtitle: 'Ative só o que fizer sentido para você. Dá para mudar depois no perfil.',
-    enable: 'Ativar',
-    allow: 'Permitir',
-    notNow: 'Agora não',
+    enable: 'Continuar',
+    allow: 'Continuar',
     notifications: {
       title: 'Notificações',
       body: 'Lembrete antes dos seus horários e resposta da equipe no chat.',

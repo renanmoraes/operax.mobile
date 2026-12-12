@@ -77,11 +77,10 @@ const staff: Shape<typeof pt> = {
   permissions: {
     title: 'Device permissions',
     onboardingTitle: 'Get the app ready for customer service',
-    onboardingSub: 'Allow what you will use. You can change it later in Profile › Notifications and privacy.',
-    sub: 'If you denied a permission, allow it here or in your phone settings.',
-    enable: 'Enable',
-    allow: 'Allow',
-    notNow: 'Not now',
+    onboardingSub: 'Choose what you will use. You can change it later in Profile › Notifications and privacy.',
+    sub: 'See what the app can use on this device. You can change it in your phone settings.',
+    enable: 'Continue',
+    allow: 'Continue',
     notifications: {
       title: 'Notifications',
       body: 'New customer messages, conversations transferred to you, team chat, schedule and Operax alerts.',

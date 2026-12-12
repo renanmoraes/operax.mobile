@@ -584,7 +584,7 @@ const fitness: Shape<typeof pt> = {
     times: '{{count}} times: {{steps}}',
   },
   rec: {
-    allowGps: 'Turn on GPS',
+    allowGps: 'Continue',
     altitude: 'Altitude',
     autoPausedBand: 'Auto-paused · start moving to continue',
     autoPausedLabel: 'Auto-paused',
@@ -608,7 +608,7 @@ const fitness: Shape<typeof pt> = {
     gate: {
       denied: 'Without location we can’t measure distance. Allow it in Settings or record time only.',
       noGps: 'Start without GPS (time only)',
-      permission: 'To measure distance and pace, tap Turn on GPS and allow location while using the app.',
+      permission: 'To measure distance and pace, the app uses your phone’s location only during the workout.',
       pool: 'Choose the pool length to start.',
       searching: 'Looking for GPS signal. Start unlocks when it turns green; stay somewhere open.',
       servicesOff: 'Your phone’s location is off. Turn it on to record the route, or record time only.',

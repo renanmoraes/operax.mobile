@@ -582,7 +582,7 @@ const fitness = {
     times: '{{count}} vezes: {{steps}}',
   },
   rec: {
-    allowGps: 'Ativar GPS',
+    allowGps: 'Continuar',
     altitude: 'Altitude',
     autoPausedBand: 'Pausa automática · ande para continuar',
     autoPausedLabel: 'Pausa automática',
@@ -606,7 +606,7 @@ const fitness = {
     gate: {
       denied: 'Sem a localização não dá para medir a distância. Libere nos Ajustes ou grave só o tempo.',
       noGps: 'Iniciar sem GPS (grava só o tempo)',
-      permission: 'Para medir distância e ritmo, toque em Ativar GPS e permita a localização durante o uso.',
+      permission: 'Para medir distância e ritmo, o app usa a localização do celular só durante o treino.',
       pool: 'Escolha o tamanho da piscina para iniciar.',
       searching: 'Procurando o sinal do GPS. O Iniciar libera quando ele ficar verde; fique num lugar aberto.',
       servicesOff: 'A localização do celular está desligada. Ligue para gravar o caminho ou grave só o tempo.',

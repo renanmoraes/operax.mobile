@@ -77,8 +77,11 @@ async function enter(page, role) {
   await wait(page, 1500);
   await tap(page, 'Entrar direto', { exact: false });
   await wait(page, 3000);
-  const notNow = page.getByText('Agora não', { exact: true }).first();
-  if (await notNow.isVisible().catch(() => false)) await notNow.click({ force: true });
+  // "Concluir" fecha a apresentação das permissões; "Agora não" fecha o convite para criar senha.
+  for (const label of ['Concluir', 'Agora não']) {
+    const b = page.getByText(label, { exact: true }).first();
+    if (await b.isVisible().catch(() => false)) await b.click({ force: true });
+  }
   await wait(page, 1500);
 }
 

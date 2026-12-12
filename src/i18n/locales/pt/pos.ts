@@ -40,7 +40,7 @@ const pos = {
     stuck: 'Sem leitura? Afaste um pouco o celular, acenda a lanterna se estiver escuro e amplie com o zoom.',
     permissionTitle: 'Câmera para ler os códigos',
     permissionText: 'O Operax usa a câmera só para ler o código de barras e o QR dos produtos.',
-    allow: 'Permitir câmera',
+    allow: 'Continuar',
     settings: 'Abrir ajustes',
     unavailable: 'Este aparelho não lê códigos pela câmera. Digite o código ou o nome.',
     count_one: '{{count}} item lido',

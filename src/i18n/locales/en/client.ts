@@ -29,9 +29,8 @@ const client: Shape<typeof pt> = {
   onboarding: {
     title: 'Make the app yours',
     subtitle: 'Turn on only what makes sense for you. You can change it later in your profile.',
-    enable: 'Enable',
-    allow: 'Allow',
-    notNow: 'Not now',
+    enable: 'Continue',
+    allow: 'Continue',
     notifications: {
       title: 'Notifications',
       body: 'Reminders before your appointments and replies from the team in chat.',

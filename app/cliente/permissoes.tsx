@@ -17,7 +17,8 @@ export default function ClientPermissionsScreen() {
   const insets = useSafeAreaInsets();
   const { mode } = useAuth();
   const { inicio } = useLocalSearchParams<{ inicio?: string }>();
-  // Primeira entrada: apresentação com Continuar. Vindo do Perfil: só os ajustes, com voltar.
+  // Primeira entrada: apresentação com Concluir. O botão de cada cartão diz Continuar (App Store 5.1.1(iv): nada de
+  // Permitir, Ativar ou Agora não antes do pedido do sistema). Vindo do Perfil: só os ajustes, com voltar.
   const onboarding = inicio === '1';
   const keys: PermissionKey[] = ['notifications', 'location', 'camera', 'photos'];
   const { states, request } = usePermissions(keys, pushTargetFor(mode, 'client')); // aluno com login real: o aparelho recebe push do portal
@@ -114,8 +115,7 @@ export default function ClientPermissionsScreen() {
           <>
             <View style={{ flex: 1, minHeight: 24 }} />
             <Rise index={5} style={{ gap: 10 }}>
-              <Button label={t('common:actions.continue')} icon="arrow-forward" onPress={finish} />
-              <Button label={t('onboarding.notNow')} variant="ghost" onPress={finish} />
+              <Button label={t('common:actions.done')} icon="arrow-forward" onPress={finish} />
             </Rise>
           </>
         ) : null}

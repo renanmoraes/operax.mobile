@@ -75,11 +75,10 @@ const staff = {
   permissions: {
     title: 'Permissões do aparelho',
     onboardingTitle: 'Deixe o app pronto para o atendimento',
-    onboardingSub: 'Libere o que for usar. Dá para mudar depois em Perfil › Notificações e privacidade.',
-    sub: 'Se você negou alguma permissão, libere aqui ou nos ajustes do celular.',
-    enable: 'Ativar',
-    allow: 'Permitir',
-    notNow: 'Agora não',
+    onboardingSub: 'Escolha o que vai usar. Dá para mudar depois em Perfil › Notificações e privacidade.',
+    sub: 'Veja o que o app pode usar neste aparelho. Dá para mudar nos ajustes do celular.',
+    enable: 'Continuar',
+    allow: 'Continuar',
     notifications: {
       title: 'Notificações',
       body: 'Mensagem nova de cliente, atendimento transferido para você, chat da equipe, agenda e avisos do Operax.',

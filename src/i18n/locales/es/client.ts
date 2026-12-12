@@ -29,9 +29,8 @@ const client: Shape<typeof pt> = {
   onboarding: {
     title: 'Deja la app a tu manera',
     subtitle: 'Activa solo lo que tenga sentido para ti. Puedes cambiarlo después en tu perfil.',
-    enable: 'Activar',
-    allow: 'Permitir',
-    notNow: 'Ahora no',
+    enable: 'Continuar',
+    allow: 'Continuar',
     notifications: {
       title: 'Notificaciones',
       body: 'Recordatorios antes de tus horarios y respuestas del equipo en el chat.',
