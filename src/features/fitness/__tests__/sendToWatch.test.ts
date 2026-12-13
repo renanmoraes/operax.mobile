@@ -1,10 +1,15 @@
-import { pushTarget, sendError, watchDate } from '../sendToWatch';
-import type { ProviderView } from '../types';
+import { partsFor, pushTargets, sendError, watchDate } from '../sendToWatch';
+import type { FitnessWorkoutView, ProviderView } from '../types';
 
 // Domingo, 13/12/2026, perto da meia-noite: o dia é o do aparelho, não o do fuso zero.
 const now = new Date(2026, 11, 13, 23, 30);
 const base = { starts_on: '2026-12-01', timezone: 'America/Sao_Paulo' };
 const p = (over: Partial<ProviderView>): ProviderView => ({ id: 'garmin', label: 'Garmin', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0, ...over });
+
+type Part = FitnessWorkoutView['parts'][number];
+const run = { type: 'endurance', name: 'Corrida', sport: 'run', steps: [] } as Part;
+const text = { type: 'free_text', name: 'Aviso', text: 'x' } as Part;
+const ids = (list: ProviderView[], parts: Part[] = [run]) => pushTargets(list, parts).map((x) => x.id);
 
 describe('enviar o treino para o relógio', () => {
   it('treino de um dia vai no dia dele; se já passou, vai hoje', () => {
@@ -21,9 +26,17 @@ describe('enviar o treino para o relógio', () => {
     expect(watchDate({ ...base, mode: 'daily', starts_on: '2027-01-02' }, now)).toBe('2027-01-02');
   });
   it('só oferece o relógio que recebe treino, conectado ou não', () => {
-    expect(pushTarget([p({ id: 'strava', label: 'Strava' }), p({ can_push: true })])?.id).toBe('garmin');
-    expect(pushTarget([p({ can_push: true, state: 'soon' })])).toBeUndefined();
-    expect(pushTarget()).toBeUndefined();
+    expect(ids([p({ id: 'strava', label: 'Strava' }), p({ can_push: true })])).toEqual(['garmin']);
+    expect(ids([p({ can_push: true, state: 'soon' })])).toEqual([]);
+    expect(pushTargets()).toEqual([]);
+  });
+  it('Zepp: só treino de corrida, bike ou natação; com um conectado, o outro não aparece para conectar', () => {
+    const garmin = p({ can_push: true }), zepp = p({ id: 'zepp', label: 'Zepp (Amazfit)', can_push: true });
+    expect(ids([garmin, zepp])).toEqual(['garmin', 'zepp']);
+    expect(ids([garmin, { ...zepp, connected: true }])).toEqual(['zepp']);
+    expect(ids([garmin, { ...zepp, connected: true }], [text])).toEqual(['garmin']);
+    expect(partsFor('zepp', [text, run, { ...run, sport: 'row' } as Part])).toEqual([1]);
+    expect(partsFor('garmin', [text, run])).toEqual([0, 1]);
   });
   it('mostra o motivo do servidor quando há um', () => {
     expect(sendError({ response: { data: { message: 'Conecte seu Garmin de novo.' } } })).toBe('Conecte seu Garmin de novo.');

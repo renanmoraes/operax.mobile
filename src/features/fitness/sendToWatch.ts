@@ -19,8 +19,16 @@ export function watchDate(schedule: FitnessSchedule, now = new Date()): string {
   return today;
 }
 
-/** Relógio que recebe o treino do plano (hoje a Garmin). Sem nenhum liberado, o botão não aparece. */
-export const pushTarget = (providers: ProviderView[] = []) => providers.find((p) => p.state === 'available' && p.can_push);
+/** Partes do treino que o relógio recebe, pelo índice: a Zepp só corrida, bike e natação; os outros, todas. */
+export const partsFor = (id: ProviderView['id'], parts: FitnessWorkoutView['parts']): number[] =>
+  parts.flatMap((p, i) => (id !== 'zepp' || (p.type === 'endurance' && ['run', 'bike', 'swim'].includes(p.sport)) ? [i] : []));
+
+/** Relógios que recebem este treino: os conectados ou, sem nenhum, os que dá para conectar. Sem nenhum liberado, o botão não aparece. */
+export function pushTargets(providers: ProviderView[] = [], parts: FitnessWorkoutView['parts'] = []): ProviderView[] {
+  const able = providers.filter((p) => p.state === 'available' && p.can_push && partsFor(p.id, parts).length > 0);
+  const connected = able.filter((p) => p.connected);
+  return connected.length ? connected : able;
+}
 
 export type SendOutcome = 'sent' | 'not_connected';
 
@@ -41,7 +49,7 @@ export function useSendToWatch(workout: FitnessWorkoutView) {
         return 'sent';
       }
       const date = watchDate(workout.schedule);
-      for (let part = 0; part < workout.parts.length; part++) {
+      for (const part of partsFor(provider.id, workout.parts)) {
         await api.post(`/api/public/portal/fitness/workouts/${workout.id}/send/${provider.id}`, { part_index: part, date });
       }
       return 'sent';

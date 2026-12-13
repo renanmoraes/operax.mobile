@@ -319,8 +319,10 @@ export interface ProviderView {
   last_sync_at: string | null;
   last_error: string | null;
   imported: number;
-  /** O provedor recebe treino do Operax (Garmin). Ausente em versões antigas da API. */
+  /** O provedor recebe treino do Operax (Garmin, Zepp). Ausente em versões antigas da API. */
   can_push?: boolean;
+  /** Só recebe treino: os treinos feitos não chegam por ele (Zepp). */
+  send_only?: boolean;
   /** Preferências de envio ao relógio do aluno: mandar sozinho e quais tipos de treino. */
   push?: WatchPushPrefs | null;
 }

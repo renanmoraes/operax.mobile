@@ -110,6 +110,9 @@ export const WATCH_KINDS: { id: WatchKind; icon: ComponentProps<typeof MaterialC
   { id: 'functional', icon: 'lightning-bolt' },
 ];
 
+/** Tipos que o relógio recebe: a Zepp só corrida, bike e natação. */
+export const kindsFor = (id: ProviderView['id']) => (id === 'zepp' ? WATCH_KINDS.filter((k) => ['run', 'bike', 'swim'].includes(k.id)) : WATCH_KINDS);
+
 /** Liga ou desliga um tipo, sem deixar a lista vazia (sem nenhum tipo, nada iria para o relógio). Mantém a ordem da tela. */
 export function toggleKind(kinds: WatchKind[], kind: WatchKind): WatchKind[] {
   const has = kinds.includes(kind);
