@@ -117,6 +117,11 @@ const auth: Shape<typeof pt> = {
     legal: 'By continuing, you agree to the Terms of Use and the Privacy Policy.',
   },
   tenantSelect: {
+    emptyTitle: 'No companies here yet',
+    emptyBody: 'Once a company gives you access, it shows up on this screen.',
+    refresh: 'Refresh',
+    refreshFailed: 'Couldn\'t refresh. Try again.',
+    logout: 'Sign out of this account',
     titleNamed: 'Hi, {{name}}.\nWhere to today?',
     title: 'Where to today?',
     subtitle_one: 'You\'re a client of {{count}} company that uses Operax. You can switch later from your profile.',

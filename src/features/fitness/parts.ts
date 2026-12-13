@@ -1,4 +1,5 @@
-import type { EnduranceSport, FitnessEnduranceStep, FitnessExerciseSnapshot, FitnessPart, FitnessWorkoutView } from './types';
+import { goalAt, goalLine, zoneText, type Goal } from './targets';
+import type { EnduranceSport, FitnessEnduranceStep, FitnessExerciseSnapshot, FitnessPart, FitnessTargetResolutions, FitnessWorkoutView } from './types';
 import i18n, { locale } from '@/src/i18n';
 
 /**
@@ -25,12 +26,15 @@ export function duration(seconds: number): string {
 
 const meters = (m: number) => (m >= 1000 ? `${new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(Math.round(m / 100) / 10)} km` : `${m} m`);
 
-function target(t: FitnessEnduranceStep['target']): string {
+function target(t: FitnessEnduranceStep['target'], goal?: Goal): string {
   if (!t) return '';
+  const mine = goalLine(t, goal);
+  if (mine) return ` · ${mine}`;
+  const zone = zoneText(t);
+  if (zone) return ` · ${zone}`;
   const range = t.max != null ? `${t.min}–${t.max}` : `${t.min}`;
   switch (t.type) {
     case 'rpe':
-    case 'hr_zone':
     case 'hr_percent':
     case 'ftp_percent':
     case 'cadence':
@@ -40,9 +44,9 @@ function target(t: FitnessEnduranceStep['target']): string {
   }
 }
 
-function step(s: FitnessEnduranceStep): string {
+function step(s: FitnessEnduranceStep, goal?: Goal): string {
   const size = s.distance_meters ? meters(s.distance_meters) : s.duration_seconds ? duration(s.duration_seconds) : i18n.t('fitness:step.free');
-  return `${stepLabel(s.kind)}: ${size}${target(s.target)}`;
+  return `${stepLabel(s.kind)}: ${size}${target(s.target, goal)}`;
 }
 
 /** Rótulo curto da parte (para chips): "Força · 3 exercícios", "Corrida", "WOD · AMRAP 12 min". */
@@ -63,7 +67,7 @@ export function partLabel(part: FitnessPart): string {
 }
 
 /** Linhas da ficha para partes que não são de força (força tem a lista de exercícios própria). */
-export function partLines(part: FitnessPart, snapshots: FitnessExerciseSnapshot[]): string[] {
+export function partLines(part: FitnessPart, snapshots: FitnessExerciseSnapshot[], partIndex = 0, resolutions?: FitnessTargetResolutions): string[] {
   const name = (id?: string) => snapshots.find((s) => s.id === id)?.name ?? i18n.t('fitness:part.exercise');
   switch (part.type) {
     case 'metcon':
@@ -71,7 +75,11 @@ export function partLines(part: FitnessPart, snapshots: FitnessExerciseSnapshot[
     case 'hyrox':
       return part.steps.map((s) => `${s.kind === 'run' ? i18n.t('fitness:sport.run') : s.name}${s.distance_meters ? ` · ${meters(s.distance_meters)}` : ''}${s.reps ? ` · ${i18n.t('fitness:part.reps', { count: s.reps })}` : ''}${s.load ? ` · ${s.load}` : ''}`);
     case 'endurance':
-      return part.steps.map((s) => (s.kind === 'repeat' ? i18n.t('fitness:part.times', { count: s.repeats, steps: s.steps.map(step).join(' + ') }) : step(s)));
+      return part.steps.map((s, i) =>
+        s.kind === 'repeat'
+          ? i18n.t('fitness:part.times', { count: s.repeats, steps: s.steps.map((c, j) => step(c, goalAt(resolutions, partIndex, `${i}.steps.${j}`))).join(' + ') })
+          : step(s, goalAt(resolutions, partIndex, String(i))),
+      );
     case 'free_text':
       return part.text.split('\n').filter(Boolean);
     default:

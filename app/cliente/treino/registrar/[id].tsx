@@ -136,7 +136,7 @@ function RegisterResult({ workout, partIndex }: { workout: FitnessWorkoutView; p
             <Card style={{ padding: 18, gap: 8 }}>
               <Badge label={partLabel(part)} tone="primary" />
               <Text style={styles.title}>{workout.title}</Text>
-              {partLines(part, workout.exercise_snapshots).slice(0, 6).map((l, i) => (
+              {partLines(part, workout.exercise_snapshots, partIndex, workout.target_resolutions).slice(0, 6).map((l, i) => (
                 <Muted key={i} style={{ lineHeight: 19 }}>{`• ${l}`}</Muted>
               ))}
             </Card>

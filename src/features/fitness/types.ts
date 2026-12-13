@@ -81,6 +81,16 @@ export interface FitnessEnduranceStep {
   target?: { type: 'hr_zone' | 'hr_percent' | 'ftp_percent' | 'pace_percent' | 'pace' | 'rpe' | 'cadence'; min: number; max?: number };
 }
 
+/** Alvo já com o número do aluno, calculado pelo servidor. `open`: sem limite do lado rápido (Z5), e `min` é o ritmo mais lento. */
+export type FitnessTargetResolution =
+  | { status: 'resolved'; min: number; max?: number; unit: 'bpm' | 'W' | 's/km' | 's/100m'; open?: true }
+  | { status: 'unavailable'; reason: string; message: string };
+/** Por caminho no treino: `parts.0.steps.2.target`, e `parts.0.steps.2.steps.1.target` dentro das repetições. */
+export interface FitnessTargetResolutions {
+  method: string;
+  targets: Record<string, FitnessTargetResolution>;
+}
+
 export interface FitnessSchedule {
   mode: 'daily' | 'weekly' | 'once';
   starts_on: string;
@@ -102,6 +112,7 @@ export interface FitnessWorkoutView {
   schedule: FitnessSchedule;
   parts: FitnessPart[];
   exercise_snapshots: FitnessExerciseSnapshot[];
+  target_resolutions?: FitnessTargetResolutions;
   contact_name?: string | null;
   created_at: string;
   updated_at: string;

@@ -30,6 +30,14 @@ Esportes sem GPS (musculação, natação, outro) gravam só o tempo e o "como f
 
 A trilha leva `t` (s desde a largada), `dist` (m) e, com GPS, `lat`, `lon` e `alt` (até 1500 pontos). O backend guarda nas amostras da atividade, e o detalhe do histórico (`history/entry/detail`) devolve o `route` para o mapa, para o aluno e para o professor.
 
+## Zona com o número do aluno
+
+Etapa por zona (Z1 a Z5) usa `target_resolutions` do treino, calculado pelo servidor: com o teste de 3 km lançado no perfil, a ficha mostra ritmo e velocidade na esteira; sem o teste, os batimentos. Na gravação com GPS o alvo é o ritmo, com o aviso de rápido ou lento; gravando sem GPS (esteira), o alvo aparece em km/h. A Z5 não tem limite do lado rápido.
+
+## Enviar para o relógio
+
+Na ficha, **Enviar para o relógio** manda o treino do dia para a Garmin. Sem conexão, o botão vira **Conectar Garmin e enviar**: abre a autorização e envia quando o aluno volta.
+
 ## Sem internet e sem bateria
 
 - Sem conexão ao salvar: vai para a fila do aparelho e sobe sozinho quando a internet volta (mesma chave, não duplica).

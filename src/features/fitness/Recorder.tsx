@@ -500,7 +500,7 @@ export function Recorder({
     guideRef.current = next;
     setGuideAt(next);
     Vibration.vibrate(200);
-    say(i < guide.length ? stepCue(guide[i]) : i18n.t('fitness:rec.guideDone'));
+    say(i < guide.length ? stepCue(guide[i], noGpsRef.current) : i18n.t('fitness:rec.guideDone'));
   }
 
   // Aviso a cada quilômetro (bike: a cada 5 km).
@@ -592,7 +592,7 @@ export function Recorder({
       setGuideAt(g0);
       setSets(0);
       go('running');
-      say(guide?.length ? `${t('rec.say.started')} ${stepCue(guide[0])}` : t('rec.say.started'));
+      say(guide?.length ? `${t('rec.say.started')} ${stepCue(guide[0], noGpsRef.current)}` : t('rec.say.started'));
     } finally {
       starting.current = false;
     }
@@ -830,7 +830,7 @@ export function Recorder({
   const showMap = gps && view === 'map';
   const paused = phase === 'paused';
   const guideCard = guide?.length && active ? (
-    <StepGuideCard steps={guide} index={guideAt.i} doneSeconds={elapsed - guideAt.s0} doneMeters={run.distanceM - guideAt.m0} pace={now} onNext={() => advanceGuide(elapsed, run.distanceM)} compact={showMap} />
+    <StepGuideCard steps={guide} index={guideAt.i} doneSeconds={elapsed - guideAt.s0} doneMeters={run.distanceM - guideAt.m0} pace={now} onNext={() => advanceGuide(elapsed, run.distanceM)} compact={showMap} treadmill={noGps} />
   ) : null;
   const draftFirst = phase === 'ready' && !!draft;
   const customPool = pool?.kind === 'pool' && !(POOL_PRESETS as readonly number[]).includes(pool.m);

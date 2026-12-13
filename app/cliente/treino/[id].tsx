@@ -157,7 +157,7 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
               </View>
             );
           }
-          const lines = partLines(part, workout.exercise_snapshots);
+          const lines = partLines(part, workout.exercise_snapshots, pi, workout.target_resolutions);
           return (
             <View key={pi}>
               <SectionHeader title={part.name || partLabel(part)} />

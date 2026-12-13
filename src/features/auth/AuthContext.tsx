@@ -7,6 +7,7 @@ import { AuthUser, ClientUser, StaffUser, getMeApi, loginApi, logoutApi, registe
 import {
   PortalLoginResult,
   portalHome,
+  portalIdentityCompanies,
   portalLogout,
   portalMyCompanies,
   portalPasswordLogin,
@@ -83,6 +84,11 @@ type AuthState = {
   /** Recarrega a conta do cliente (e-mail e senha da conta, empresas) depois de uma mudança feita no próprio app. */
   refreshClientUser: () => Promise<void>;
   switchTenant: (tenantId: string) => Promise<void>;
+  /**
+   * Procura de novo as empresas da pessoa (quem entrou antes de a empresa liberar o acesso). `entered`: havia uma só e ela já
+   * abriu; `list`: há empresas para escolher; `empty`: ainda nenhuma.
+   */
+  refreshCompanies: () => Promise<'entered' | 'list' | 'empty'>;
   enterClientDemo: () => void;
   logout: () => Promise<void>;
   /** Contas guardadas no aparelho (no máximo uma de equipe e uma de cliente). */
@@ -229,6 +235,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await setSavedRole('staff');
         }
 
+        // Entrou, mas ainda sem empresa aberta (nenhuma, ou várias para escolher): volta para a escolha, sem pedir a senha de novo.
+        const identity = savedRole === 'client' && !(await hasSession('client')) ? await getRefreshToken('client') : null;
+        if (identity) {
+          const companies = await portalIdentityCompanies(identity);
+          if (!alive) return;
+          portalIdentity.current = identity;
+          setMode('live');
+          setRole('client');
+          setUser(portalUserWithoutSession(companies));
+          setAuthenticated(true);
+          return;
+        }
+
         if (savedRole == null || !(await hasSession(savedRole))) {
           if (alive) setRole(savedRole);
           return;
@@ -341,6 +360,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
       };
       try {
+        // Cliente ainda sem empresa aberta não tem sessão para renovar: só confere se alguma empresa apareceu.
+        const identity = role === 'client' && !(await hasSession('client')) ? await getRefreshToken('client') : null;
+        if (identity) {
+          const companies = await portalIdentityCompanies(identity);
+          if (alive && (await getSavedRole()) === role && !(await hasSession('client'))) setUser(portalUserWithoutSession(companies));
+          return;
+        }
         const result = await renewSession(role);
         // Trocou de conta ou saiu enquanto renovava: o resultado é da conta antiga e não mexe na tela.
         if (!alive || (await getSavedRole()) !== role) return;
@@ -464,7 +490,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function enterPortalNow(result: PortalLoginResult): Promise<'blocked' | 'ok'> {
-      if (!result.session && result.companies.length === 0) return 'blocked';
+      // Entrou, mas nenhuma empresa liberou o acesso ainda: segue logado para a tela que avisa, atualiza e deixa sair.
+      if (!result.session && result.companies.length === 0 && !result.identity_token) return 'blocked';
       // Antes de qualquer chamada `me/*`: o token de cliente é o que vai no cabeçalho.
       await setSavedRole('client');
       setMode('live');
@@ -803,6 +830,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const identity = portalIdentity.current ?? (await getRefreshToken('client'));
         if (!identity) throw new Error(i18n.t('auth:errors.sessionExpired'));
         await enterPortal(await portalSelectCompany(identity, tenantId));
+      },
+
+      refreshCompanies: async () => {
+        const current = user?.kind === 'client' ? user.memberships.length : 0;
+        if (mode === 'mock') return current ? 'list' : 'empty';
+        const identity = portalIdentity.current ?? (await getRefreshToken('client'));
+        if (await hasSession('client')) {
+          const next = await loadPortalUser(identity ? await portalIdentityCompanies(identity) : []);
+          setUser(next);
+          return next.active_tenant_id ? 'entered' : next.memberships.length ? 'list' : 'empty';
+        }
+        if (!identity) throw new Error(i18n.t('auth:errors.sessionExpired'));
+        const companies = await portalIdentityCompanies(identity);
+        if (companies.length === 1) {
+          await enterPortal(await portalSelectCompany(identity, companies[0].access_id));
+          return 'entered';
+        }
+        setUser(portalUserWithoutSession(companies));
+        return companies.length ? 'list' : 'empty';
       },
 
       enterClientDemo: () => {

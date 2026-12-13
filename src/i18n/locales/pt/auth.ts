@@ -115,6 +115,11 @@ const auth = {
     legal: 'Ao continuar, você concorda com os Termos de uso e a Política de privacidade.',
   },
   tenantSelect: {
+    emptyTitle: 'Nenhuma empresa por aqui ainda',
+    emptyBody: 'Quando uma empresa liberar o seu acesso, ela aparece nesta tela.',
+    refresh: 'Atualizar',
+    refreshFailed: 'Não foi possível atualizar. Tente de novo.',
+    logout: 'Sair desta conta',
     titleNamed: 'Oi, {{name}}.\nOnde vamos hoje?',
     title: 'Onde vamos hoje?',
     subtitle_one: 'Você é cliente de {{count}} empresa que usa Operax. Dá para trocar depois pelo perfil.',

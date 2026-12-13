@@ -1,10 +1,10 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { Badge, Display, IconButton, Muted, Rise, Screen } from '@/src/design-system/ui';
-import { spacing } from '@/src/design-system/tokens';
+import { colors, spacing } from '@/src/design-system/tokens';
 import { appVersionLabel } from '@/src/shared/updates/appVersion';
 import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 
@@ -17,6 +17,8 @@ export function AuthShell({
   showLogo,
   children,
   footer,
+  refreshing,
+  onRefresh,
 }: {
   title: string;
   subtitle?: string;
@@ -25,6 +27,9 @@ export function AuthShell({
   showLogo?: boolean;
   children: ReactNode;
   footer?: ReactNode;
+  refreshing?: boolean;
+  /** Puxar a tela para baixo atualiza. */
+  onRefresh?: () => void;
 }) {
   const { t } = useTranslation('common');
   const insets = useSafeAreaInsets();
@@ -34,6 +39,8 @@ export function AuthShell({
         <ScrollView
           contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}
           keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical={!!onRefresh}
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
         >
           <View style={styles.top}>
             {onBack ? <IconButton icon="chevron-back" onPress={onBack} accessibilityLabel={t('actions.back')} /> : <View />}

@@ -17,6 +17,7 @@ export function StepGuideCard({
   pace,
   onNext,
   compact,
+  treadmill,
 }: {
   steps: GuideStep[];
   index: number;
@@ -26,6 +27,8 @@ export function StepGuideCard({
   pace: number | null;
   onNext: () => void;
   compact?: boolean;
+  /** Sem GPS (esteira): o alvo aparece em km/h. */
+  treadmill?: boolean;
 }) {
   const { t } = useTranslation('fitness');
   if (index >= steps.length) {
@@ -41,8 +44,8 @@ export function StepGuideCard({
   }
   const step = steps[index];
   const p = stepProgress(step, doneSeconds, doneMeters);
-  const target = targetText(step.target);
-  const vs = paceVsTarget(pace, step.target);
+  const target = targetText(step.target, step.goal, treadmill);
+  const vs = paceVsTarget(pace, step.target, step.goal);
   const next = steps[index + 1];
   const left = p.leftMeters != null ? t('guide.leftM', { m: p.leftMeters }) : p.leftSeconds != null ? t('guide.left', { time: formatClock(p.leftSeconds) }) : t('guide.untimed');
   const hot = step.kind === 'interval';

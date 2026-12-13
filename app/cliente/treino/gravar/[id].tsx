@@ -55,7 +55,7 @@ function PlannedRecord({ workout, partIndex }: { workout: FitnessWorkoutView; pa
       subtitle={workout.title}
       goalMeters={plannedMeters(part)}
       askTitle={false}
-      guide={guideSteps(part)}
+      guide={guideSteps(part, workout.parts.indexOf(part), workout.target_resolutions)}
       draftKey={`ficha:${workout.id}:${partIndex}`}
       resumeRoute={`/cliente/treino/gravar/${workout.id}?parte=${partIndex}`}
       onSave={save}
