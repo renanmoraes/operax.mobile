@@ -780,10 +780,18 @@ const fitness: Shape<typeof pt> = {
     volume: 'Volume {{kg}} kg',
   },
   send: {
+    apple: {
+      denied: 'Your iPhone did not let Operax send workouts. Allow it in iPhone Settings and tap again.',
+      failed: 'Could not send it now. Try again.',
+      full: 'Your Apple Watch already holds the maximum number of workouts. Delete one in the Workout app and tap again.',
+      send: 'Send to Apple Watch',
+      sent: 'Workout sent. On the day, open the Workout app on your Apple Watch.',
+    },
     connectAndSend: 'Connect {{name}} and send',
     fail: 'Could not send it now. Try again.',
     notConnected: '{{name}} was not connected. Tap again to retry.',
     send: 'Send to watch',
+    sendTo: 'Send to {{name}}',
     sent: 'Workout sent. Open {{name}} Connect and sync your watch.',
   },
   sheet: {
@@ -915,7 +923,8 @@ const fitness: Shape<typeof pt> = {
     pushManual: 'Only when you send it',
     pushTitle: 'Sending to your device',
     soonBoth: 'Will get your plan workout and bring in finished ones',
-    soonOut: 'Will get your plan workout. Finished workouts already come through {{health}}',
+    appleReady: 'Gets runs, rides and rowing from the workout page. Finished workouts arrive through {{health}}',
+    appleOld: 'Gets workouts on an iPhone with iOS 17 or later',
     activity: 'Activity',
     autoImport: 'Imports workouts automatically',
     autoOff: 'Off: workouts only go to your device when you send them.',

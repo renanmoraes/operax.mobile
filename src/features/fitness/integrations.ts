@@ -6,8 +6,8 @@ import type { ProviderView, WatchKind } from './types';
  * Para que lado cada integração leva o treino:
  *
  * - **Envia** (Operax → relógio): o treino do plano aparece no relógio para o aluno seguir as etapas.
- *   Hoje só a Garmin (Training API, `pushWorkout` no backend). Coros (Partner API) e Apple Watch
- *   (WorkoutKit) estão planejados.
+ *   Garmin pelo backend (Training API, `pushWorkout`) e Apple Watch direto do iPhone (WorkoutKit,
+ *   `appleWatch.ts`). Coros (Partner API) está planejado.
  * - **Recebe** (relógio → Operax): o treino gravado no relógio entra sozinho e marca o dia do plano.
  *   Garmin, Strava e Polar pelo backend; Apple Watch pelo Saúde do iPhone; Galaxy Watch, Pixel Watch e
  *   outros pelo Health Connect do Android.
@@ -19,19 +19,18 @@ export type HealthPlatform = 'ios' | 'android' | null;
 export type BrandId = ProviderView['id'] | 'galaxy' | 'healthconnect' | 'applehealth';
 
 export interface SendTarget {
-  id: 'garmin' | 'coros' | 'apple';
+  id: 'garmin' | 'coros';
   label: string;
   state: ProviderView['state'];
   connected: boolean;
 }
 
-/** Relógios que recebem o treino do plano. A conexão é a mesma de importar: conectou a Garmin, vale para os dois lados. */
+/** Relógios com conta que recebem o treino do plano (o Apple Watch não tem conta: `appleWatch.ts`). A conexão é a mesma de importar: conectou a Garmin, vale para os dois lados. */
 export function sendTargets(providers: ProviderView[] = []): SendTarget[] {
   const garmin = providers.find((p) => p.id === 'garmin');
   return [
     { id: 'garmin', label: garmin?.label ?? 'Garmin', state: garmin?.state ?? 'soon', connected: !!garmin?.connected },
     { id: 'coros', label: 'Coros', state: 'soon', connected: false },
-    { id: 'apple', label: 'Apple Watch', state: 'soon', connected: false },
   ];
 }
 

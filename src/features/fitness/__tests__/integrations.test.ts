@@ -13,12 +13,11 @@ const p = (id: ProviderView['id'], state: ProviderView['state'], connected = fal
 });
 
 describe('integrações de relógio', () => {
-  it('Garmin conectada já recebe treino; Coros e Apple Watch ficam em breve', () => {
+  it('Garmin conectada já recebe treino; Coros fica em breve', () => {
     const s = sendTargets([p('garmin', 'available', true), p('strava', 'available')]);
     expect(s.map((x) => [x.id, x.state, x.connected])).toEqual([
       ['garmin', 'available', true],
       ['coros', 'soon', false],
-      ['apple', 'soon', false],
     ]);
   });
 

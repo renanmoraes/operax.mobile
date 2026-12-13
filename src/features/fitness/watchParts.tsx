@@ -4,6 +4,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import i18n from '@/src/i18n';
 import { Badge, Button, Card, IconButton, Muted, PressableScale, T } from '@/src/design-system/ui';
 import { colors, text } from '@/src/design-system/tokens';
+import { appleWatchReady } from './appleWatch';
 import { ProviderMark, providerDisplayName } from './brands';
 import { useConnectProvider, useDisconnectProvider, useSavePushPrefs, useSyncProvider } from './connections';
 import { useConnectHealth, useHealthAvailability, useHealthState } from './health/useHealth';
@@ -210,17 +211,20 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
       </>
     ) : (
       <Muted style={{ marginTop: 2 }}>
-        {item.state === 'soon'
-          ? item.id === 'apple'
-            ? i18n.t('fitness:watch.soonOut', { health: healthName })
-            : i18n.t('fitness:watch.soonBoth')
+        {item.id === 'apple'
+          ? appleWatchReady()
+            ? i18n.t('fitness:watch.appleReady', { health: healthName })
+            : i18n.t('fitness:watch.appleOld')
+          : item.state === 'soon'
+          ? i18n.t('fitness:watch.soonBoth')
           : kind === 'watch' && (sends || item.id === 'garmin')
             ? i18n.t('fitness:watch.watchBoth')
             : i18n.t('fitness:watch.capIn')}
       </Muted>
     );
+  // Apple Watch não tem conta para conectar: o treino vai pelo botão da ficha.
   const right =
-    item.state === 'soon' ? (
+    item.id === 'apple' ? undefined : item.state === 'soon' ? (
       <Badge label={i18n.t('fitness:watch.soon')} />
     ) : item.connected ? (
       <RowAction icon="sync" label={i18n.t('fitness:watch.syncNamed', { name })} busy={sync.isPending} onPress={() => sync.mutate(item.id)} />

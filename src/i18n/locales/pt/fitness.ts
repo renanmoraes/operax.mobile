@@ -778,10 +778,18 @@ const fitness = {
     volume: 'Volume de {{kg}} kg',
   },
   send: {
+    apple: {
+      denied: 'O iPhone não deixou o Operax enviar treinos. Libere nos Ajustes do iPhone e toque de novo.',
+      failed: 'Não foi possível enviar agora. Tente de novo.',
+      full: 'O Apple Watch já está com o máximo de treinos guardados. Apague um no app Exercício e toque de novo.',
+      send: 'Enviar para o Apple Watch',
+      sent: 'Treino enviado. No dia dele, abra o app Exercício no Apple Watch.',
+    },
     connectAndSend: 'Conectar {{name}} e enviar',
     fail: 'Não foi possível enviar agora. Tente de novo.',
     notConnected: 'O {{name}} não foi conectado. Toque de novo para tentar.',
     send: 'Enviar para o relógio',
+    sendTo: 'Enviar para {{name}}',
     sent: 'Treino enviado. Abra o {{name}} Connect e sincronize o relógio.',
   },
   sheet: {
@@ -913,7 +921,8 @@ const fitness = {
     pushManual: 'Só quando você mandar',
     pushTitle: 'Envio para o aparelho',
     soonBoth: 'Vai receber o treino do plano e trazer o treino feito',
-    soonOut: 'Vai receber o treino do plano. O treino feito já chega pelo {{health}}',
+    appleReady: 'Recebe corrida, bike e remo pela ficha do treino. O treino feito chega pelo {{health}}',
+    appleOld: 'Recebe o treino no iPhone com iOS 17 ou mais novo',
     activity: 'Atividade',
     autoImport: 'Importa treinos automaticamente',
     autoOff: 'Desligado: o treino só vai para o aparelho quando você mandar.',

@@ -38,6 +38,15 @@ Etapa por zona (Z1 a Z5) usa `target_resolutions` do treino, calculado pelo serv
 
 Na ficha, **Enviar para o relógio** manda o treino do dia para a Garmin. Sem conexão, o botão vira **Conectar Garmin e enviar**: abre a autorização e envia quando o aluno volta.
 
+### Apple Watch
+
+No iPhone com iOS 17 ou mais novo (relógio com watchOS 10), a ficha mostra também **Enviar para o Apple Watch**. O treino vai direto do iPhone para o app Exercício do relógio, pelo WorkoutKit, sem passar pelo servidor e sem conta para conectar: na primeira vez o iPhone pergunta se o Operax pode enviar treinos.
+
+- **O que vai:** corrida, bike e remo, com aquecimento, repetições, recuperação e desaquecimento, e o alvo da etapa (ritmo, batimentos ou potência). Força, WOD, Hyrox, natação, multiesporte e texto livre ainda não vão, e nesses o botão não aparece.
+- **Quando aparece no relógio:** no dia do treino. Enviar de novo troca o treino que ainda não foi feito.
+- **Onde mora:** `src/features/fitness/appleWatch.ts` monta as etapas; `modules/operax-watch` (Swift) agenda. Só existe no app gerado pelo EAS, não no Expo Go.
+- **Falta provar:** compilar no EAS e testar num iPhone com Apple Watch. Aqui só rodaram os testes da montagem e a tela com o módulo simulado.
+
 ## Sem internet e sem bateria
 
 - Sem conexão ao salvar: vai para a fila do aparelho e sobe sozinho quando a internet volta (mesma chave, não duplica).
