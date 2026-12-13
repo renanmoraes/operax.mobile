@@ -778,6 +778,13 @@ const fitness: Shape<typeof pt> = {
     voice: 'Voice narration',
     volume: 'Volume {{kg}} kg',
   },
+  send: {
+    connectAndSend: 'Connect {{name}} and send',
+    fail: 'Could not send it now. Try again.',
+    notConnected: '{{name}} was not connected. Tap again to retry.',
+    send: 'Send to watch',
+    sent: 'Workout sent. Open {{name}} Connect and sync your watch.',
+  },
   sheet: {
     coachNote: 'Coach\'s note',
     downloading: 'Downloading plan…',

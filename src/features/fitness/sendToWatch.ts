@@ -1,0 +1,58 @@
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { api } from '@/src/shared/api/client';
+import { clientDataMode } from '@/src/features/client/dataMode';
+import { connectionsKey, connectProvider, fetchProviders } from './connections';
+import type { FitnessSchedule, FitnessWorkoutView, ProviderView } from './types';
+
+const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Dia em que o treino entra na agenda do relógio: o dia marcado ou, no treino que se repete, o próximo dia dele (hoje conta). */
+export function watchDate(schedule: FitnessSchedule, now = new Date()): string {
+  const today = iso(now);
+  if (schedule.mode === 'once') return schedule.starts_on > today ? schedule.starts_on : today;
+  const days = schedule.mode === 'weekly' && schedule.weekdays?.length ? schedule.weekdays : null;
+  const first = schedule.starts_on > today ? new Date(`${schedule.starts_on}T12:00:00`) : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+  for (let i = 0; i < 7; i++) {
+    const day = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12);
+    if (!days || days.includes(day.getDay())) return iso(day);
+  }
+  return today;
+}
+
+/** Relógio que recebe o treino do plano (hoje a Garmin). Sem nenhum liberado, o botão não aparece. */
+export const pushTarget = (providers: ProviderView[] = []) => providers.find((p) => p.state === 'available' && p.can_push);
+
+export type SendOutcome = 'sent' | 'not_connected';
+
+/** Conecta o relógio se ainda não estiver conectado e manda todas as partes do treino. */
+export function useSendToWatch(workout: FitnessWorkoutView) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (provider: ProviderView): Promise<SendOutcome> => {
+      if (!provider.connected) {
+        await connectProvider(provider.id);
+        // A pessoa pode ter fechado a página sem autorizar: quem diz se conectou é o servidor.
+        const list = await fetchProviders();
+        qc.setQueryData(connectionsKey, list);
+        if (!list.find((p) => p.id === provider.id)?.connected) return 'not_connected';
+      }
+      if (clientDataMode() !== 'live') {
+        await new Promise((r) => setTimeout(r, 600));
+        return 'sent';
+      }
+      const date = watchDate(workout.schedule);
+      for (let part = 0; part < workout.parts.length; part++) {
+        await api.post(`/api/public/portal/fitness/workouts/${workout.id}/send/${provider.id}`, { part_index: part, date });
+      }
+      return 'sent';
+    },
+    // Acesso vencido vira "não conectado" no servidor: a lista nova troca o texto do botão.
+    onError: () => qc.invalidateQueries({ queryKey: connectionsKey }),
+  });
+}
+
+/** Motivo que o servidor deu para não enviar (já vem em português para o aluno), quando há um. */
+export function sendError(error: unknown): string | null {
+  const message = (error as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : null;
+}

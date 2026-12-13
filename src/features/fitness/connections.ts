@@ -33,7 +33,7 @@ const imported: ImportedSessionView[] = [
 
 const tick = () => new Promise((r) => setTimeout(r, 160));
 
-async function fetchProviders() {
+export async function fetchProviders() {
   if (live()) return ((await api.get(C)).data ?? []) as ProviderView[];
   await tick();
   return providers;
@@ -52,7 +52,7 @@ function patch(id: ProviderView['id'], p: Partial<ProviderView>) {
   providers = providers.map((x) => (x.id === id ? { ...x, ...p } : x));
 }
 
-async function connect(id: ProviderView['id']) {
+export async function connectProvider(id: ProviderView['id']) {
   if (live()) {
     // O backend devolve a página de autorização do relógio; volta para o app pelo deep link operax://.
     const { data } = await api.post(`${C}/${id}/start`, {});
@@ -89,7 +89,8 @@ async function savePush(id: ProviderView['id'], prefs: WatchPushPrefs) {
   patch(id, { push: prefs });
 }
 
-const key = ['fitness', 'connections'] as const;
+export const connectionsKey = ['fitness', 'connections'] as const;
+const key = connectionsKey;
 
 /** `enabled` falso para empresa sem Fitness: as rotas de relógio são do Fitness e responderiam 403. */
 export function useProviders(enabled = true) {
@@ -105,7 +106,7 @@ function useProviderMutation(fn: (id: ProviderView['id']) => Promise<unknown>) {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: key }) });
 }
 
-export const useConnectProvider = () => useProviderMutation(connect);
+export const useConnectProvider = () => useProviderMutation(connectProvider);
 export const useSyncProvider = () => useProviderMutation(sync);
 export const useDisconnectProvider = () => useProviderMutation(disconnect);
 

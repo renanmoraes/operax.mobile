@@ -776,6 +776,13 @@ const fitness = {
     voice: 'Narração por voz',
     volume: 'Volume de {{kg}} kg',
   },
+  send: {
+    connectAndSend: 'Conectar {{name}} e enviar',
+    fail: 'Não foi possível enviar agora. Tente de novo.',
+    notConnected: 'O {{name}} não foi conectado. Toque de novo para tentar.',
+    send: 'Enviar para o relógio',
+    sent: 'Treino enviado. Abra o {{name}} Connect e sincronize o relógio.',
+  },
   sheet: {
     coachNote: 'Observação do professor',
     downloading: 'Baixando a ficha…',

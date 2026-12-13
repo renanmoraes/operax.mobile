@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, Button, Card, HeroCard, IconButton, IconTile, Muted, Num, PressableScale, Rise, Screen, SectionHeader, StatStrip, TopBar } from '@/src/design-system/ui';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { estimateMinutes, flattenWorkout, totalSets } from '@/src/features/fitness/flatten';
+import { SendToWatch } from '@/src/features/fitness/SendToWatchButton';
 import { WorkoutGate } from '@/src/features/fitness/WorkoutGate';
 import { useLoadHistory } from '@/src/features/fitness/useFitness';
 import { partLabel, partLines, partMode, workoutChips } from '@/src/features/fitness/parts';
@@ -106,6 +107,8 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
             )}
           </HeroCard>
         </Rise>
+
+        <SendToWatch workout={workout} />
 
         {workout.coach_note ? (
           <Rise index={1} style={{ marginTop: 12 }}>
