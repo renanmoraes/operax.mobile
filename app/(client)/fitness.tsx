@@ -31,6 +31,7 @@ import { useCheckins, useEvolution, useFitnessSummary, useWeek } from '@/src/fea
 import { useAchievementLevel } from '@/src/features/fitness/achievements';
 import { formatKg, weekdayShort } from '@/src/shared/format';
 import { useActiveCompanySlug , useClientCapabilities, useCompanies } from '@/src/features/client/useClientData';
+import { isDoneOn } from '@/src/features/fitness/derive';
 import { workoutChips } from '@/src/features/fitness/parts';
 
 export default function ClientFitnessScreen() {
@@ -63,7 +64,9 @@ export default function ClientFitnessScreen() {
   const lastCheck = checkins?.[checkins.length - 1];
   const lost = firstCheck && lastCheck ? firstCheck.weight_kg - lastCheck.weight_kg : 0;
 
-  const status = !day?.planned ? 'rest' : day.done ? 'done' : isToday ? 'today' : isPast ? 'missed' : 'next';
+  // Cada treino do dia tem o próprio estado: fazer um não conclui o outro.
+  const statusOf = (title?: string) =>
+    !day?.planned || title == null ? 'rest' : isDoneOn(week, selectedDate, title) ? 'done' : isToday ? 'today' : isPast ? 'missed' : 'next';
   const badge = { rest: [t('tab.badge.rest'), 'neutral'], done: [t('tab.badge.done'), 'success'], today: [t('tab.badge.today'), 'solid'], missed: [t('tab.badge.missed'), 'warn'], next: [t('tab.badge.next'), 'neutral'] } as const;
 
   return (
@@ -173,13 +176,15 @@ export default function ClientFitnessScreen() {
         {items.length === 0 ? (
           <Rise index={2} style={{ marginTop: 12 }}>
             <Card style={{ padding: 20 }}>
-              <Badge label={badge[status][0]} tone={badge[status][1]} />
+              <Badge label={badge.rest[0]} tone={badge.rest[1]} />
               <Text style={styles.dayTitle}>Descanso</Text>
               <Muted style={styles.daySub}>{t('tab.restDay')}</Muted>
             </Card>
           </Rise>
         ) : (
-          items.map((it, i) => (
+          items.map((it, i) => {
+            const status = statusOf(it.title);
+            return (
             <Rise key={it.id} index={2 + i} style={{ marginTop: 12 }}>
               {/* Com botão dentro (hoje e feito), o cartão não é botão: botão dentro de botão quebra no navegador e confunde o leitor de tela. */}
               <Card
@@ -206,7 +211,8 @@ export default function ClientFitnessScreen() {
                 ) : null}
               </Card>
             </Rise>
-          ))
+            );
+          })
         )}
 
         {caps.chat ? (

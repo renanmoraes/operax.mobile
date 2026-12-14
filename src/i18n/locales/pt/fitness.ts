@@ -582,7 +582,6 @@ const fitness = {
     tabata: 'Tabata',
   },
   offline: {
-    bar: 'Sem internet · os treinos baixados funcionam normalmente',
     pending_one: '{{count}} treino esperando internet para enviar',
     pending_other: '{{count}} treinos esperando internet para enviar',
     storeFail: 'Sem internet e sem espaço para guardar no celular agora. O treino continua aqui: libere espaço ou tente de novo.',
@@ -791,7 +790,6 @@ const fitness = {
     previewStatusDone: 'Concluído',
     previewStatusIncomplete: '{{done}} de {{total}} séries feitas',
     previewStatusPending: 'Ainda não começou',
-    readyHint: 'Fica parado até você tocar — esse tempo conta como descanso/transição, não como treino.',
     restA11y_one: 'Descanso: {{count}} segundo',
     restA11y_other: 'Descanso: {{count}} segundos',
     resumeA11y: 'Continuar treino',

@@ -584,7 +584,6 @@ const fitness: Shape<typeof pt> = {
     tabata: 'Tabata',
   },
   offline: {
-    bar: 'Sin internet · los entrenamientos descargados funcionan',
     pending_one: '{{count}} entrenamiento esperando internet para enviarse',
     pending_other: '{{count}} entrenamientos esperando internet para enviarse',
     storeFail: 'Sin internet y sin espacio para guardarlo en el teléfono ahora. El entreno sigue aquí: libera espacio o inténtalo de nuevo.',
@@ -793,7 +792,6 @@ const fitness: Shape<typeof pt> = {
     previewStatusDone: 'Completado',
     previewStatusIncomplete: '{{done}} de {{total}} series hechas',
     previewStatusPending: 'Todavía no empezó',
-    readyHint: 'Queda detenido hasta que toques — ese tiempo cuenta como descanso/transición, no como entreno.',
     restA11y_one: 'Descanso: {{count}} segundo',
     restA11y_other: 'Descanso: {{count}} segundos',
     resumeA11y: 'Reanudar entreno',

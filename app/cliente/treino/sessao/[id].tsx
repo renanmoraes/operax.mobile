@@ -484,19 +484,20 @@ function WorkoutSession({ workout }: { workout: FitnessWorkoutView }) {
         </View>
 
         {inGate ? (
+          justFinished ? (
           <View style={styles.restCard}>
-            {justFinished?.restKind === 'stopwatch' ? (
+            {justFinished.restKind === 'stopwatch' ? (
               <View style={styles.stopwatch}>
                 <Num size="xl">{bucketElapsed}</Num>
                 <Muted style={{ fontSize: 12 }}>{i18n.t('fitness:session.seconds')}</Muted>
               </View>
             ) : null}
             <View style={{ flex: 1 }}>
-              {justFinished ? <Text style={styles.prevDone}>{i18n.t('fitness:session.prevDone', { name: justFinished.name, kg: formatKg(justFinished.volume) })}</Text> : null}
+              <Text style={styles.prevDone}>{i18n.t('fitness:session.prevDone', { name: justFinished.name, kg: formatKg(justFinished.volume) })}</Text>
               <Text style={styles.restTitle}>{i18n.t('fitness:session.badgeReady')}</Text>
-              <Muted style={{ marginTop: 4, lineHeight: 19 }}>{i18n.t('fitness:session.readyHint')}</Muted>
             </View>
           </View>
+          ) : null
         ) : inExTransition ? (
           <View style={styles.restCard}>
             <ProgressRing size={132} stroke={10} progress={rest / restTotal} accessibilityLabel={i18n.t('fitness:session.restA11y', { count: rest })}>
@@ -628,7 +629,7 @@ function WorkoutSession({ workout }: { workout: FitnessWorkoutView }) {
         })}
       </BottomSheet>
 
-      <Toast toast={toast} top={insets.top + 72} />
+      <Toast toast={toast} bottom={insets.bottom + 168} />
     </Screen>
   );
 }

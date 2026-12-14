@@ -26,6 +26,7 @@ import { colors, gradients, radii, shadows, text, typography, glass } from '@/sr
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { usePasswordPrompt } from '@/src/features/auth/usePasswordPrompt';
 import { canUndoBookingAnswer, useBookings, useChats, useClientCapabilities, useCompanies, useConfirmBooking, useUnconfirmBooking } from '@/src/features/client/useClientData';
+import { isDoneOn } from '@/src/features/fitness/derive';
 import { useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
 import { formatDuration, formatHour, greeting, longDate, minutesUntilLabel } from '@/src/shared/format';
 import { useNow } from '@/src/shared/useNow';
@@ -81,8 +82,10 @@ export default function ClientHomeScreen() {
   const firstName = client?.name?.split(' ')[0] ?? '';
   const next = bookings?.find((b) => new Date(b.ends_at).getTime() > now && (b.status === 'pending' || b.status === 'confirmed'));
   const today = week?.days.find((d) => d.date === week.today);
-  const todayWorkout = today?.items?.[0];
-  const todayDone = !!today?.done;
+  // Com mais de um treino no dia, mostra o primeiro que falta fazer.
+  const open = today?.items?.find((it) => !isDoneOn(week, today.date, it.title));
+  const todayWorkout = open ?? today?.items?.[0];
+  const todayDone = !!todayWorkout && !open;
   const workoutParts = todayWorkout?.title.split('·').map((s) => s.trim()) ?? [];
   const workoutName = workoutParts[1] ?? workoutParts[0];
   const workoutLabel = workoutParts.length > 1 ? workoutParts[0] : null;

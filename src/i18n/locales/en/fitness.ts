@@ -584,7 +584,6 @@ const fitness: Shape<typeof pt> = {
     tabata: 'Tabata',
   },
   offline: {
-    bar: 'No internet · downloaded workouts still work',
     pending_one: '{{count}} workout waiting for internet to upload',
     pending_other: '{{count}} workouts waiting for internet to upload',
     storeFail: 'No connection, and your phone couldn\'t store it right now. Your workout is still here: free up some space or try again.',
@@ -793,7 +792,6 @@ const fitness: Shape<typeof pt> = {
     previewStatusDone: 'Complete',
     previewStatusIncomplete: '{{done}} of {{total}} sets done',
     previewStatusPending: 'Not started yet',
-    readyHint: 'Stays put until you tap — this time counts as rest/transition, not training.',
     restA11y_one: 'Rest: {{count}} second',
     restA11y_other: 'Rest: {{count}} seconds',
     resumeA11y: 'Resume workout',
