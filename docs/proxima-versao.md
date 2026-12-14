@@ -1,6 +1,6 @@
 # Próxima versão do app (1.3.0)
 
-Estado em 14/12/2026. **Android 1.3.0 (versionCode 13, commit 36536b4) enviado para produção na Google Play**; aparece na loja depois da análise da Google. A 12 foi montada sem a Zepp e não deve ser enviada. **A Apple aprovou a 1.2.0 (build 10) em 14/12/2026 e ela está na App Store.** Falta montar a 1.3.0 do iPhone; o dono vê junto antes do envio para análise.
+Estado em 14/12/2026. **Android 1.3.0 (versionCode 13, commit 36536b4) enviado para produção na Google Play**; aparece na loja depois da análise da Google. A 12 foi montada sem a Zepp e não deve ser enviada. **A Apple aprovou a 1.2.0 (build 10) em 14/12/2026 e ela está na App Store.** A 1.3.0 do iPhone (build 12) foi enviada para análise em 14/12/2026 e publica sozinha ao aprovar.
 
 No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/ios-apple-watch-conectado`): Apple Watch conectado pelo Saúde e leitura dos treinos ao abrir o app. Já está nesta branch. O Android 1.3.0 (13) foi montado antes e ainda não lê o Health Connect sozinho: mandar por atualização remota quando a Google liberar.
 

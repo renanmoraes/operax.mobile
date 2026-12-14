@@ -17,6 +17,11 @@ clients. Most features for company staff (customer service, point of
 sale) depend on apps each company hires, so the review account is a
 client (student) of a training company, with a daily running plan.
 
+NEW IN 1.3.0
+- Apple Watch: in a running, cycling or rowing workout (Training > open the workout), the student can tap "Send to Apple Watch". It uses WorkoutKit to schedule that workout in the watch's Workout app, and iOS asks for permission first. It needs a paired Apple Watch (iOS 17 / watchOS 10 or later). There is no separate watchOS app.
+- Once the student has connected iPhone Health, new workouts are also read when the app is opened.
+- Workouts for the next 14 days are kept on the device so the student can train offline. Results are sent when the connection is back.
+
 SIGN IN
 1. Open the app and tap "I'm a client".
 2. Choose "With password".
