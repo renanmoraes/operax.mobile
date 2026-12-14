@@ -119,8 +119,8 @@ export function ListRow({ mark, title, subtitle, right, details, first, toggleLa
   );
 }
 
-/** Ação à direita da linha: conectar (link), sincronizar, ou carregando. */
-export function RowAction({ icon, label, busy, onPress }: { icon: 'link' | 'sync' | 'download-outline'; label: string; busy?: boolean; onPress: () => void }) {
+/** Ação à direita da linha: conectar (link), sincronizar, adicionar, ou carregando. */
+export function RowAction({ icon, label, busy, onPress }: { icon: 'link' | 'sync' | 'add' | 'download-outline'; label: string; busy?: boolean; onPress: () => void }) {
   return busy ? (
     <View style={styles.iconSlot}><ActivityIndicator color={colors.primary} /></View>
   ) : (

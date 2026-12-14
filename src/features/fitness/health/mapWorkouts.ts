@@ -45,6 +45,7 @@ const ORIGIN_NAME: Record<string, string> = {
   'com.strava': 'Strava',
   'com.huami.watch.hmwatchmanager': 'Zepp',
   'com.xiaomi.wearable': 'Mi Fitness',
+  'com.watchic.app': 'Fitbeing',
 };
 
 export const sportFromApple = (type: number) => sportName(APPLE_SPORT[type]);

@@ -16,7 +16,7 @@ import type { ProviderView, WatchKind } from './types';
 export type HealthPlatform = 'ios' | 'android' | null;
 
 /** Marcas que a tela mostra: as do backend mais as que chegam pelo celular. */
-export type BrandId = ProviderView['id'] | 'galaxy' | 'healthconnect' | 'applehealth';
+export type BrandId = ProviderView['id'] | 'galaxy' | 'bettdow' | 'healthconnect' | 'applehealth';
 
 export interface SendTarget {
   id: 'garmin' | 'coros';
