@@ -158,5 +158,7 @@ describe('servidor pede para esperar', () => {
       expect(await flushQueue([body('s1')], async () => ({ ok: false as const, status }))).toHaveLength(1);
     }
     expect(await flushQueue([body('s2')], async () => ({ ok: false as const, status: 422 }))).toHaveLength(0);
+    // Plano com pagamento pendente: o treino feito fica guardado até liberar.
+    expect(await flushQueue([body('s3'), body('s4')], async () => ({ ok: false as const, status: 403 }))).toHaveLength(2);
   });
 });

@@ -27,7 +27,7 @@ import { useAuth } from '@/src/features/auth/AuthContext';
 import { usePasswordPrompt } from '@/src/features/auth/usePasswordPrompt';
 import { canUndoBookingAnswer, useBookings, useChats, useClientCapabilities, useCompanies, useConfirmBooking, useUnconfirmBooking } from '@/src/features/client/useClientData';
 import { isDoneOn } from '@/src/features/fitness/derive';
-import { useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
+import { blockedReason, useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
 import { formatDuration, formatHour, greeting, longDate, minutesUntilLabel } from '@/src/shared/format';
 import { useNow } from '@/src/shared/useNow';
 
@@ -71,7 +71,8 @@ export default function ClientHomeScreen() {
   const { data: chats } = useChats();
   // Só mostra o que a empresa liberou no portal (sem treino liberado, nada de treino aqui).
   const caps = useClientCapabilities();
-  const { data: week } = useWeek({ enabled: caps.training });
+  const { data: week, error: weekError } = useWeek({ enabled: caps.training });
+  const blocked = blockedReason(weekError) !== null;
   const { data: summary } = useFitnessSummary({ enabled: caps.training });
   const { data: companies } = useCompanies();
   const confirm = useConfirmBooking();
@@ -81,7 +82,7 @@ export default function ClientHomeScreen() {
   const tenant = client?.memberships.find((m) => m.tenant_id === client.active_tenant_id);
   const firstName = client?.name?.split(' ')[0] ?? '';
   const next = bookings?.find((b) => new Date(b.ends_at).getTime() > now && (b.status === 'pending' || b.status === 'confirmed'));
-  const today = week?.days.find((d) => d.date === week.today);
+  const today = blocked ? undefined : week?.days.find((d) => d.date === week.today);
   // Com mais de um treino no dia, mostra o primeiro que falta fazer.
   const open = today?.items?.find((it) => !isDoneOn(week, today.date, it.title));
   const todayWorkout = open ?? today?.items?.[0];
@@ -163,11 +164,11 @@ export default function ClientHomeScreen() {
                 <Muted style={{ fontFamily: typography.fontFamilySemiBold, fontSize: 12 }}>{todayDone ? t('home.done') : t('home.today')}</Muted>
               </View>
               <Text style={styles.tileTitle} numberOfLines={2}>
-                {todayWorkout ? workoutName : t('home.restDay')}
+                {todayWorkout ? workoutName : blocked ? t('home.blocked') : t('home.restDay')}
               </Text>
               <Muted style={{ marginTop: 4 }} numberOfLines={1}>
                 {!todayWorkout
-                  ? t('home.lightStretch')
+                  ? blocked ? t('home.seeBlocked') : t('home.lightStretch')
                   : workoutLabel
                     ? t('home.workoutMeta', { label: workoutLabel, count: exerciseCount })
                     : t('home.exerciseCount', { count: exerciseCount })}

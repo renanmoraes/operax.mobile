@@ -44,6 +44,11 @@ export async function flushQueue<T extends Keyed>(queue: T[], send: QueueSender<
   const rest = [...queue];
   while (rest.length) {
     const res = await send(rest[0]);
+    // 403 é acesso parado (plano com pagamento pendente), não treino inválido: guarda e sobe quando liberar.
+    if (!res.ok && res.status === 403) {
+      waitUntil = Date.now() + 5 * 60_000;
+      break;
+    }
     if (res.ok || isPermanentRejection(res.status)) {
       rest.shift();
       continue;

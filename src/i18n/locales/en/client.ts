@@ -163,6 +163,8 @@ const client: Shape<typeof pt> = {
     todayWorkout: 'Today\'s workout',
     done: 'Done',
     today: 'Today',
+    blocked: 'Payment pending',
+    seeBlocked: 'See how to unlock',
     restDay: 'Rest day',
     workoutMeta_one: '{{label}} · {{count}} exercise',
     workoutMeta_other: '{{label}} · {{count}} exercises',

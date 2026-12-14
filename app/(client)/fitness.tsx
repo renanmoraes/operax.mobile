@@ -27,10 +27,11 @@ import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { colors, numbers, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { useProviders } from '@/src/features/fitness/connections';
 import { ProviderMark, providerDisplayName } from '@/src/features/fitness/brands';
-import { useCheckins, useEvolution, useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
+import { blockedReason, useCheckins, useEvolution, useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
 import { useAchievementLevel } from '@/src/features/fitness/achievements';
 import { formatKg, weekdayShort } from '@/src/shared/format';
 import { useActiveCompanySlug , useClientCapabilities, useCompanies } from '@/src/features/client/useClientData';
+import { usePortalHome } from '@/src/features/portal/usePortal';
 import { isDoneOn } from '@/src/features/fitness/derive';
 import { workoutChips } from '@/src/features/fitness/parts';
 
@@ -38,7 +39,8 @@ export default function ClientFitnessScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation(['fitness', 'common']);
   const slug = useActiveCompanySlug();
-  const { data: week } = useWeek();
+  const { data: week, error: weekError } = useWeek();
+  const { data: portal } = usePortalHome();
   const { data: summary } = useFitnessSummary();
   // Nível e XP vêm das conquistas (curva do backend); sem acesso a elas, o resumo calculado no app.
   const lvl = useAchievementLevel() ?? summary?.level ?? null;
@@ -68,6 +70,27 @@ export default function ClientFitnessScreen() {
   const statusOf = (title?: string) =>
     !day?.planned || title == null ? 'rest' : isDoneOn(week, selectedDate, title) ? 'done' : isToday ? 'today' : isPast ? 'missed' : 'next';
   const badge = { rest: [t('tab.badge.rest'), 'neutral'], done: [t('tab.badge.done'), 'success'], today: [t('tab.badge.today'), 'solid'], missed: [t('tab.badge.missed'), 'warn'], next: [t('tab.badge.next'), 'neutral'] } as const;
+
+  const blocked = blockedReason(weekError);
+  if (blocked !== null) {
+    const due = !!portal?.capabilities.payments && (portal.badges.payments ?? 0) > 0;
+    return (
+      <Screen backdrop="mirror">
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16, paddingBottom: GLASS_TAB_BAR_SPACE + insets.bottom }]} showsVerticalScrollIndicator={false}>
+          <Display>{t('tab.title')}</Display>
+          <Rise style={{ marginTop: 16 }}>
+            <Card style={{ padding: 20 }}>
+              <IconTile icon="lock-closed-outline" size={46} tone="warm" />
+              <Text style={styles.dayTitle}>{t('tab.blockedTitle')}</Text>
+              <Muted style={styles.daySub}>{blocked || t('tab.blockedBody')}</Muted>
+              {due ? <Button label={t('tab.seeInstallments')} icon="card-outline" onPress={() => router.push('/cliente/pagamentos')} style={{ marginTop: 18 }} /> : null}
+            </Card>
+          </Rise>
+          {caps.chat ? <Button label={t('tab.talkTo', { name: companyName })} variant="ghost" onPress={() => router.push(`/cliente/chat/${slug}`)} style={{ marginTop: 12 }} /> : null}
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   return (
     <Screen backdrop="mirror">

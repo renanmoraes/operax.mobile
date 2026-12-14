@@ -1,6 +1,6 @@
 # Próxima versão do app (1.3.0)
 
-Estado em 13/12/2026. Código na branch `feat/app-proxima-versao`, pronto para montar. **Nada vai para as lojas antes da resposta da Apple sobre a 1.2.0 e do ok do dono.**
+Estado em 13/12/2026. Código na branch `feat/app-proxima-versao`, pronto para montar. **Android liberado pelo dono em 13/12/2026. Na Apple nada é montado nem enviado antes da resposta sobre a 1.2.0 e de o dono ver junto.**
 
 ## O que entra
 
@@ -8,6 +8,7 @@ Estado em 13/12/2026. Código na branch `feat/app-proxima-versao`, pronto para m
 - Treino sem internet: as fichas dos próximos 14 dias ficam no celular e o resultado sobe quando a rede volta (`docs/offline.md`).
 - Conquistas com comemoração em cartas, lista redesenhada e compartilhar em imagem.
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
+- Plano com pagamento pendente: Início e Treino dizem o motivo e levam às parcelas em aberto. Treino feito sem internet fica guardado enquanto o plano está bloqueado e sobe quando libera.
 - iPad, iPhone Duo e o botão "Continuar" antes da permissão, que já estavam na 1.2.0.
 
 ## Por que 1.3.0

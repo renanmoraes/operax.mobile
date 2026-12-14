@@ -67,7 +67,21 @@ export function useFlushResultsQueue() {
 const root = ['fitness'] as const;
 
 /** `enabled: false` quando a empresa não liberou o treino (nem pede a rota, que responderia sem acesso). */
-export const useWeek = (opts?: { enabled?: boolean }) => useQuery({ queryKey: [...root, 'week'], queryFn: api.fetchWeek, enabled: opts?.enabled ?? true });
+/** Plano com pagamento pendente: o servidor recusa os treinos (403) e manda o motivo pronto para mostrar. */
+export function blockedReason(e: unknown): string | null {
+  if (!isAxiosError(e) || e.response?.status !== 403) return null;
+  const message = (e.response.data as { message?: unknown } | undefined)?.message;
+  return typeof message === 'string' ? message : '';
+}
+
+export const useWeek = (opts?: { enabled?: boolean }) =>
+  useQuery({
+    queryKey: [...root, 'week'],
+    queryFn: api.fetchWeek,
+    enabled: opts?.enabled ?? true,
+    // Recusa não muda tentando de novo: mostra o motivo na hora.
+    retry: (count, e) => blockedReason(e) === null && count < 3,
+  });
 export const useFitnessSummary = (opts?: { enabled?: boolean }) => useQuery({ queryKey: [...root, 'summary'], queryFn: api.fetchSummary, enabled: opts?.enabled ?? true });
 export const useHistory = () => useQuery({ queryKey: [...root, 'history'], queryFn: api.fetchHistory });
 export const useEvolution = () => useQuery({ queryKey: [...root, 'evolution'], queryFn: api.fetchEvolution });
