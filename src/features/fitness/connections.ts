@@ -21,7 +21,7 @@ let providers: ProviderView[] = [
   { id: 'strava', label: 'Strava', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
   { id: 'polar', label: 'Polar', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
   { id: 'apple', label: 'Apple Watch', state: 'soon', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
-  { id: 'coros', label: 'Coros', state: 'soon', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
+  { id: 'coros', label: 'COROS', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
   { id: 'zepp', label: 'Amazfit (Zepp)', state: 'soon', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
 ];
 

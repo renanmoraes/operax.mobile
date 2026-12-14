@@ -37,6 +37,7 @@ describe('enviar o treino para o relógio', () => {
     expect(ids([garmin, { ...zepp, connected: true }], [text])).toEqual(['garmin']);
     expect(partsFor('zepp', [text, run, { ...run, sport: 'row' } as Part])).toEqual([1]);
     expect(partsFor('garmin', [text, run])).toEqual([0, 1]);
+    expect(partsFor('coros', [text, run, { ...run, sport: 'swim' } as Part])).toEqual([1]);
   });
   it('mostra o motivo do servidor quando há um', () => {
     expect(sendError({ response: { data: { message: 'Conecte seu Garmin de novo.' } } })).toBe('Conecte seu Garmin de novo.');

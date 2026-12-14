@@ -9,6 +9,7 @@ Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para o
 ## O que entra
 
 - Treino do plano para o Apple Watch e para o Amazfit. O Amazfit usa a conexão direta com a Zepp, que substituiu o Intervals.icu (confirmado pelo dono em 13/12/2026). Enquanto o servidor não tiver as chaves da Zepp, ele aparece como "Em breve".
+- Relógio COROS: conecta e recebe corrida e bike. A tela mostra só os tipos que ele aceita. O Android 1.3.0 (13) já conecta, mas oferece todos os tipos; este ajuste vai na próxima atualização.
 - Treino sem internet: as fichas dos próximos 14 dias ficam no celular e o resultado sobe quando a rede volta (`docs/offline.md`).
 - Conquistas com comemoração em cartas, lista redesenhada e compartilhar em imagem.
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
