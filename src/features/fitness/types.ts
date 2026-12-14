@@ -180,7 +180,7 @@ export interface FitnessResultView {
   created_at: string;
 }
 
-export type FitnessHistoryOrigin = 'portal' | 'equipe' | 'garmin' | 'strava' | 'polar' | 'zepp' | 'celular';
+export type FitnessHistoryOrigin = 'portal' | 'equipe' | 'garmin' | 'strava' | 'polar' | 'zepp' | 'coros' | 'celular';
 
 /** Trilha da gravação: segundos desde a largada, metros acumulados e, com GPS, o caminho (latitude, longitude, altitude). */
 export type RecordingTrack = { t: number[]; dist: number[]; lat?: number[]; lon?: number[]; alt?: (number | null)[] };

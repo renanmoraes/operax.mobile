@@ -7,7 +7,7 @@ import type { ProviderView, WatchKind } from './types';
  *
  * - **Envia** (Operax → relógio): o treino do plano aparece no relógio para o aluno seguir as etapas.
  *   Garmin pelo backend (Training API, `pushWorkout`) e Apple Watch direto do iPhone (WorkoutKit,
- *   `appleWatch.ts`). Coros (Partner API) está planejado.
+ *   `appleWatch.ts`). Zepp e COROS também pelo backend, só nos esportes que elas aceitam.
  * - **Recebe** (relógio → Operax): o treino gravado no relógio entra sozinho e marca o dia do plano.
  *   Garmin, Strava e Polar pelo backend; Apple Watch pelo Saúde do iPhone; Galaxy Watch, Pixel Watch e
  *   outros pelo Health Connect do Android.
@@ -28,9 +28,10 @@ export interface SendTarget {
 /** Relógios com conta que recebem o treino do plano (o Apple Watch não tem conta: `appleWatch.ts`). A conexão é a mesma de importar: conectou a Garmin, vale para os dois lados. */
 export function sendTargets(providers: ProviderView[] = []): SendTarget[] {
   const garmin = providers.find((p) => p.id === 'garmin');
+  const coros = providers.find((p) => p.id === 'coros');
   return [
     { id: 'garmin', label: garmin?.label ?? 'Garmin', state: garmin?.state ?? 'soon', connected: !!garmin?.connected },
-    { id: 'coros', label: 'Coros', state: 'soon', connected: false },
+    { id: 'coros', label: 'COROS', state: coros?.state ?? 'soon', connected: !!coros?.connected },
   ];
 }
 
@@ -105,7 +106,7 @@ export const BRAND_WALL: { id: BrandId; label: string }[] = [
   { id: 'apple', label: 'Apple Watch' },
   { id: 'galaxy', label: 'Galaxy Watch' },
   { id: 'zepp', label: 'Amazfit' },
-  { id: 'coros', label: 'Coros' },
+  { id: 'coros', label: 'COROS' },
   { id: 'polar', label: 'Polar' },
   { id: 'strava', label: 'Strava' },
   { id: 'healthconnect', label: 'Health Connect' },
@@ -121,8 +122,9 @@ export const WATCH_KINDS: { id: WatchKind; icon: ComponentProps<typeof MaterialC
   { id: 'functional', icon: 'lightning-bolt' },
 ];
 
-/** Tipos que o relógio recebe: a Zepp só corrida, bike e natação. */
-export const kindsFor = (id: ProviderView['id']) => (id === 'zepp' ? WATCH_KINDS.filter((k) => ['run', 'bike', 'swim'].includes(k.id)) : WATCH_KINDS);
+/** Tipos que o relógio recebe: a Zepp só corrida, bike e natação; a COROS só corrida e bike. */
+const KINDS: Partial<Record<ProviderView['id'], WatchKind[]>> = { zepp: ['run', 'bike', 'swim'], coros: ['run', 'bike'] };
+export const kindsFor = (id: ProviderView['id']) => (KINDS[id] ? WATCH_KINDS.filter((k) => KINDS[id]!.includes(k.id)) : WATCH_KINDS);
 
 /** Liga ou desliga um tipo, sem deixar a lista vazia (sem nenhum tipo, nada iria para o relógio). Mantém a ordem da tela. */
 export function toggleKind(kinds: WatchKind[], kind: WatchKind): WatchKind[] {

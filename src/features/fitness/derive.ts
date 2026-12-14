@@ -108,7 +108,7 @@ export function mergeResultIntoHistory(
 }
 
 /** Relógio mede melhor que o aplicativo que só repassa; o Strava fica por último (o dado dele não se combina com o de outra fonte). */
-const SOURCE_RANK = ['equipe', 'portal', 'garmin', 'zepp', 'polar', 'apple_health', 'health_connect', 'celular', 'strava'];
+const SOURCE_RANK = ['equipe', 'portal', 'garmin', 'zepp', 'polar', 'coros', 'apple_health', 'health_connect', 'celular', 'strava'];
 const rankOf = (e: FitnessHistoryEntry) => Math.min(...e.sources.map((s) => (SOURCE_RANK.includes(s.origin) ? SOURCE_RANK.indexOf(s.origin) : SOURCE_RANK.length)), SOURCE_RANK.length);
 const onlyStrava = (e: FitnessHistoryEntry) => e.sources.length > 0 && e.sources.every((s) => s.origin === 'strava');
 /** Mesma folga do backend: largada com até 10 min de diferença e duração com até 30%. */

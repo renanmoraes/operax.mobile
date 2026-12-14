@@ -19,9 +19,11 @@ export function watchDate(schedule: FitnessSchedule, now = new Date()): string {
   return today;
 }
 
-/** Partes do treino que o relógio recebe, pelo índice: a Zepp só corrida, bike e natação; os outros, todas. */
+/** Esportes que o relógio recebe, quando não recebe qualquer parte. */
+const ONLY: Partial<Record<ProviderView['id'], string[]>> = { zepp: ['run', 'bike', 'swim'], coros: ['run', 'bike'] };
+/** Partes do treino que o relógio recebe, pelo índice: a Zepp só corrida, bike e natação; a COROS só corrida e bike; os outros, todas. */
 export const partsFor = (id: ProviderView['id'], parts: FitnessWorkoutView['parts']): number[] =>
-  parts.flatMap((p, i) => (id !== 'zepp' || (p.type === 'endurance' && ['run', 'bike', 'swim'].includes(p.sport)) ? [i] : []));
+  parts.flatMap((p, i) => (!ONLY[id] || (p.type === 'endurance' && ONLY[id].includes(p.sport)) ? [i] : []));
 
 /** Relógios que recebem este treino: os conectados ou, sem nenhum, os que dá para conectar. Sem nenhum liberado, o botão não aparece. */
 export function pushTargets(providers: ProviderView[] = [], parts: FitnessWorkoutView['parts'] = []): ProviderView[] {
