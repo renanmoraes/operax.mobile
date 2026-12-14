@@ -850,44 +850,22 @@ export function Loading({ label }: { label?: string } = {}) {
 export function ScreenHeader({
   title,
   subtitle,
-  onMenuPress,
-  menuBadge = 0,
   right,
   onBack,
   safe,
 }: {
   title: string;
   subtitle?: string;
-  onMenuPress?: () => void;
-  menuBadge?: number;
   right?: ReactNode;
   onBack?: () => void;
   /** Soma a área segura do topo (notch). Use quando o cabeçalho é o primeiro item da tela. */
   safe?: boolean;
 }) {
-  const badgeLabel = menuBadge > 9 ? '9+' : String(menuBadge);
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, safe && { paddingTop: insets.top + styles.header.paddingTop }]}>
       <View style={styles.headerLeft}>
         {onBack ? <IconButton icon="chevron-back" onPress={onBack} accessibilityLabel={i18n.t('actions.back')} /> : null}
-        {onMenuPress ? (
-          <PressableScale
-            onPress={onMenuPress}
-            accessibilityRole="button"
-            accessibilityLabel={menuBadge > 0 ? i18n.t('ui.openQueueCount', { count: menuBadge }) : i18n.t('ui.openQueue')}
-            hitSlop={8}
-            scaleTo={0.92}
-            style={styles.menuBtn}
-          >
-            <Ionicons name="menu" size={22} color={colors.text} />
-            {menuBadge > 0 ? (
-              <View style={styles.menuBadge}>
-                <Text style={styles.menuBadgeText}>{badgeLabel}</Text>
-              </View>
-            ) : null}
-          </PressableScale>
-        ) : null}
         <View style={{ flexShrink: 1 }}>
           <Display style={styles.headerTitle} oneLine>{title}</Display>
           {subtitle ? <T role="callout" tone="muted" style={{ marginTop: 2 }}>{subtitle}</T> : null}
@@ -1286,31 +1264,6 @@ const styles = StyleSheet.create({
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
   headerRight: { marginLeft: spacing.sm, flexDirection: 'row', gap: spacing.sm },
   headerTitle: { flexShrink: 1 },
-  menuBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.cardBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 0,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  menuBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontFamily: typography.fontFamilySemiBold,
-  },
   group: { borderRadius: radii.xl, backgroundColor: colors.cardBg, overflow: 'hidden', ...shadows.card },
   settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, minHeight: 64 },
   settingsBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSoft },
@@ -1368,7 +1321,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
   },
   segmentPill: {
     position: 'absolute',
@@ -1380,7 +1333,7 @@ const styles = StyleSheet.create({
     ...shadows.button,
   },
   segmentClip: { flex: 1, borderRadius: radii.pill, overflow: 'hidden' },
-  segmentLabel: { height: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segmentLabel: { height: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   segmentText: {
     fontFamily: typography.fontFamilyMedium,
     fontSize: 13.5,

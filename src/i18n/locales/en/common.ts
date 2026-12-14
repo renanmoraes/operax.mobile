@@ -60,8 +60,6 @@ const common: Shape<typeof pt> = {
     evening: 'Good evening',
   },
   ui: {
-    openQueue: 'Open queue',
-    openQueueCount: 'Open queue, {{count}} waiting',
   },
   update: {
     ready: 'A new version of Operax is ready',

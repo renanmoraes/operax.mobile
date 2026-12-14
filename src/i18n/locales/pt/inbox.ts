@@ -79,10 +79,6 @@ const inbox = {
     channelOther: 'Outro canal',
   },
   queue: {
-    close: 'Fechar fila',
-    title: 'Fila',
-    none: 'Ninguém aguardando',
-    waiting: '{{count}} aguardando · assuma para atender',
     open: 'Abrir a conversa com {{name}}',
     emptyTitle: 'Fila zerada',
     emptySub: 'Ninguém esperando atendimento agora.',

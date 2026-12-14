@@ -5,6 +5,8 @@ O app tem o mesmo poder do atendimento do Operax web, nas mesmas rotas e permiss
 | Recurso | Onde aparece | Rota | Permissão |
 |---|---|---|---|
 | Vários números/canais | Selo colorido no card e no topo da conversa; filtro "Todos os números" no atendimento (só com mais de um número) | `GET /api/conversations/inbox-connections`, filtro `connection_id` | `conversations:read_own` |
+| Minhas, Fila e Equipe | Abas do atendimento, com contador. **Equipe** mostra todas as conversas em andamento e o nome de quem atende | `GET /api/conversations` (`inbox_view=active&scope=all` na Equipe), `GET /api/conversations/view-counts` | Minhas e Fila: `conversations:read_own`; Equipe: `conversations:read_all` |
+| Filtros | Botão ao lado das abas: não lidas, fila e, na Equipe, atendente. Tocar em alguém em "Equipe agora" abre a Equipe filtrada nessa pessoa | `assigned_to`, `queue_id`, `read_state` (na Equipe, no servidor; em Minhas e Fila, no aparelho) | fila: `queues:read` |
 | Equipe agora | Pílula "N online" no topo do atendimento | `GET /api/users/team-presence` (a cada 60 s) | `users:view_availability` |
 | Minha disponibilidade | Dentro do painel "Equipe agora" (Indisponível pede confirmação) | `GET/PATCH /api/users/me/availability` | `users:view_availability` |
 | Transferir para atendente | ⋯ › Transferir › Atendente (quem está com o Operax fechado não pode ser escolhido; janela de 24 h fechada só deixa fila). Sem `users:view_availability`, a lista vem de `GET /api/users/search` (`chat:read`) ou `GET /api/users` (`users:read`), sem os indicadores de presença | `POST /:id/transfer` | `conversations:transfer` |
@@ -19,3 +21,5 @@ Regras:
 - A IA só propõe: sugestão e texto melhorado vão para o campo, quem envia é a pessoa.
 - "Atendendo" exige disponível **e** conectado (web ou app). Disponível com tudo fechado aparece como aviso.
 - Código: `src/features/attendance/` e `src/shared/api/attendance.api.ts`. Textos no namespace `attendance`.
+- Abrir a conversa de outro atendente não marca como lida: a leitura vale para a equipe toda e apagaria o aviso de quem atende.
+- A aba Equipe relê no máximo a cada 2 s com os eventos ao vivo. O contador não relê por evento (a contagem é pesada no servidor), só a cada minuto.

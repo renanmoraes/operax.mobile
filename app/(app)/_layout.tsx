@@ -5,7 +5,6 @@ import { colors } from '@/src/design-system/tokens';
 import { GlassTabBar } from '@/src/design-system/GlassTabBar';
 import { TAB_TRANSITION } from '@/src/design-system/tabTransition';
 import { useAuth } from '@/src/features/auth/AuthContext';
-import { QueueDrawerProvider } from '@/src/features/queue/QueueDrawerContext';
 import { hasPermission, PERMS, type PermissionNeed } from '@/src/features/auth/permissions';
 import { useTeamChat } from '@/src/features/team-chat/TeamChatContext';
 import { useQueryClient } from '@tanstack/react-query';
@@ -49,7 +48,7 @@ export default function AppLayout() {
     hasPermission(permissions, TAB_PERMISSIONS[tab]);
 
   return (
-    <QueueDrawerProvider>
+    <>
       <Tabs
         tabBar={(props) => <GlassTabBar {...props} />}
         screenOptions={{
@@ -131,6 +130,6 @@ export default function AppLayout() {
         <Tabs.Screen name="profile" options={{ title: t('staff.profile'), tabBarItemStyle: HIDDEN_ITEM }} />
         <Tabs.Screen name="history" options={{ title: t('staff.history'), tabBarItemStyle: HIDDEN_ITEM }} />
       </Tabs>
-    </QueueDrawerProvider>
+    </>
   );
 }

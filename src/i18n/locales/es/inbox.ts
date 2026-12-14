@@ -81,10 +81,6 @@ const inbox: Shape<typeof pt> = {
     channelOther: 'Otro canal',
   },
   queue: {
-    close: 'Cerrar cola',
-    title: 'Cola',
-    none: 'Nadie esperando',
-    waiting: '{{count}} esperando · toma uno para atender',
     open: 'Abrir la conversación con {{name}}',
     emptyTitle: 'Cola vacía',
     emptySub: 'Nadie espera atención ahora.',

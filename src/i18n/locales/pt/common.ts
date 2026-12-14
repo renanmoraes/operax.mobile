@@ -58,8 +58,6 @@ const common = {
     evening: 'Boa noite',
   },
   ui: {
-    openQueue: 'Abrir fila',
-    openQueueCount: 'Abrir fila, {{count}} na fila',
   },
   update: {
     ready: 'Nova versão do Operax pronta',

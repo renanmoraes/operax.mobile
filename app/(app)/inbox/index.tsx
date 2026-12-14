@@ -3,21 +3,20 @@ import { showDialog } from '@/src/design-system/Dialog';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Badge, EmptyState, IconButton, PressableScale, Screen, ScreenHeader, Segmented } from '@/src/design-system/ui';
 import { colors, typography } from '@/src/design-system/tokens';
 import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { ConversationCard } from '@/src/features/inbox/ConversationCard';
-import { conversations as mockConversations, type Conversation } from '@/src/mocks/data';
+import { conversations as mockConversations } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { claimConversation, listConversations } from '@/src/shared/api/conversations.api';
 import { mapApiConversation } from '@/src/features/inbox/mapConversation';
 import { sortForHome } from '@/src/features/inbox/sortConversations';
 import { useSocketEvents } from '@/src/shared/realtime/socket';
-import { useQueueDrawer } from '@/src/features/queue/QueueDrawerContext';
-import { QueueCard, QueueDrawer } from '@/src/features/queue/QueueDrawer';
+import { QueueCard } from '@/src/features/queue/QueueCard';
 import { InboxFilterSheet } from '@/src/features/inbox/InboxFilterSheet';
 import { activeFilterCount, applyLocalFilter, EMPTY_FILTER, tabLabel, type InboxFilter, type InboxTab } from '@/src/features/inbox/filters';
 import { useTeamConversations, useTeamCount } from '@/src/features/inbox/useTeamConversations';
@@ -40,8 +39,8 @@ export default function InboxScreenGuarded() {
 function InboxScreen() {
   const { t } = useTranslation('inbox');
   const insets = useSafeAreaInsets();
+  const narrow = useWindowDimensions().width < 360;
   const { mode, user } = useAuth();
-  const { open, close, setQueueCount } = useQueueDrawer();
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const can = useCan();
   const thirdTab = useThirdTab();
@@ -129,10 +128,6 @@ function InboxScreen() {
     filter.unread ? { key: 'unread', label: t('filter.unread'), off: { unread: false } } : null,
   ].filter((c) => c !== null);
 
-  useEffect(() => {
-    setQueueCount(queue.length);
-  }, [queue.length, setQueueCount]);
-
   const handleClaim = async (id: string) => {
     setClaimingId(id);
     try {
@@ -140,10 +135,9 @@ function InboxScreen() {
         await claimConversation(id);
         await query.refetch();
       }
-      close();
       router.push(`/conversation/${id}`);
     } catch (e) {
-      // A fila continua aberta; explica o motivo (outra pessoa assumiu, sem conexão…).
+      // Continua na Fila; explica o motivo (outra pessoa assumiu, sem conexão…).
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
       const msg = typeof status?.data?.message === 'string' && (status?.status ?? 500) < 500 ? status.data.message : t('inbox.claimFailed');
       void showDialog({ title: t('inbox.claimFailedTitle'), message: msg, tone: 'warn' });
@@ -158,8 +152,6 @@ function InboxScreen() {
       <ScreenHeader
         safe
         title={t('inbox.title')}
-        onMenuPress={open}
-        menuBadge={queue.length}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             {thirdTab !== 'notifications' ? (
@@ -170,12 +162,12 @@ function InboxScreen() {
         }
       />
       <NumberFilter value={numberId} onChange={setNumberId} />
-      <View style={styles.bar}>
+      <View style={[styles.bar, narrow && { gap: 6, paddingHorizontal: 14 }]}>
         <Segmented value={tab} onChange={(k) => setTab(k as InboxTab)} options={tabs} style={{ flex: 1 }} />
         <IconButton
           icon="options-outline"
           tone={filters > 0 ? 'soft' : 'light'}
-          size={50}
+          size={narrow ? 44 : 50}
           badge={filters > 0}
           accessibilityLabel={filters > 0 ? t('filter.openActive', { count: filters }) : t('filter.open')}
           onPress={() => setFilterOpen(true)}
@@ -242,9 +234,7 @@ function InboxScreen() {
         />
       )}
 
-      <InboxFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} tab={tab} value={filter} onChange={setFilter} />
-      <QueueDrawer items={queue as Conversation[]} claimingId={claimingId} onClaim={handleClaim} />
-    </Screen>
+      <InboxFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} tab={tab} value={filter} onChange={setFilter} />    </Screen>
   );
 }
 
