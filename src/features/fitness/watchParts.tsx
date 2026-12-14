@@ -6,7 +6,7 @@ import { Badge, Button, Card, IconButton, Muted, PressableScale, T } from '@/src
 import { colors, text } from '@/src/design-system/tokens';
 import { ProviderMark, providerDisplayName } from './brands';
 import { useConnectProvider, useDisconnectProvider, useSavePushPrefs, useSyncProvider } from './connections';
-import { useConnectHealth, useHealthAvailability, useHealthState, useSyncHealth } from './health/useHealth';
+import { useConnectHealth, useDisconnectHealth, useHealthAvailability, useHealthState, useSyncHealth } from './health/useHealth';
 import { toggleKind, WATCH_KINDS, type IntegrationItem } from './integrations';
 import type { ProviderView } from './types';
 import { timeAgo } from '@/src/shared/format';
@@ -286,6 +286,7 @@ function AppleWatchRow({ healthName, first }: { healthName: string; first: boole
   const { data: state } = useHealthState();
   const connect = useConnectHealth();
   const sync = useSyncHealth();
+  const disconnect = useDisconnectHealth();
   const connected = !!state?.connected;
   const name = 'Apple Watch';
   return (
@@ -297,7 +298,7 @@ function AppleWatchRow({ healthName, first }: { healthName: string; first: boole
         subtitle={
           <>
             {connected ? <ConnectedLine detail={state?.lastSyncAt ? i18n.t('fitness:health.read', { when: timeAgo(state.lastSyncAt) }) : ''} /> : null}
-            <Muted style={{ marginTop: 2 }}>{i18n.t('fitness:watch.appleIn', { health: healthName })}</Muted>
+            <Muted style={{ marginTop: 2 }}>{availability === 'unsupported' ? i18n.t('fitness:health.unsupported') : i18n.t('fitness:watch.appleIn', { health: healthName })}</Muted>
           </>
         }
         right={availability !== 'available' ? undefined : connected ? (
@@ -305,6 +306,9 @@ function AppleWatchRow({ healthName, first }: { healthName: string; first: boole
         ) : (
           <RowAction icon="link" label={i18n.t('fitness:watch.connect', { name })} busy={connect.isPending} onPress={() => connect.mutate()} />
         )}
+        details={connected ? (
+          <Button label={i18n.t('fitness:watch.disconnect')} variant="ghost" compact onPress={() => disconnect.mutate()} style={{ alignSelf: 'flex-start' }} />
+        ) : undefined}
         toggleLabel={i18n.t('fitness:watch.options', { name })}
       />
       {connect.isError || sync.isError ? <T role="caption" style={styles.failed}>{i18n.t('fitness:health.failed')}</T> : null}
