@@ -110,7 +110,9 @@ function ConversationScreen() {
         getConversationMessages(id, 80),
       ]);
       // Só conta como lida com o app na frente (um evento em segundo plano não pode zerar o que ninguém viu).
-      if (AppState.currentState === 'active') await markConversationRead(id).catch(() => undefined);
+      // Gestor olhando a conversa de outra pessoa também não conta: apagaria o aviso de não lida de quem atende.
+      const deOutraPessoa = !!conv.assigned_user_id && conv.assigned_user_id !== user?.id;
+      if (AppState.currentState === 'active' && !deOutraPessoa) await markConversationRead(id).catch(() => undefined);
       return {
         conversation: mapApiConversation(conv, user?.id),
         messages: (page.messages ?? []).map((m) => mapApiMessage(m, id)),
@@ -242,7 +244,9 @@ function ConversationScreen() {
       : ownership === 'queue'
         ? t('conversation.status.queue')
         : ownership === 'other'
-          ? t('conversation.status.other')
+          ? conversation.assigneeName
+            ? t('conversation.status.otherNamed', { name: conversation.assigneeName })
+            : t('conversation.status.other')
           : t('conversation.status.closed');
 
   const runAction = async (action: 'claim' | 'release' | 'close') => {

@@ -19,6 +19,8 @@ export function hasPermission(permissions: readonly string[] | undefined, requir
 export const PERMS = {
   // Abas e menu
   inbox: ['conversations:read_own', 'conversations:read_all'],
+  /** Ver as conversas de toda a equipe (gestor e supervisor). */
+  inboxTeam: 'conversations:read_all',
   agenda: ['scheduling:read_own', 'scheduling:read_all'],
   contacts: 'contacts:read',
   kanban: 'kanban:read',

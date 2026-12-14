@@ -9,6 +9,10 @@ export type Conversation = {
   updatedAt: string;
   unread: number;
   queue: string;
+  queueId?: string | null;
+  /** Quem está atendendo (null na fila). */
+  assigneeId?: string | null;
+  assigneeName?: string | null;
   channel: Channel;
   urgency?: 'normal' | 'high' | 'critical';
   segment: ConvSegment;
@@ -218,6 +222,36 @@ export const conversations: Conversation[] = [
     ownership: 'mine',
     within24h: true,
   },
+  {
+    id: 'cv5',
+    contactName: 'Fernanda Costa',
+    contactId: '',
+    lastMessage: 'Vocês aceitam o meu convênio?',
+    updatedAt: '11:12',
+    unread: 3,
+    queue: 'Recepção',
+    assigneeId: 'demo-u2',
+    assigneeName: 'Carla Souza',
+    channel: 'whatsapp',
+    segment: 'active',
+    ownership: 'other',
+    within24h: true,
+  },
+  {
+    id: 'cv6',
+    contactName: 'Marcos Vinícius',
+    contactId: '',
+    lastMessage: 'Pode me mandar o orçamento por aqui?',
+    updatedAt: '10:58',
+    unread: 0,
+    queue: 'Comercial',
+    assigneeId: 'demo-u3',
+    assigneeName: 'Diego Lima',
+    channel: 'instagram',
+    segment: 'active',
+    ownership: 'other',
+    within24h: true,
+  },
 ];
 
 export const messages: Message[] = [
@@ -273,6 +307,8 @@ export const messages: Message[] = [
     body: 'Quero agendar uma avaliação',
     at: '09:15',
   },
+  { id: 'm6', conversationId: 'cv5', direction: 'in', type: 'text', body: 'Vocês aceitam o meu convênio?', at: '11:12' },
+  { id: 'm7', conversationId: 'cv6', direction: 'in', type: 'text', body: 'Pode me mandar o orçamento por aqui?', at: '10:58' },
 ];
 
 export const notifications: AppNotification[] = [

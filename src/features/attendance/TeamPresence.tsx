@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +53,7 @@ export function useTeamPresence(enabled = true) {
  * Sem ninguém online vira um selo quieto (ícone + 0), sem rostos cinzentos que parecem gente disponível.
  * Sem a palavra "online" para caber ao lado do título; o leitor de tela fala a frase inteira.
  */
-export function PresenceButton() {
+export function PresenceButton({ onPick }: { onPick?: (m: TeamMember) => void }) {
   const { t } = useTranslation('attendance');
   const { user } = useAuth();
   const { team, allowed } = useTeamPresence();
@@ -85,12 +85,17 @@ export function PresenceButton() {
         )}
         <Text style={[styles.pillText, idle && { color: colors.textMuted }]}>{online > 9 ? '9+' : online}</Text>
       </PressableScale>
-      <TeamPresenceSheet visible={open} onClose={() => setOpen(false)} />
+      <TeamPresenceSheet
+        visible={open}
+        onClose={() => setOpen(false)}
+        onPick={onPick ? (m) => { setOpen(false); onPick(m); } : undefined}
+      />
     </>
   );
 }
 
-export function TeamPresenceSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
+/** `onPick`: quem vê as conversas de todos toca na pessoa e vai para o que ela está atendendo. */
+export function TeamPresenceSheet({ visible, onClose, onPick }: { visible: boolean; onClose: () => void; onPick?: (m: TeamMember) => void }) {
   const { t } = useTranslation('attendance');
   const { user } = useAuth();
   const { team } = useTeamPresence(visible);
@@ -101,21 +106,28 @@ export function TeamPresenceSheet({ visible, onClose }: { visible: boolean; onCl
       <View style={{ gap: 4 }}>
         {others.length === 0 ? <Muted style={{ textAlign: 'center', paddingVertical: 16 }}>{t('presence.empty')}</Muted> : null}
         {others.map((m) => (
-          <MemberRow key={m.id} m={m} />
+          <MemberRow key={m.id} m={m} onPress={onPick ? () => onPick(m) : undefined} />
         ))}
       </View>
     </BottomSheet>
   );
 }
 
-function MemberRow({ m }: { m: TeamMember }) {
+function MemberRow({ m, onPress }: { m: TeamMember; onPress?: () => void }) {
   const { t } = useTranslation('attendance');
   const state = presenceOf(m);
   const label = t(`presence.${state}`);
   const since = m.availability_updated_at ? timeAgo(m.availability_updated_at) : null;
   const count = m.active_conversation_count ?? 0;
   return (
-    <View style={styles.row} accessible accessibilityLabel={`${m.name}, ${label}${count ? `, ${t('transfer.chats', { count })}` : ''}`}>
+    <Pressable
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+      disabled={!onPress}
+      onPress={onPress}
+      accessible
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${m.name}, ${label}${count ? `, ${t('transfer.chats', { count })}` : ''}`}
+    >
       <View>
         <Avatar initials={initialsOf(m.name)} size={40} tone={state === 'online' ? 'soft' : 'neutral'} />
         <View style={[styles.rowDot, { backgroundColor: PRESENCE_COLOR[state] }]} />
@@ -135,7 +147,8 @@ function MemberRow({ m }: { m: TeamMember }) {
           <Text style={styles.countText}>{count}</Text>
         </View>
       ) : null}
-    </View>
+      {onPress ? <Ionicons name="chevron-forward" size={16} color={colors.textMuted} /> : null}
+    </Pressable>
   );
 }
 

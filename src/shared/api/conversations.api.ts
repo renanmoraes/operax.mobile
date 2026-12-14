@@ -61,6 +61,12 @@ export async function listConversations(params?: Record<string, unknown>) {
   return data as { data: ApiConversation[]; total: number; page: number; limit: number };
 }
 
+/** Contagem das abas do Atendimento; `scope: 'all'` conta a empresa inteira (precisa de `conversations:read_all`). */
+export async function getInboxViewCounts(params?: Record<string, unknown>) {
+  const { data } = await api.get('/api/conversations/view-counts', { params });
+  return data as Record<'attendance' | 'pending', { conversations: number; unread_messages: number }>;
+}
+
 export async function getMyHistory(params?: Record<string, unknown>) {
   const { data } = await api.get('/api/conversations/my-history', { params });
   return data as { data: ApiConversation[]; total: number };
