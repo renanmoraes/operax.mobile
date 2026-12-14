@@ -1,6 +1,18 @@
 /** Textos em português (base). As chaves valem para todos os idiomas. */
 const fitness = {
   ach: {
+    cards: {
+      next: 'Próxima carta',
+      hint: 'Passe o dedo para ver a próxima',
+      finish: 'Ver todas as conquistas',
+      unlocked_one: 'Você desbloqueou uma nova conquista',
+      unlocked_other: 'Você desbloqueou novas conquistas',
+      congrats: 'Parabéns',
+      edition: 'Edição {{year}}',
+      fresh: 'Nova',
+      position: '{{n}} de {{total}}',
+      deckA11y: 'Carta {{n}} de {{total}}: {{name}}',
+    },
     secretRequirement: 'Medalha secreta',
     backEveryYear: 'Volta todo ano em {{date}}',
     prize: 'Prêmio: {{prize}}',
@@ -569,6 +581,9 @@ const fitness = {
     tabata: 'Tabata',
   },
   offline: {
+    bar: 'Sem internet · os treinos baixados funcionam normalmente',
+    pending_one: '{{count}} treino esperando internet para enviar',
+    pending_other: '{{count}} treinos esperando internet para enviar',
     storeFail: 'Sem internet e sem espaço para guardar no celular agora. O treino continua aqui: libere espaço ou tente de novo.',
   },
   part: {

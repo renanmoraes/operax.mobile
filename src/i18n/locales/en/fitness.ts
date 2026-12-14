@@ -3,6 +3,18 @@ import type pt from '../pt/fitness';
 
 const fitness: Shape<typeof pt> = {
   ach: {
+    cards: {
+      next: 'Next card',
+      hint: 'Swipe to see the next one',
+      finish: 'See all achievements',
+      unlocked_one: 'You unlocked a new achievement',
+      unlocked_other: 'You unlocked new achievements',
+      congrats: 'Congratulations',
+      edition: 'Edition {{year}}',
+      fresh: 'New',
+      position: '{{n}} of {{total}}',
+      deckA11y: 'Card {{n}} of {{total}}: {{name}}',
+    },
     secretRequirement: 'Secret achievement',
     backEveryYear: 'Back every year on {{date}}',
     prize: 'Prize: {{prize}}',
@@ -571,6 +583,9 @@ const fitness: Shape<typeof pt> = {
     tabata: 'Tabata',
   },
   offline: {
+    bar: 'No internet · downloaded workouts still work',
+    pending_one: '{{count}} workout waiting for internet to upload',
+    pending_other: '{{count}} workouts waiting for internet to upload',
     storeFail: 'No connection, and your phone couldn\'t store it right now. Your workout is still here: free up some space or try again.',
   },
   part: {
