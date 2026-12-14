@@ -30,7 +30,8 @@ export function pushTargets(providers: ProviderView[] = [], parts: FitnessWorkou
   return connected.length ? connected : able;
 }
 
-export type SendOutcome = 'sent' | 'not_connected';
+/** `from`: dia em que o treino vai sozinho para o relógio (a Zepp só guarda 7 dias; o Operax segura o que vem depois). */
+export type SendOutcome = 'sent' | 'not_connected' | { from: string };
 
 /** Conecta o relógio se ainda não estiver conectado e manda todas as partes do treino. */
 export function useSendToWatch(workout: FitnessWorkoutView) {
@@ -49,10 +50,12 @@ export function useSendToWatch(workout: FitnessWorkoutView) {
         return 'sent';
       }
       const date = watchDate(workout.schedule);
+      let from: string | undefined;
       for (const part of partsFor(provider.id, workout.parts)) {
-        await api.post(`/api/public/portal/fitness/workouts/${workout.id}/send/${provider.id}`, { part_index: part, date });
+        const { data } = await api.post<{ on_watch_from?: string } | undefined>(`/api/public/portal/fitness/workouts/${workout.id}/send/${provider.id}`, { part_index: part, date });
+        from = data?.on_watch_from ?? from;
       }
-      return 'sent';
+      return from ? { from } : 'sent';
     },
     // Acesso vencido vira "não conectado" no servidor: a lista nova troca o texto do botão.
     onError: () => qc.invalidateQueries({ queryKey: connectionsKey }),

@@ -204,7 +204,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
   const subtitle =
     item.connected && p ? (
       <>
-        <ConnectedLine detail={p.send_only ? '' : `${p.last_sync_at ? timeAgo(p.last_sync_at) : i18n.t('time.now')} · ${i18n.t('fitness:watch.workouts', { count: p.imported })}`} />
+        <ConnectedLine detail={`${p.last_sync_at ? timeAgo(p.last_sync_at) : i18n.t('time.now')} · ${i18n.t('fitness:watch.workouts', { count: p.imported })}`} />
         {sends && p.push ? (
           <Muted style={{ marginTop: 2 }}>{p.push.auto ? i18n.t('fitness:watch.pushAuto', { count: kindsFor(p.id).filter((k) => p.push?.kinds.includes(k.id)).length }) : i18n.t('fitness:watch.pushManual')}</Muted>
         ) : null}
@@ -217,9 +217,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
             : i18n.t('fitness:watch.appleOld')
           : item.state === 'soon'
           ? i18n.t('fitness:watch.soonBoth')
-          : item.id === 'zepp'
-            ? i18n.t('fitness:watch.zeppIn')
-          : kind === 'watch' && (sends || item.id === 'garmin')
+          : kind === 'watch' && (sends || item.id === 'garmin' || item.id === 'zepp')
             ? i18n.t('fitness:watch.watchBoth')
             : i18n.t('fitness:watch.capIn')}
       </Muted>
@@ -228,7 +226,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
   const right =
     item.id === 'apple' ? undefined : item.state === 'soon' ? (
       <Badge label={i18n.t('fitness:watch.soon')} />
-    ) : item.connected && p?.send_only ? undefined : item.connected ? (
+    ) : item.connected ? (
       <RowAction icon="sync" label={i18n.t('fitness:watch.syncNamed', { name })} busy={sync.isPending} onPress={() => sync.mutate(item.id)} />
     ) : (
       <RowAction icon="link" label={i18n.t('fitness:watch.connect', { name })} busy={connect.isPending && connect.variables === item.id} onPress={() => connect.mutate(item.id)} />
@@ -243,11 +241,6 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
           </>
         ) : null}
         <Button label={i18n.t('fitness:watch.disconnect')} variant="ghost" compact onPress={() => disconnect.mutate(item.id)} style={{ alignSelf: 'flex-start' }} />
-      </>
-    ) : item.id === 'zepp' && item.state === 'available' ? (
-      <>
-        <T role="callout" tone="soft">{i18n.t('fitness:watch.zeppSteps')}</T>
-        <Button label={i18n.t('fitness:watch.zeppOpen')} variant="soft" compact icon="open-outline" onPress={() => Linking.openURL('https://intervals.icu')} style={{ alignSelf: 'flex-start' }} />
       </>
     ) : undefined;
   return (

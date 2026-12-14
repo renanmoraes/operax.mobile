@@ -1,5 +1,4 @@
 import { useMutation } from '@tanstack/react-query';
-import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button, Muted } from '@/src/design-system/ui';
@@ -37,27 +36,24 @@ function AppleButton({ workout }: { workout: FitnessWorkoutView }) {
   );
 }
 
-/**
- * Relógio com conta. Quem ainda não conectou a Garmin conecta no mesmo toque e o treino segue; a Zepp tem passos antes de
- * conectar (a conta do Intervals.icu), que ficam na tela de Relógios.
- */
+/** Relógio com conta. Quem ainda não conectou conecta no mesmo toque e o treino segue. */
 function ProviderButton({ workout, provider, only }: { workout: FitnessWorkoutView; provider: ProviderView; only: boolean }) {
   const { t } = useTranslation(['fitness']);
   const send = useSendToWatch(workout);
-  const router = useRouter();
   const name = provider.id === 'zepp' ? 'Zepp' : provider.label;
-  const steps = provider.id === 'zepp' && !provider.connected;
   const note = send.isError
     ? sendError(send.error) ?? t('send.fail')
     : send.data === 'sent'
       ? t('send.sent', { name })
       : send.data === 'not_connected'
         ? t('send.notConnected', { name })
-        : null;
-  const label = steps ? t('send.connect', { name }) : !provider.connected ? t('send.connectAndSend', { name }) : only ? t('send.send') : t('send.sendTo', { name });
+        : send.data
+          ? t('send.later', { name, date: send.data.from.split('-').reverse().slice(0, 2).join('/') })
+          : null;
+  const label = !provider.connected ? t('send.connectAndSend', { name }) : only ? t('send.send') : t('send.sendTo', { name });
   return (
     <>
-      <Button label={label} icon="watch-outline" variant="soft" loading={send.isPending} onPress={() => (steps ? router.push('/cliente/relogios') : send.mutate(provider))} />
+      <Button label={label} icon="watch-outline" variant="soft" loading={send.isPending} onPress={() => send.mutate(provider)} />
       <Note text={note} />
     </>
   );

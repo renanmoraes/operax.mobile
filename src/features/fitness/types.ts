@@ -180,7 +180,7 @@ export interface FitnessResultView {
   created_at: string;
 }
 
-export type FitnessHistoryOrigin = 'portal' | 'equipe' | 'garmin' | 'strava' | 'polar' | 'celular';
+export type FitnessHistoryOrigin = 'portal' | 'equipe' | 'garmin' | 'strava' | 'polar' | 'zepp' | 'celular';
 
 /** Trilha da gravação: segundos desde a largada, metros acumulados e, com GPS, o caminho (latitude, longitude, altitude). */
 export type RecordingTrack = { t: number[]; dist: number[]; lat?: number[]; lon?: number[]; alt?: (number | null)[] };
@@ -321,8 +321,6 @@ export interface ProviderView {
   imported: number;
   /** O provedor recebe treino do Operax (Garmin, Zepp). Ausente em versões antigas da API. */
   can_push?: boolean;
-  /** Só recebe treino: os treinos feitos não chegam por ele (Zepp). */
-  send_only?: boolean;
   /** Preferências de envio ao relógio do aluno: mandar sozinho e quais tipos de treino. */
   push?: WatchPushPrefs | null;
 }
