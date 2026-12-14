@@ -4,7 +4,7 @@ Estado em 13/12/2026. Código na branch `feat/app-proxima-versao`, pronto para m
 
 ## O que entra
 
-- Treino do plano para o Apple Watch e para o Amazfit. A conexão direta com a Zepp está sendo feita em `feat/zepp-conexao-direta`, que saiu desta branch: juntar antes de montar e confirmar com o dono que ela substitui o Intervals.icu.
+- Treino do plano para o Apple Watch e para o Amazfit. O Amazfit usa a conexão direta com a Zepp, que substituiu o Intervals.icu (confirmado pelo dono em 13/12/2026). Enquanto o servidor não tiver as chaves da Zepp, ele aparece como "Em breve".
 - Treino sem internet: as fichas dos próximos 14 dias ficam no celular e o resultado sobe quando a rede volta (`docs/offline.md`).
 - Conquistas com comemoração em cartas, lista redesenhada e compartilhar em imagem.
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
