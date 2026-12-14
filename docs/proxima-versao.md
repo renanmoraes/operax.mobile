@@ -6,6 +6,8 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 **Atualização remota da 1.3.0 publicada em 14/12/2026** para iPhone e Android (commit 81ad541), com o servidor 2.181.0 no ar: abas Minhas, Fila e Equipe, "Colar código" e COROS só com corrida e bike. Quem está na 1.2.0 não recebe.
 
+**Pronto para a próxima atualização remota:** BETTDOW em Dispositivos e apps (modelo e por onde o treino chega) e o nome Fitbeing nos treinos lidos do Health Connect e do Saúde. Só código de tela, sem mudança nativa. Precisa do servidor 2.183.0 no ar; com servidor mais antigo a linha não aparece. Nenhum relógio BETTDOW foi testado.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
