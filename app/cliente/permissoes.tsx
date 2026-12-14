@@ -8,8 +8,10 @@ import { spacing } from '@/src/design-system/tokens';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { markClientOnboardingSeen, PermissionKey, pushTargetFor, usePermissions } from '@/src/features/permissions/permissions';
 import type { PermissionState } from '@/src/features/permissions/permissionState';
-import { useProviders } from '@/src/features/fitness/connections';
+import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
 import { useHealthState } from '@/src/features/fitness/health/useHealth';
+import { connectedBrands } from '@/src/features/fitness/integrations';
+import { useProviders } from '@/src/features/fitness/connections';
 import { useClientCapabilities } from '@/src/features/client/useClientData';
 
 export default function ClientPermissionsScreen() {
@@ -28,8 +30,7 @@ export default function ClientPermissionsScreen() {
   const showWatch = caps.training;
   const showMedia = caps.training || (mode !== 'live' && caps.chat);
   const { data: health } = useHealthState();
-  // O Saúde do celular (Apple Watch, Galaxy Watch) também é uma conexão, só que mora no aparelho.
-  const connected = (providers?.filter((p) => p.connected).length ?? 0) + (health?.connected ? 1 : 0);
+  const connected = connectedBrands(providers, health, HEALTH_PLATFORM).length;
 
   const finish = async () => {
     await markClientOnboardingSeen();

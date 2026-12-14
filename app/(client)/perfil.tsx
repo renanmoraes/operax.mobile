@@ -9,6 +9,9 @@ import { colors, radii, shadows, text, typography } from '@/src/design-system/to
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AccountSwitcher } from '@/src/features/auth/AccountSwitcher';
 import { useClientCapabilities, useCompanies } from '@/src/features/client/useClientData';
+import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
+import { connectedBrands } from '@/src/features/fitness/integrations';
 import { useProviders } from '@/src/features/fitness/connections';
 import { providerDisplayName } from '@/src/features/fitness/brands';
 import { useFitnessSummary } from '@/src/features/fitness/useFitness';
@@ -30,12 +33,13 @@ export default function ClientPerfilScreen() {
   // Relógios é do Fitness: empresa sem Fitness não vê a linha nem consulta as conexões.
   const caps = useClientCapabilities();
   const { data: providers } = useProviders(caps.training);
+  const { data: health } = useHealthState();
   const { states, request } = usePermissions(['notifications'], pushTargetFor(mode, 'client')); // aluno com login real: o aparelho recebe push do portal
   const client = user?.kind === 'client' ? user : null;
   const memberships = client?.memberships ?? [];
   const secondaryLine = client?.email || client?.phone || '—';
   const initials = (client?.name ?? 'C').split(' ').map((w) => w[0]).slice(0, 2).join('');
-  const connected = providers?.filter((p) => p.connected).map((p) => providerDisplayName(p.id, p.label)) ?? [];
+  const connected = connectedBrands(providers, health, HEALTH_PLATFORM).map((p) => providerDisplayName(p.id, p.label));
   const notif = states.notifications;
 
   return (
