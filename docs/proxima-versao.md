@@ -4,7 +4,7 @@ Estado em 13/12/2026. Código na branch `feat/app-proxima-versao`, pronto para m
 
 ## O que entra
 
-- Treino do plano para o Amazfit pelo Intervals.icu e para o Apple Watch.
+- Treino do plano para o Apple Watch e para o Amazfit. A conexão direta com a Zepp está sendo feita em `feat/zepp-conexao-direta`, que saiu desta branch: juntar antes de montar e confirmar com o dono que ela substitui o Intervals.icu.
 - Treino sem internet: as fichas dos próximos 14 dias ficam no celular e o resultado sobe quando a rede volta (`docs/offline.md`).
 - Conquistas com comemoração em cartas, lista redesenhada e compartilhar em imagem.
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
@@ -28,7 +28,7 @@ Aprovada a 1.2.0, a Apple não aceita mais nenhum envio com esse número. O buil
 ## Testar em aparelho (a versão web não prova)
 
 - Apple Watch: iPhone com iOS 17 ou mais e relógio com watchOS 10 ou mais. O treino tem de aparecer no app Exercício.
-- Amazfit: precisa do `INTERVALS_CLIENT_ID` e do `INTERVALS_CLIENT_SECRET` no servidor. Sem eles a conexão nem aparece.
+- Amazfit: conectar e enviar um treino pela conexão direta com a Zepp, com um relógio de verdade.
 - Modo avião de verdade: abrir a ficha, fazer o treino, fechar o app, voltar a rede e conferir que subiu uma vez só.
 - Tela bloqueada no meio do descanso: o tempo precisa estar certo ao voltar.
 - Som da comemoração e voz das séries com o telefone no silencioso.
@@ -36,4 +36,4 @@ Aprovada a 1.2.0, a Apple não aceita mais nenhum envio com esse número. O buil
 
 ## Já conferido (13/12/2026)
 
-App web com a API local: treino do começo ao fim, sair e continuar, salvar, dois treinos no mesmo dia, comemoração e lista de conquistas, treino inteiro sem rede com reenvio. Telas em 390 e 320 de largura sem sobra.
+App web com a API local: treino do começo ao fim, sair e continuar, salvar, dois treinos no mesmo dia, comemoração e lista de conquistas, treino inteiro sem rede com reenvio. Telas em 390 e 320 de largura sem sobra. `code-review high` na junção: oito pontos, todos corrigidos e cobertos pelo teste de tela ou unitário (499 testes).

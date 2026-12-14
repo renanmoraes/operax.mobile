@@ -11,15 +11,22 @@ import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 const CHIME: number = require('@/assets/audio/conquista-sinos.mp3');
 
 let current: { remove: () => void } | null = null;
+/** Muda a cada tocar/parar: quem saiu da tela antes do áudio ficar pronto não ouve nada. */
+let turn = 0;
 
 export async function playAchievementChime(): Promise<void> {
+  stopAchievementChime();
+  const mine = turn;
   try {
     await setAudioModeAsync({ playsInSilentMode: false, interruptionMode: 'mixWithOthers' });
-    stopAchievementChime();
+    if (mine !== turn) return;
     const player = createAudioPlayer(CHIME);
     player.volume = 0.55;
     player.play();
     current = player;
+    player.addListener('playbackStatusUpdate', (st) => {
+      if (st.didJustFinish && current === player) stopAchievementChime();
+    });
   } catch {
     // sem som
   }
@@ -27,6 +34,7 @@ export async function playAchievementChime(): Promise<void> {
 
 /** Saiu da tela: solta o tocador (o som para). */
 export function stopAchievementChime() {
+  turn += 1;
   try {
     current?.remove();
   } catch {

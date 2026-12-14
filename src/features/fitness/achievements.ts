@@ -218,7 +218,7 @@ export function expandEarnedCards(items: AchievementView[]): AchievementCard[] {
       if (it.earned_at) cards.push({ ...it, key: it.ref, editionYear: null, exact: true });
       continue;
     }
-    const exactYear = it.earned_at ? Number(it.earned_at.slice(0, 4)) : null;
+    const exactYear = it.earned_at ? new Date(it.earned_at).getFullYear() : null;
     const years = [...new Set([...it.earned_editions, ...(exactYear ? [exactYear] : [])])].sort((a, b) => b - a);
     for (const y of years) {
       const exact = y === exactYear;

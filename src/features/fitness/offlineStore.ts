@@ -184,7 +184,7 @@ export async function withCache<T>(name: string, load: () => Promise<T>): Promis
   const key = ownedKey(`operax_offline_cache_${name}`, who);
   try {
     const data = await load();
-    if (key) void kvSet(key, data);
+    if (key) void kvSet(key, data).catch(() => undefined);
     return data;
   } catch (e) {
     if (isNetworkFailure(e) && key) {
