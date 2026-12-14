@@ -11,8 +11,7 @@ import {
   TextInput,
   TextStyle,
   View,
-  ViewStyle,
-} from 'react-native';
+  ViewStyle, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -698,6 +697,7 @@ const ACTION_TONE = {
  * Cada botão vive numa célula `flex: 1` própria, então não depende do estilo do botão para crescer.
  */
 export function ActionRow({ items, style }: { items: ActionItem[]; style?: StyleProp<ViewStyle> }) {
+  const narrow = useWindowDimensions().width < 360;
   return (
     <View style={[styles.actionRow, style]}>
       {items.map((it) => {
@@ -711,10 +711,10 @@ export function ActionRow({ items, style }: { items: ActionItem[]; style?: Style
               accessibilityRole="button"
               accessibilityLabel={it.accessibilityLabel ?? it.label}
               accessibilityState={{ disabled: !!it.disabled, selected: !!it.active }}
-              style={[styles.actionBtn, { backgroundColor: it.active ? t.activeBg : t.bg }, it.disabled && { opacity: 0.45 }]}
+              style={[styles.actionBtn, narrow && { gap: 5, paddingHorizontal: 4 }, { backgroundColor: it.active ? t.activeBg : t.bg }, it.disabled && { opacity: 0.45 }]}
             >
-              <Ionicons name={it.icon} size={18} color={fg} />
-              <Text style={[styles.actionText, { color: fg }]} numberOfLines={1}>
+              <Ionicons name={it.icon} size={narrow ? 16 : 18} color={fg} />
+              <Text style={[styles.actionText, narrow && { fontSize: 12.5 }, { color: fg }]} numberOfLines={1}>
                 {it.label}
               </Text>
             </PressableScale>
@@ -737,17 +737,18 @@ export function StatStrip({
   align?: 'start' | 'center';
   style?: StyleProp<ViewStyle>;
 }) {
+  const narrow = useWindowDimensions().width < 360;
   return (
     <View style={[styles.statStrip, style]}>
       {items.map((it) => (
         <View
           key={it.label}
-          style={[styles.statCell, align === 'center' && { alignItems: 'center' }]}
+          style={[styles.statCell, narrow && { paddingHorizontal: 6 }, align === 'center' && { alignItems: 'center' }]}
           accessible
           accessibilityLabel={`${it.value} ${it.label}`}
         >
           <Num size="md" style={it.accent && { color: colors.primary }}>{it.value}</Num>
-          <Muted style={{ marginTop: 2 }}>{it.label}</Muted>
+          <Muted style={[{ marginTop: 2 }, narrow && { fontSize: 11.5 }]}>{it.label}</Muted>
         </View>
       ))}
     </View>

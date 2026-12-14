@@ -84,7 +84,14 @@ const wallClock = () => Date.now();
 
 export default function WorkoutSessionScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  return <WorkoutGate id={id}>{(workout) => (flattenWorkout(workout).length ? <WorkoutSession workout={workout} /> : <NoSetsSession workout={workout} />)}</WorkoutGate>;
+  return <WorkoutGate id={id}>{(workout) => (flattenWorkout(workout).length ? <SessionHost latest={workout} /> : <NoSetsSession workout={workout} />)}</WorkoutGate>;
+}
+
+/** Ficha editada pelo professor no meio do treino não mexe na sessão: vale a versão de quando a primeira série começou. */
+function SessionHost({ latest }: { latest: FitnessWorkoutView }) {
+  const [locked, setLocked] = useState<FitnessWorkoutView | null>(null);
+  const workout = locked ?? latest;
+  return <WorkoutSession key={`${workout.id}:${workout.updated_at}`} workout={workout} onProgress={() => setLocked((cur) => cur ?? workout)} />;
 }
 
 /** Treino sem exercício de força (só WOD, texto, corrida…): a sessão de séries não serve; cada parte se registra na ficha. */
@@ -103,7 +110,7 @@ function NoSetsSession({ workout }: { workout: FitnessWorkoutView }) {
   );
 }
 
-function WorkoutSession({ workout }: { workout: FitnessWorkoutView }) {
+function WorkoutSession({ workout, onProgress }: { workout: FitnessWorkoutView; onProgress: () => void }) {
   const insets = useSafeAreaInsets();
   const LOAD_HISTORY = useLoadHistory();
   const rows = useMemo(() => flattenWorkout(workout), [workout]);
@@ -191,7 +198,9 @@ function WorkoutSession({ workout }: { workout: FitnessWorkoutView }) {
   }, [workout.id, rows]);
 
   useEffect(() => {
-    if (ready) {
+    // Só abrir e sair não é treino em andamento: guarda a partir do primeiro exercício iniciado ou série feita.
+    if (ready && (started.some(Boolean) || logs.some((l) => l.length > 0))) {
+      onProgress();
       const t = wallClock();
       void saveDraft({ workoutId: workout.id, idx, logs, elapsed: elapsedAt(t), started, activeSeconds: currentActiveSeconds(t), restSeconds: currentRestSeconds(t) });
     }
@@ -484,19 +493,20 @@ function WorkoutSession({ workout }: { workout: FitnessWorkoutView }) {
         </View>
 
         {inGate ? (
+          justFinished ? (
           <View style={styles.restCard}>
-            {justFinished?.restKind === 'stopwatch' ? (
+            {justFinished.restKind === 'stopwatch' ? (
               <View style={styles.stopwatch}>
                 <Num size="xl">{bucketElapsed}</Num>
                 <Muted style={{ fontSize: 12 }}>{i18n.t('fitness:session.seconds')}</Muted>
               </View>
             ) : null}
             <View style={{ flex: 1 }}>
-              {justFinished ? <Text style={styles.prevDone}>{i18n.t('fitness:session.prevDone', { name: justFinished.name, kg: formatKg(justFinished.volume) })}</Text> : null}
+              <Text style={styles.prevDone}>{i18n.t('fitness:session.prevDone', { name: justFinished.name, kg: formatKg(justFinished.volume) })}</Text>
               <Text style={styles.restTitle}>{i18n.t('fitness:session.badgeReady')}</Text>
-              <Muted style={{ marginTop: 4, lineHeight: 19 }}>{i18n.t('fitness:session.readyHint')}</Muted>
             </View>
           </View>
+          ) : null
         ) : inExTransition ? (
           <View style={styles.restCard}>
             <ProgressRing size={132} stroke={10} progress={rest / restTotal} accessibilityLabel={i18n.t('fitness:session.restA11y', { count: rest })}>
@@ -628,7 +638,7 @@ function WorkoutSession({ workout }: { workout: FitnessWorkoutView }) {
         })}
       </BottomSheet>
 
-      <Toast toast={toast} top={insets.top + 72} />
+      <Toast toast={toast} bottom={insets.bottom + 168} />
     </Screen>
   );
 }

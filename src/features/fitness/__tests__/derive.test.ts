@@ -1,4 +1,5 @@
-import { adherenceStreak, bestAdherenceStreak, levelFromXp, xpFrom, mergeResultIntoHistory, mergeDuplicateEntries } from '../derive';
+import type { WeekView } from '../types';
+import { isDoneOn, adherenceStreak, bestAdherenceStreak, levelFromXp, xpFrom, mergeResultIntoHistory, mergeDuplicateEntries } from '../derive';
 
 describe('adherenceStreak', () => {
   it('conta dias seguidos cumprindo o plano, descanso conta', () => {
@@ -97,5 +98,15 @@ describe('mergeDuplicateEntries', () => {
     expect(out).toHaveLength(1);
     expect(out[0].id).toBe('w:1:2026-11-18');
     expect(out[0].sources.map((s) => s.origin)).toEqual(['garmin', 'strava']);
+  });
+});
+
+describe('isDoneOn', () => {
+  it('dois treinos no mesmo dia: fazer um não conclui o outro', () => {
+    const week = { done: [{ id: 'r1', date: '2026-12-13', kind: 'prescribed', title: 'Murph' }, { id: 'r2', date: '2026-12-13', kind: 'free', title: 'Corrida' }] } as WeekView;
+    expect(isDoneOn(week, '2026-12-13', 'Murph')).toBe(true);
+    expect(isDoneOn(week, '2026-12-13', 'Força')).toBe(false);
+    expect(isDoneOn(week, '2026-12-13', 'Corrida')).toBe(false);
+    expect(isDoneOn(week, '2026-12-14', 'Murph')).toBe(false);
   });
 });

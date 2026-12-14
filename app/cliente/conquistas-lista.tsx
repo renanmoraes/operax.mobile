@@ -14,11 +14,13 @@ import { AchievementPin, achievementState } from '@/src/features/fitness/Achieve
 import { AchievementShareCard, CARD_SIZE, type CardFormat } from '@/src/features/fitness/AchievementShareCard';
 import { isCancel, shareImageWithMessage, type CanvasRef } from '@/src/features/share/destinations';
 import { levelView, useAchievements, type AchievementView } from '@/src/features/fitness/achievements';
+import { isoDate } from '@/src/shared/format';
 
 type Filter = 'all' | 'won' | 'toEarn';
 const SECTIONS = ['tenant', 'dates', 'bible', 'general'] as const;
 
-const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
+/** Hora vinda do servidor é UTC: vale o dia do celular. Data pura fica como está. */
+const day = (iso: string) => new Date(`${iso.length > 10 ? isoDate(new Date(iso)) : iso}T12:00:00`);
 const fmtDate = (iso: string) => day(iso).toLocaleDateString(locale(), { day: '2-digit', month: 'short' });
 const daysLeft = (iso: string) => Math.max(0, Math.round((day(iso).getTime() - day(new Date().toISOString()).getTime()) / 86_400_000));
 const num = (n: number) => n.toLocaleString(locale(), { maximumFractionDigits: 1 });

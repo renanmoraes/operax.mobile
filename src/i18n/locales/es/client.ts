@@ -163,6 +163,8 @@ const client: Shape<typeof pt> = {
     todayWorkout: 'Entrenamiento de hoy',
     done: 'Hecho',
     today: 'Hoy',
+    blocked: 'Pago pendiente',
+    seeBlocked: 'Ver cómo activarlo',
     restDay: 'Día de descanso',
     workoutMeta_one: '{{label}} · {{count}} ejercicio',
     workoutMeta_other: '{{label}} · {{count}} ejercicios',

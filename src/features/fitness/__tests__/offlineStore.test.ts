@@ -1,4 +1,4 @@
-import { datesToFetch, doneKey, emptyStore, enforceLimits, markDone, prune, putDay, weekFromStore } from '../offlineStore';
+import { datesToFetch, doneKey, emptyStore, enforceLimits, markDone, missesNewWorkout, prune, putDay, weekFromStore, withLocalDone } from '../offlineStore';
 import type { FitnessWorkoutView } from '../types';
 
 jest.mock('@/src/shared/db/localDb', () => ({ kvGet: async () => null, kvSet: async () => undefined, kvSetDurable: async () => undefined }));
@@ -64,5 +64,23 @@ describe('treinos baixados para uso offline', () => {
     expect(week.days.find((d) => d.date === '2026-11-20')?.items?.[0].id).toBe('a');
     expect(week.next?.date).toBe('2026-11-20');
     expect(week.days).toHaveLength(7);
+  });
+
+  it('ficha lançada depois da baixa pede nova baixa; feita ou já guardada não', () => {
+    const agora = Date.parse('2026-11-20T12:00:00Z');
+    const base = { ...putDay(emptyStore(), '2026-11-20', [w('a')]), syncedAt: agora - 10 * 60_000 };
+    const week = (id: string) => ({ ...weekFromStore(putDay(emptyStore(), '2026-11-20', [w(id)]), '2026-11-20') });
+    expect(missesNewWorkout(base, week('a'), agora)).toBe(false);
+    expect(missesNewWorkout(base, week('nova'), agora)).toBe(true);
+    expect(missesNewWorkout(markDone(base, 'nova', '2026-11-20'), week('nova'), agora)).toBe(false);
+    expect(missesNewWorkout({ ...base, syncedAt: agora - 60_000 }, week('nova'), agora)).toBe(false);
+  });
+
+  it('feito sem internet aparece como feito na semana guardada, uma vez só', () => {
+    const week = weekFromStore(putDay(emptyStore(), '2026-11-20', [w('a'), w('b')]), '2026-11-20');
+    const once = withLocalDone(week, [doneKey('a', '2026-11-20')]);
+    expect(once.days.find((d) => d.date === '2026-11-20')?.done).toBe(1);
+    expect(once.done.map((e) => e.title)).toEqual(['Treino a']);
+    expect(withLocalDone(once, [doneKey('a', '2026-11-20')]).summary.done).toBe(1);
   });
 });

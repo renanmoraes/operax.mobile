@@ -98,6 +98,27 @@ export function markDone(store: OfflineStore, workoutId: string, date: string): 
   return store.done.includes(key) ? store : { ...store, done: [...store.done, key] };
 }
 
+/** Professor lançou ficha depois da última baixa: a próxima rodada baixa sem esperar os 30 min (com folga de 5, para não repetir à toa). */
+export function missesNewWorkout(store: OfflineStore, week: WeekView, now = Date.now()): boolean {
+  if (!store.syncedAt || now - store.syncedAt < 5 * 60_000) return false;
+  return week.days.some((d) => d.date >= week.today && (d.items ?? []).some((it) => !store.workouts[it.id] && !store.done.includes(doneKey(it.id, d.date))));
+}
+
+/** Treino feito sem internet conta como feito na semana guardada: senão o app oferece começar de novo. */
+export function withLocalDone(week: WeekView, doneKeys: Iterable<string>): WeekView {
+  const keys = new Set(doneKeys);
+  const done = [...week.done];
+  let added = 0;
+  const days = week.days.map((d) => {
+    const items = (d.items ?? []).filter((it) => keys.has(doneKey(it.id, d.date)) && !done.some((e) => e.kind === 'prescribed' && e.date === d.date && e.title === it.title));
+    for (const it of items) done.push({ id: doneKey(it.id, d.date), date: d.date, kind: 'prescribed', title: it.title, modality: it.modality, distance_meters: null, duration_seconds: null });
+    const sum = Math.min(d.planned, d.done + items.length);
+    added += sum - d.done;
+    return sum === d.done ? d : { ...d, done: sum };
+  });
+  return { ...week, days, done, summary: { ...week.summary, done: week.summary.done + added } };
+}
+
 /** Datas ainda por baixar: de hoje até o horizonte. */
 export function datesToFetch(today: string, horizon = HORIZON_DAYS): string[] {
   const start = new Date(`${today}T12:00:00`);
@@ -163,7 +184,7 @@ export async function withCache<T>(name: string, load: () => Promise<T>): Promis
   const key = ownedKey(`operax_offline_cache_${name}`, who);
   try {
     const data = await load();
-    if (key) void kvSet(key, data);
+    if (key) void kvSet(key, data).catch(() => undefined);
     return data;
   } catch (e) {
     if (isNetworkFailure(e) && key) {

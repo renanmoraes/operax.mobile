@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useActiveCompanyName } from '@/src/features/client/useClientData';
 import i18n, { locale } from '@/src/i18n';
 import { useTranslation } from 'react-i18next';
@@ -50,6 +51,7 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
   const LOAD_HISTORY = useLoadHistory();
   const rows = useMemo(() => flattenWorkout(workout), [workout]);
   const { data: history } = useHistory();
+  const qc = useQueryClient();
   const record = useRecordResult();
   const [feeling, setFeeling] = useState<FitnessFeeling | null>(null);
   const [effort, setEffort] = useState<number | null>(null);
@@ -134,6 +136,7 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
     }
     // Já está guardado na fila para enviar depois: pode liberar o rascunho e não envia de novo daqui.
     await clearFinishedSession(workout.id, who);
+    void qc.invalidateQueries({ queryKey: ['fitness'] });
     setQueued(true);
   }
 

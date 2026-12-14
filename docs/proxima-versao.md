@@ -1,0 +1,40 @@
+# Próxima versão do app (1.3.0)
+
+Estado em 13/12/2026. Código na branch `feat/app-proxima-versao`, pronto para montar. **Android liberado pelo dono em 13/12/2026. Na Apple nada é montado nem enviado antes da resposta sobre a 1.2.0 e de o dono ver junto.**
+
+## O que entra
+
+- Treino do plano para o Apple Watch e para o Amazfit. A conexão direta com a Zepp está sendo feita em `feat/zepp-conexao-direta`, que saiu desta branch: juntar antes de montar e confirmar com o dono que ela substitui o Intervals.icu.
+- Treino sem internet: as fichas dos próximos 14 dias ficam no celular e o resultado sobe quando a rede volta (`docs/offline.md`).
+- Conquistas com comemoração em cartas, lista redesenhada e compartilhar em imagem.
+- Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
+- Plano com pagamento pendente: Início e Treino dizem o motivo e levam às parcelas em aberto. Treino feito sem internet fica guardado enquanto o plano está bloqueado e sobe quando libera.
+- iPad, iPhone Duo e o botão "Continuar" antes da permissão, que já estavam na 1.2.0.
+
+## Por que 1.3.0
+
+Aprovada a 1.2.0, a Apple não aceita mais nenhum envio com esse número. O build 11, montado antes desta junção, é 1.2.0 e não serve para a próxima versão. Se a Apple **recusar** a 1.2.0, corrija a partir de `fix/ios-botao-continuar-permissoes`, sem misturar com esta branch.
+
+## Passo a passo quando a Apple responder
+
+1. Aprovou: juntar `feat/app-proxima-versao` na `main` do `operax.mobile` (a `main` ainda não tem nem o iPad).
+2. Conferir se entrou trabalho novo na branch (`git log origin/feat/app-proxima-versao..`) e rodar `npx tsc --noEmit`, `npx eslint src app` e `npx jest`.
+3. Montar os dois: `eas build --platform ios --profile production` e `eas build --platform android --profile production`.
+4. Enviar para teste: TestFlight no iPhone e teste interno no Android.
+5. Testar em aparelho (lista abaixo).
+6. Atualizar o Mapa do app na wiki do Operax (`claude/lia-mapa-de-telas` tem o mapa e o `npm run wiki:mapa`) e os guias de treino e conquistas.
+7. Novas capturas da tela de treino e de conquistas para as lojas, texto de novidades em português, inglês e espanhol.
+8. Com o ok do dono, enviar para análise nas duas lojas.
+
+## Testar em aparelho (a versão web não prova)
+
+- Apple Watch: iPhone com iOS 17 ou mais e relógio com watchOS 10 ou mais. O treino tem de aparecer no app Exercício.
+- Amazfit: conectar e enviar um treino pela conexão direta com a Zepp, com um relógio de verdade.
+- Modo avião de verdade: abrir a ficha, fazer o treino, fechar o app, voltar a rede e conferir que subiu uma vez só.
+- Tela bloqueada no meio do descanso: o tempo precisa estar certo ao voltar.
+- Som da comemoração e voz das séries com o telefone no silencioso.
+- Compartilhar a conquista no Instagram e no WhatsApp.
+
+## Já conferido (13/12/2026)
+
+App web com a API local: treino do começo ao fim, sair e continuar, salvar, dois treinos no mesmo dia, comemoração e lista de conquistas, treino inteiro sem rede com reenvio. Telas em 390 e 320 de largura sem sobra. `code-review high` na junção: oito pontos, todos corrigidos e cobertos pelo teste de tela ou unitário (499 testes).

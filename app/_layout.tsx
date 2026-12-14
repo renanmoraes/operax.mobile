@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState, LogBox, Platform, Text, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { StatusBar } from 'expo-status-bar';
+import { useFlushResultsQueue } from '@/src/features/fitness/useFitness';
 import { AuthProvider, useAuth } from '@/src/features/auth/AuthContext';
 import { AnimatedSplash } from '@/src/design-system/AnimatedSplash';
 import { IncomingBanner } from '@/src/features/team-chat/IncomingBanner';
@@ -131,6 +132,7 @@ export default function RootLayout() {
           <DialogHost />
           <NotificationRouter />
           <ResumeRecording />
+          <FitnessSync />
           <PushResync />
           <UpdateBanner />
           </TeamChatProvider>
@@ -274,6 +276,17 @@ function PushResync() {
     return () => sub.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready, isAuthenticated, mode, who]);
+  return null;
+}
+
+/** Na raiz, e não nas abas: quem abre o app direto numa ficha (aviso, link) também sobe o que fez sem internet. */
+function FitnessSync() {
+  const { isAuthenticated, user } = useAuth();
+  return isAuthenticated && user?.kind === 'client' ? <FlushResults /> : null;
+}
+
+function FlushResults() {
+  useFlushResultsQueue();
   return null;
 }
 

@@ -161,6 +161,8 @@ const client = {
     todayWorkout: 'Treino de hoje',
     done: 'Feito',
     today: 'Hoje',
+    blocked: 'Pagamento pendente',
+    seeBlocked: 'Ver como liberar',
     restDay: 'Dia de descanso',
     workoutMeta_one: '{{label}} · {{count}} exercício',
     workoutMeta_other: '{{label}} · {{count}} exercícios',

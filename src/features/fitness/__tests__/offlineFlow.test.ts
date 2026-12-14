@@ -16,13 +16,16 @@ jest.mock('@/src/shared/db/localDb', () => ({
   kvSetDurable: async (k: string, v: unknown) => void mockKv.set(k, v),
 }));
 jest.mock('@/src/features/client/dataMode', () => ({ clientDataMode: () => 'live' }));
-const mockServer = { online: true, results: new Map<string, unknown>(), posts: 0 };
+const mockServer = { online: true, refuse: 0, gets: 0, results: new Map<string, unknown>(), posts: 0 };
 const mockNetErr = () => new AxiosError('Network Error', 'ERR_NETWORK');
+const mockRefused = () => new AxiosError('recusado', 'ERR', undefined, undefined, { status: mockServer.refuse } as never);
 const mockW = (id: string) => ({ id, title: `T ${id}`, modality: 'strength', destination: 'individual', parts: [], exercise_snapshots: [], schedule: { mode: 'daily', starts_on: '2026-01-01', timezone: 'x' }, created_at: '', updated_at: '' });
 jest.mock('@/src/shared/api/client', () => ({
   api: {
     get: async (url: string, cfg?: { params?: { date?: string } }) => {
       if (!mockServer.online) throw mockNetErr();
+      mockServer.gets += 1;
+      if (mockServer.refuse) throw mockRefused();
       if (url.endsWith('/workouts')) return { data: cfg?.params?.date === '2026-11-21' ? [mockW('futuro')] : cfg?.params?.date === '2026-11-19' ? [mockW('hoje')] : [] };
       if (url.includes('/workouts/')) return { data: mockW(url.split('/').pop()!) };
       return { data: {} };
@@ -82,4 +85,28 @@ it('baixar, cair a rede, executar offline, subir sem duplicar e limpar o feito',
   expect(st.workouts.futuro).toBeDefined();
   // 5. e não baixa de novo o que já foi feito e enviado
   expect(Object.values(st.days).flat()).not.toContain('hoje');
+});
+
+it('servidor recusou a baixa: não insiste a cada minuto', async () => {
+  setFitnessOwner('client:sem-treino');
+  mockServer.refuse = 403;
+  mockServer.gets = 0;
+  await syncOfflineWorkouts();
+  jest.setSystemTime(Date.now() + 60_000);
+  await syncOfflineWorkouts();
+  expect(mockServer.gets).toBe(1);
+  jest.setSystemTime(Date.now() + 30 * 60_000);
+  mockServer.refuse = 0;
+  expect(await syncOfflineWorkouts()).toBe(true);
+});
+
+it('resultado na fila que o servidor recusa depois não fica marcado como feito', async () => {
+  setFitnessOwner('client:recusado');
+  await queueResults([{ workout_id: 'hoje', part_index: 0, executed_on: '2026-11-19', data: { kind: 'done' as const }, idempotency_key: 'k9' }]);
+  await syncOfflineWorkouts({ force: true });
+  expect((await readStore()).days['2026-11-19']).toBeUndefined();
+  await flushAll({ result: async () => ({ ok: false, status: 422 }), activity: async () => ({ ok: true }) });
+  expect((await readStore()).done).toEqual([]);
+  await syncOfflineWorkouts({ force: true });
+  expect((await readStore()).days['2026-11-19']).toEqual(['hoje']);
 });

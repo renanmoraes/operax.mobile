@@ -17,7 +17,8 @@ const FRAME = 3;
 /** Marrom-dourado dos contornos sobre o dourado (moeda e selo). */
 const GOLD_INK = '#7A5A14';
 
-const asDate = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00`);
+/** O servidor manda a hora em UTC: conquista ganha à noite é do dia do celular, não do dia seguinte. */
+const asDate = (iso: string) => new Date(iso.length > 10 ? iso : `${iso}T12:00:00`);
 /** "08 NOV 2026" (sem os "de" e o ponto do português). */
 const shortDate = (iso: string) =>
   asDate(iso).toLocaleDateString(locale(), { day: '2-digit', month: 'short', year: 'numeric' }).replace(/\./g, '').replace(/\s+de\s+/gi, ' ').toUpperCase();

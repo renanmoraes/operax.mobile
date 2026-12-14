@@ -1,9 +1,9 @@
+import { hasBundledSounds, PUSH_TONES } from '../push';
+
 jest.mock('expo-constants', () => ({ __esModule: true, default: { expoConfig: { version: '1.1.0' } } }));
 jest.mock('@/src/i18n', () => ({ __esModule: true, default: { t: (k: string) => k } }));
 jest.mock('@/src/shared/telemetry/errorReporter', () => ({ reportError: jest.fn() }));
 jest.mock('../presence', () => ({ foregroundNotificationHandler: jest.fn() }));
-
-import { hasBundledSounds, PUSH_TONES } from '../push';
 
 describe('toques do push', () => {
   it('só o app a partir do 1.2.0 traz os arquivos de som', () => {

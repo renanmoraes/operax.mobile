@@ -6,7 +6,8 @@ import { addDays, isoDate, startOfDay, startOfWeek } from '@/src/shared/format';
 import { clientDataMode } from '@/src/features/client/dataMode';
 import { adherenceStreak, bestAdherenceStreak, DayState, levelFromXp, mergeDuplicateEntries, mergeResultIntoHistory, xpFrom } from './derive';
 import { buildCheckins, buildHistory, demoRunDetail, demoSwimDetail, LOAD_HISTORY, WORKOUTS, workoutForWeekday } from './mockData';
-import { confirmDone, isNetworkFailure, keepIds, readStore, updateStore, weekFromStore, withCache } from './offlineStore';
+import { confirmDone, isNetworkFailure, keepIds, missesNewWorkout, readStore, updateStore, weekFromStore, withCache, withLocalDone } from './offlineStore';
+import { pendingDone } from './resultsQueue';
 import type { HealthWorkout } from './health/mapWorkouts';
 import type { AssessmentView } from '@/src/features/portal/assessments';
 import type { ActivityDetail, BodyAssessment, BodyCheckin, FitnessEvolution, FitnessHistoryEntry, FitnessResultView, FitnessWorkoutView, FreeActivityBody, RecordResultBody, WeekView } from './types';
@@ -42,7 +43,7 @@ export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | nul
     try {
       const w = (await api.get(`${F}/workouts/${id}`)).data as FitnessWorkoutView;
       // Ficha que já está baixada: renova a cópia do celular com a versão mais nova do professor.
-      void updateStore((st) => (st.workouts[id] ? { ...st, workouts: { ...st.workouts, [id]: w } } : st));
+      void updateStore((st) => (st.workouts[id] ? { ...st, workouts: { ...st.workouts, [id]: w } } : st)).catch(() => undefined);
       return w;
     } catch (e) {
       if (isAxiosError(e) && e.response?.status === 404) return null;
@@ -84,15 +85,16 @@ export async function fetchWeek(): Promise<WeekView> {
   if (live()) {
     try {
       const week = (await api.get(`${F}/week`, { params: { date: todayIso() } })).data as WeekView;
-      void updateStore((st) => ({ ...st, week }));
-      return week;
+      void updateStore((st) => ({ ...st, week, syncedAt: missesNewWorkout(st, week) ? null : st.syncedAt })).catch(() => undefined);
+      // Resultado ainda na fila (servidor fora, muitas tentativas) também conta como feito.
+      return withLocalDone(week, await pendingDone().catch(() => []));
     } catch (e) {
       if (!isNetworkFailure(e)) throw e;
       // Sem internet: a última semana vista (se for desta semana) ou uma montada com as fichas baixadas.
       const st = await readStore();
       const today = todayIso();
       const covers = st.week && st.week.days.some((d) => d.date === today);
-      return covers ? { ...st.week!, today } : weekFromStore(st, today);
+      return withLocalDone(covers ? { ...st.week!, today } : weekFromStore(st, today), [...st.done, ...(await pendingDone())]);
     }
   }
   await tick();

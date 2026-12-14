@@ -19,12 +19,12 @@ Constantes em `src/features/fitness/offlineStore.ts` (`HORIZON_DAYS`, `MAX_WORKO
 
 ## Como funciona
 
-1. **Baixar** (`offlineSync.ts`): ao abrir o app, ao voltar para o primeiro plano, quando a internet volta e a cada minuto com o app na frente, o app chama `syncOfflineWorkouts`. No máximo uma vez a cada 30 min (ou logo após subir resultados). Pula o que já foi feito.
+1. **Baixar** (`offlineSync.ts`): ao abrir o app, ao voltar para o primeiro plano, quando a internet volta e a cada minuto com o app na frente, o app chama `syncOfflineWorkouts`. No máximo uma vez a cada 30 min (ou logo após subir resultados). Se a semana mostra uma ficha que ainda não está no celular, baixa na rodada seguinte (folga de 5 min). Pula o que já foi feito.
 2. **Ler sem internet**: `fitnessApi.ts` tenta o servidor; se **não houver resposta** (sem rede, tempo esgotado) usa o que está guardado. Erro do servidor (4xx/5xx) nunca cai no guardado. Leituras com cópia: ficha, treinos do dia, semana, histórico, evolução, avaliações, home/agenda, empresas.
 3. **Executar e guardar**: o resultado vai para a fila (`resultsQueue.ts`, banco SQLite do aparelho, por conta). Treino já salvo na fila libera o rascunho.
 4. **Subir**: `flushAll` envia em ordem com a mesma `idempotency_key` (o servidor não duplica; 4xx de recusa descarta; 401/408/425/429/5xx/sem rede ficam para depois).
 5. **Limpar**: quando o servidor confirma um resultado (`recordResult`), `confirmDone` marca `ficha:dia` como feito e remove a ficha do celular. A limpeza **nunca apaga** ficha com resultado na fila nem treino terminado ainda na tela de conclusão, e o download **nunca baixa de novo** um treino já feito (enviado ou ainda na fila). As marcas de "feito" duram 45 dias.
-6. **Aviso** (`OfflineBar.tsx`): faixa no topo das telas do aluno: "Sem internet" e/ou "N treinos esperando internet para enviar". Some sozinha.
+6. **Aviso**: a falta de internet aparece na faixa do topo, igual em todo o app (`OfflineBanner`). Nas abas do aluno, "N treinos esperando internet para enviar" (`OfflineBar.tsx`) fica acima da barra de baixo. Some sozinho.
 
 ## Mapa tela a tela (aluno)
 

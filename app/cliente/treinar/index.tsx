@@ -7,6 +7,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, EmptyState, Glow, Loading, Muted, PressableScale, Rise, Screen, SectionHeader, TopBar } from '@/src/design-system/ui';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { useClientCapabilities } from '@/src/features/client/useClientData';
+import { isDoneOn } from '@/src/features/fitness/derive';
 import { workoutChips } from '@/src/features/fitness/parts';
 import { SPORTS } from '@/src/features/fitness/sports';
 import { useWeek } from '@/src/features/fitness/useFitness';
@@ -47,7 +48,6 @@ export default function TrainHubScreen() {
 
   const today = week.data?.days.find((d) => d.date === week.data?.today);
   const items = today?.items ?? [];
-  const doneToday = (today?.done ?? 0) >= (today?.planned ?? 0) && (today?.planned ?? 0) > 0;
 
   return (
     <Screen>
@@ -56,7 +56,9 @@ export default function TrainHubScreen() {
         <SectionHeader title={t('hub.today')} />
         {items.length ? (
           <View style={{ gap: 10 }}>
-            {items.map((it, i) => (
+            {items.map((it, i) => {
+              const doneToday = isDoneOn(week.data, today?.date, it.title);
+              return (
               <Rise key={it.id} index={i}>
                 <PressableScale onPress={() => router.push(`/cliente/treino/${it.id}`)} accessibilityRole="button" accessibilityLabel={t('hub.openWorkout', { title: it.title })} style={styles.plan}>
                   {/* 60-30-10: o cartão do treino de hoje é estrutura (navy) e a seta ciano é o impacto da tela. */}
@@ -73,7 +75,8 @@ export default function TrainHubScreen() {
                   <Text style={styles.planChips} numberOfLines={1}>{workoutChips(it).join('  ·  ')}</Text>
                 </PressableScale>
               </Rise>
-            ))}
+              );
+            })}
           </View>
         ) : (
           <View style={styles.noPlan}>

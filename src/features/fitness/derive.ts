@@ -1,4 +1,4 @@
-import type { FitnessHistoryEntry, FitnessResultView } from './types';
+import type { FitnessHistoryEntry, FitnessResultView, WeekView } from './types';
 import i18n from '@/src/i18n';
 
 /**
@@ -163,4 +163,9 @@ export function mergeDuplicateEntries(entries: FitnessHistoryEntry[]): FitnessHi
     };
   }
   return out;
+}
+
+/** O treino foi feito no dia? A semana traz o título atual da ficha em cada resultado. */
+export function isDoneOn(week: WeekView | undefined, date: string | undefined | null, title: string): boolean {
+  return !!week?.done.some((e) => e.kind === 'prescribed' && e.date === date && e.title === title);
 }
