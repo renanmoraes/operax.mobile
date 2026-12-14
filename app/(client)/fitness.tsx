@@ -25,6 +25,9 @@ import {
 } from '@/src/design-system/ui';
 import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { colors, numbers, radii, shadows, text, typography } from '@/src/design-system/tokens';
+import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
+import { connectedBrands } from '@/src/features/fitness/integrations';
 import { useProviders } from '@/src/features/fitness/connections';
 import { ProviderMark, providerDisplayName } from '@/src/features/fitness/brands';
 import { blockedReason, useCheckins, useEvolution, useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
@@ -45,6 +48,7 @@ export default function ClientFitnessScreen() {
   // Nível e XP vêm das conquistas (curva do backend); sem acesso a elas, o resumo calculado no app.
   const lvl = useAchievementLevel() ?? summary?.level ?? null;
   const { data: providers } = useProviders();
+  const { data: health } = useHealthState();
   const { data: checkins } = useCheckins();
   const [picked, setPicked] = useState<string | null>(null);
 
@@ -61,7 +65,7 @@ export default function ClientFitnessScreen() {
   const { data: companies } = useCompanies();
   const companyName = companies?.find((c) => c.slug === slug)?.name ?? t('tab.team');
   const done = week?.summary.done ?? 0;
-  const connected = providers?.filter((p) => p.connected) ?? [];
+  const connected = connectedBrands(providers, health, HEALTH_PLATFORM);
   const firstCheck = checkins?.[0];
   const lastCheck = checkins?.[checkins.length - 1];
   const lost = firstCheck && lastCheck ? firstCheck.weight_kg - lastCheck.weight_kg : 0;

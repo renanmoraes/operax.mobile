@@ -1,4 +1,4 @@
-import { phoneHealthCards, pushProvider, receiveProviders, sendTargets, toggleKind, watchGroups } from '../integrations';
+import { connectedBrands, phoneHealthCards, pushProvider, receiveProviders, sendTargets, toggleKind, watchGroups } from '../integrations';
 import type { ProviderView } from '../types';
 
 const p = (id: ProviderView['id'], state: ProviderView['state'], connected = false): ProviderView => ({
@@ -52,6 +52,14 @@ describe('integrações de relógio', () => {
     expect(watchGroups(list, { connected: true }).watches[0]).toMatchObject({ id: 'apple', state: 'available', connected: true });
     expect(watchGroups(list, { connected: false }).watches.find((x) => x.id === 'apple')).toMatchObject({ state: 'available', connected: false });
     expect(watchGroups(list).watches.find((x) => x.id === 'apple')).toMatchObject({ state: 'soon' });
+  });
+
+  it('o resumo do que está ligado inclui o Saúde do celular: Apple Watch no iPhone, Health Connect no Android', () => {
+    const list = [p('garmin', 'available', true), p('strava', 'available')];
+    expect(connectedBrands(list, { connected: true }, 'ios').map((x) => x.label)).toEqual(['garmin', 'Apple Watch']);
+    expect(connectedBrands(list, { connected: true }, 'android').map((x) => x.id)).toEqual(['garmin', 'healthconnect']);
+    expect(connectedBrands(list, { connected: false }, 'ios').map((x) => x.id)).toEqual(['garmin']);
+    expect(connectedBrands(undefined, undefined, 'ios')).toEqual([]);
   });
 
   it('Galaxy Watch só aparece no Android', () => {

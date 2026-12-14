@@ -87,6 +87,13 @@ export function watchGroups(providers: ProviderView[] = [], appleHealth: { conne
   };
 }
 
+/** O que o aluno já ligou, para os resumos (Perfil, Treino, permissões): os do servidor e o Saúde do celular, que no iPhone é o Apple Watch. */
+export function connectedBrands(providers: ProviderView[] = [], health: { connected: boolean } | undefined, platform: HealthPlatform): { id: BrandId; label: string }[] {
+  const list: { id: BrandId; label: string }[] = providers.filter((p) => p.connected).map((p) => ({ id: p.id, label: p.label }));
+  if (health?.connected && platform) list.push(platform === 'ios' ? { id: 'apple', label: 'Apple Watch' } : { id: 'healthconnect', label: 'Health Connect' });
+  return list;
+}
+
 /** Cartões do celular que aparecem em cada sistema (Galaxy Watch só no Android, pelo Health Connect). */
 export function phoneHealthCards(platform: HealthPlatform): ('health' | 'galaxy')[] {
   return platform === 'android' ? ['health', 'galaxy'] : ['health'];
