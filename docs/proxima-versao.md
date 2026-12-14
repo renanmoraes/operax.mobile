@@ -21,8 +21,8 @@ Aprovada a 1.2.0, a Apple não aceita mais nenhum envio com esse número. O buil
 
 ## Passo a passo quando a Apple responder
 
-1. Aprovou: juntar `feat/app-proxima-versao` na `main` do `operax.mobile` (a `main` ainda não tem nem o iPad).
-2. Conferir se entrou trabalho novo na branch (`git log origin/feat/app-proxima-versao..`) e rodar `npx tsc --noEmit`, `npx eslint src app` e `npx jest`.
+1. Feito em 14/12/2026: a 1.2.0 foi aprovada e a 1.3.0 está na `main`.
+2. Na `main` atualizada, rodar `npx tsc --noEmit`, `npx eslint src app` e `npx jest`.
 3. Montar os dois: `eas build --platform ios --profile production` e `eas build --platform android --profile production`.
 4. Enviar para teste: TestFlight no iPhone e teste interno no Android.
 5. Testar em aparelho (lista abaixo).
