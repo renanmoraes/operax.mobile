@@ -4,6 +4,8 @@ Estado em 14/12/2026. **Android 1.3.0 (versionCode 13, commit 36536b4) enviado p
 
 No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/ios-apple-watch-conectado`): Apple Watch conectado pelo Saúde e leitura dos treinos ao abrir o app. Já está nesta branch. O Android 1.3.0 (13) foi montado antes e ainda não lê o Health Connect sozinho: mandar por atualização remota quando a Google liberar.
 
+**Atualização remota da 1.3.0 publicada em 14/12/2026** para iPhone e Android (commit 81ad541), com o servidor 2.181.0 no ar: abas Minhas, Fila e Equipe, "Colar código" e COROS só com corrida e bike. Quem está na 1.2.0 não recebe.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
@@ -15,7 +17,7 @@ Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para o
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
 - Plano com pagamento pendente: Início e Treino dizem o motivo e levam às parcelas em aberto. Treino feito sem internet fica guardado enquanto o plano está bloqueado e sobe quando libera.
 - Atendimento com as abas Minhas, Fila e Equipe e filtro por atendente, fila e não lidas (`docs/atendimento.md`).
-- Código do e-mail: "Colar código" nas telas de código e o link `app.operax.digital/codigo/entrar` abrindo o app com o número preenchido. O link depende do `associatedDomains` (iPhone) e do `intentFilters` (Android) do `app.json`, e a 1.3.0 das duas lojas (iPhone build 12, Android 13) foi montada antes disso. O link só abre o app na versão seguinte, com número novo; atualização remota leva o resto. No Android falta também o `assetlinks.json` no site.
+- Código do e-mail: "Colar código" nas telas de código e o link `app.operax.digital/codigo/entrar` abrindo o app com o número preenchido. O link depende do `associatedDomains` (iPhone) e do `intentFilters` (Android) do `app.json`, e a 1.3.0 das duas lojas (iPhone build 12, Android 13) foi montada antes disso. O link só abre o app na versão seguinte, com número novo; atualização remota leva o resto. O `assetlinks.json` do Android está pronto e entra na próxima versão do site depois da 1.178.0.
 - iPad, iPhone Duo e o botão "Continuar" antes da permissão, que já estavam na 1.2.0.
 
 ## Por que 1.3.0
