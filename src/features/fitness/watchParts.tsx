@@ -215,7 +215,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
           ? i18n.t('fitness:watch.appleOld')
           : item.state === 'soon'
           ? i18n.t('fitness:watch.soonBoth')
-          : kind === 'watch' && (sends || item.id === 'garmin' || item.id === 'zepp')
+          : kind === 'watch' && (sends || p?.can_push || item.id === 'garmin' || item.id === 'zepp')
             ? i18n.t('fitness:watch.watchBoth')
             : i18n.t('fitness:watch.capIn')}
       </Muted>

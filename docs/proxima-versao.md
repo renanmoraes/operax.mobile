@@ -15,7 +15,7 @@ Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para o
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
 - Plano com pagamento pendente: Início e Treino dizem o motivo e levam às parcelas em aberto. Treino feito sem internet fica guardado enquanto o plano está bloqueado e sobe quando libera.
 - Atendimento com as abas Minhas, Fila e Equipe e filtro por atendente, fila e não lidas (`docs/atendimento.md`).
-- Código do e-mail: "Colar código" nas telas de código e o link `app.operax.digital/codigo/entrar` abrindo o app com o número preenchido. O link depende do `associatedDomains` (iPhone) e do `intentFilters` (Android) do `app.json`, então só vale em app montado depois de 14/12/2026; atualização remota leva o resto. No Android falta também o `assetlinks.json` no site.
+- Código do e-mail: "Colar código" nas telas de código e o link `app.operax.digital/codigo/entrar` abrindo o app com o número preenchido. O link depende do `associatedDomains` (iPhone) e do `intentFilters` (Android) do `app.json`, e a 1.3.0 das duas lojas (iPhone build 12, Android 13) foi montada antes disso. O link só abre o app na versão seguinte, com número novo; atualização remota leva o resto. No Android falta também o `assetlinks.json` no site.
 - iPad, iPhone Duo e o botão "Continuar" antes da permissão, que já estavam na 1.2.0.
 
 ## Por que 1.3.0

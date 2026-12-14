@@ -19,7 +19,7 @@ import { Toast, useToast } from '@/src/design-system/Toast';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { initialsOf } from '@/src/features/inbox/ConversationCard';
 import { firstUnreadId } from '@/src/features/chat/unreadJump';
-import { getConversation as getMockConv, getMessages as getMockMessages, quickReplies as mockQuickReplies, type Message } from '@/src/mocks/data';
+import { getConversation as getMockConv, getMessages as getMockMessages, quickReplies as mockQuickReplies, type Conversation, type Message } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import {
   claimConversation,
@@ -162,8 +162,8 @@ function ConversationScreen() {
   const [opened, setOpened] = useState<{ id: string; unread: number; seen: boolean } | null>(null);
   if (conversation && opened?.id !== id) {
     const fromList = qc
-      .getQueriesData<{ live?: { id: string; unread?: number }[] }>({ queryKey: ['inbox'] })
-      .flatMap(([, data]) => data?.live ?? [])
+      .getQueriesData<Conversation[]>({ queryKey: ['inbox'] })
+      .flatMap(([, data]) => data ?? [])
       .find((c) => c.id === id)?.unread;
     setOpened({ id, unread: fromList ?? conversation.unread ?? 0, seen: false });
   }
@@ -503,7 +503,7 @@ function ConversationScreen() {
           <Avatar initials={initialsOf(conversation.contactName)} size={narrow ? 36 : 42} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.contactName} numberOfLines={1}>{conversation.contactName}</Text>
-            {/* Em tela estreita o canal, o ponto e o status quebram para a linha de baixo em vez de se atropelar. */}
+            {/* Em tela estreita o status quebra para baixo do canal em vez de se atropelar. */}
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 3, marginTop: 2 }}>
               {/* Vários números: por qual deles o cliente está falando (a resposta sai por ele). */}
               {isHub ? (
@@ -511,10 +511,13 @@ function ConversationScreen() {
               ) : connections.multi && connection ? (
                 <ChannelChip connection={connection} size="xs" />
               ) : null}
-              <View style={[styles.statusDot, ownership === 'mine' ? { backgroundColor: colors.success } : ownership === 'queue' ? { backgroundColor: colors.warn } : null]} />
-              <Muted numberOfLines={1} style={{ fontSize: 12.5, flexShrink: 1 }}>
-                {conversation.queue} · {statusLabel}
-              </Muted>
+              {/* O ponto e o texto andam juntos: nome de atendente comprido corta, não empurra o ponto para outra linha. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', flexShrink: 1 }}>
+                <View style={[styles.statusDot, ownership === 'mine' ? { backgroundColor: colors.success } : ownership === 'queue' ? { backgroundColor: colors.warn } : null]} />
+                <Muted numberOfLines={1} style={{ fontSize: 12.5, flexShrink: 1 }}>
+                  {conversation.queue} · {statusLabel}
+                </Muted>
+              </View>
             </View>
           </View>
         </Pressable>
