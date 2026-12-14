@@ -12,6 +12,8 @@ import { useHealthState } from '@/src/features/fitness/health/useHealth';
 import { DataSourceAttribution, GarminAttribution } from '@/src/features/fitness/brands';
 import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
 import { phoneHealthCards, watchGroups } from '@/src/features/fitness/integrations';
+import { StudentWatchRow } from '@/src/features/fitness/StudentWatchRow';
+import { useStudentWatches } from '@/src/features/fitness/studentWatches';
 import { BlockHeader, GalaxyRow, IntegrationList } from '@/src/features/fitness/watchParts';
 import { formatDistance, formatDuration, timeAgo } from '@/src/shared/format';
 
@@ -24,6 +26,7 @@ export default function WatchConnectionsScreen() {
   const insets = useSafeAreaInsets();
   const { data: providers } = useProviders();
   const { data: sessions } = useImportedSessions();
+  const { data: studentWatches } = useStudentWatches();
   const totalImported = providers?.reduce((n, p) => n + p.imported, 0) ?? 0;
   const garminDevice = sessions?.flatMap((s) => s.sources).find((src) => src.provider === 'garmin')?.device;
   const garminConnected = providers?.some((p) => p.id === 'garmin' && p.connected);
@@ -49,7 +52,12 @@ export default function WatchConnectionsScreen() {
 
         <BlockHeader title={i18n.t('fitness:watch.sectionWatches')} mode="both" />
         <Rise index={1}>
-          <IntegrationList items={groups.watches} kind="watch" healthName={healthName} extra={cards.includes('galaxy') ? (first) => <GalaxyRow first={first} /> : undefined} />
+          <IntegrationList items={groups.watches} kind="watch" healthName={healthName} extra={(first) => (
+            <>
+              {cards.includes('galaxy') ? <GalaxyRow first={first} /> : null}
+              {studentWatches?.map((w, i) => <StudentWatchRow key={w.brand} watch={w} first={first && i === 0 && !cards.includes('galaxy')} />)}
+            </>
+          )} />
         </Rise>
 
         <BlockHeader title={i18n.t('fitness:watch.sectionApps')} mode="in" />

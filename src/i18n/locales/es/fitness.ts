@@ -947,6 +947,23 @@ const fitness: Shape<typeof pt> = {
     evening: '{{sport}} de la noche',
     morning: '{{sport}} de la mañana',
   },
+  // Relógio que o aluno informa, sem conexão própria (BETTDOW).
+  informed: {
+    subtitle: 'Por la aplicación {{app}}',
+    add: 'Agregar {{name}}',
+    model: 'Modelo',
+    other: 'Otro',
+    channel: 'Por dónde salen los entrenamientos de {{app}}',
+    noChannel: 'Los entrenamientos de este reloj todavía no llegan solos',
+    pick: 'Elige por dónde llegan los entrenamientos',
+    received: 'Última actividad recibida: {{when}}',
+    unidentified: 'Llegó una actividad por {{channel}} ({{when}}), pero no dice de qué reloj vino',
+    connect: 'Activa {{channel}} en {{app}} y conecta {{channel}} en esta pantalla',
+    test: 'Activa {{channel}} en {{app}} y haz un entrenamiento de prueba',
+    noSend: 'El entrenamiento no va solo a este reloj. Sigue las etapas en tu ficha.',
+    remove: 'Quitar',
+    failed: 'No se pudo guardar. Inténtalo de nuevo.',
+  },
   watch: {
     options: 'Opciones de {{name}}',
     sectionApps: 'Apps y celular',
