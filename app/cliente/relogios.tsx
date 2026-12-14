@@ -8,6 +8,7 @@ import { useImportedSessions, useProviders } from '@/src/features/fitness/connec
 import { SportTile } from '@/src/features/fitness/SportTile';
 import { sportLabelFor } from '@/src/features/fitness/sports';
 import { HealthRow } from '@/src/features/fitness/health/HealthCard';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
 import { DataSourceAttribution, GarminAttribution } from '@/src/features/fitness/brands';
 import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
 import { phoneHealthCards, watchGroups } from '@/src/features/fitness/integrations';
@@ -26,7 +27,8 @@ export default function WatchConnectionsScreen() {
   const totalImported = providers?.reduce((n, p) => n + p.imported, 0) ?? 0;
   const garminDevice = sessions?.flatMap((s) => s.sources).find((src) => src.provider === 'garmin')?.device;
   const garminConnected = providers?.some((p) => p.id === 'garmin' && p.connected);
-  const groups = watchGroups(providers);
+  const { data: health } = useHealthState();
+  const groups = watchGroups(providers, HEALTH_PLATFORM === 'ios' ? { connected: !!health?.connected } : null);
   const cards = phoneHealthCards(HEALTH_PLATFORM);
   const healthName = HEALTH_PLATFORM === 'ios' ? i18n.t('fitness:health.ios.title') : 'Health Connect';
 

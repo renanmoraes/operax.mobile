@@ -62,11 +62,15 @@ const WATCH_ORDER: ProviderView['id'][] = ['garmin', 'polar', 'apple', 'coros', 
  * A tela de Relógios em dois grupos, cada app uma vez: relógios (uma conexão só, que manda o treino do plano e traz o
  * treino feito) e apps que só trazem o treino feito (Strava). Em cada grupo, conectados primeiro, depois os que dá
  * para conectar, depois os que vêm em breve.
+ *
+ * `appleHealth`: no iPhone, a conexão com o Saúde, que é a do Apple Watch (ele não tem conta nem conexão no servidor).
+ * Fora do iPhone, nulo.
  */
-export function watchGroups(providers: ProviderView[] = []) {
+export function watchGroups(providers: ProviderView[] = [], appleHealth: { connected: boolean } | null = null) {
   const byId = new Map(providers.map((p) => [p.id, p]));
   const item = (id: ProviderView['id'], fallback: string): IntegrationItem => {
     const p = byId.get(id);
+    if (id === 'apple' && appleHealth) return { id, label: p?.label ?? fallback, state: 'available', connected: appleHealth.connected };
     return { id, label: p?.label ?? fallback, state: p?.state ?? 'soon', connected: !!p?.connected, provider: p };
   };
   const rank = (i: IntegrationItem) => (i.connected ? 0 : i.state === 'available' ? 1 : 2);

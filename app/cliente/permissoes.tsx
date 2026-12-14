@@ -9,7 +9,7 @@ import { useAuth } from '@/src/features/auth/AuthContext';
 import { markClientOnboardingSeen, PermissionKey, pushTargetFor, usePermissions } from '@/src/features/permissions/permissions';
 import type { PermissionState } from '@/src/features/permissions/permissionState';
 import { useProviders } from '@/src/features/fitness/connections';
-import { providerDisplayName } from '@/src/features/fitness/brands';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
 import { useClientCapabilities } from '@/src/features/client/useClientData';
 
 export default function ClientPermissionsScreen() {
@@ -27,7 +27,9 @@ export default function ClientPermissionsScreen() {
   // Relógio só com treino liberado; câmera serve ao treino (fotos de evolução) e ao chat com anexos (só no demo por enquanto).
   const showWatch = caps.training;
   const showMedia = caps.training || (mode !== 'live' && caps.chat);
-  const connected = providers?.filter((p) => p.connected).map((p) => providerDisplayName(p.id, p.label)) ?? [];
+  const { data: health } = useHealthState();
+  // O Saúde do celular (Apple Watch, Galaxy Watch) também é uma conexão, só que mora no aparelho.
+  const connected = (providers?.filter((p) => p.connected).length ?? 0) + (health?.connected ? 1 : 0);
 
   const finish = async () => {
     await markClientOnboardingSeen();
@@ -83,8 +85,8 @@ export default function ClientPermissionsScreen() {
             body={t('onboarding.watch.body')}
             onPress={() => router.push('/cliente/relogios')}
             action={
-              connected.length ? (
-                <Button label={t('onboarding.watch.connected', { count: connected.length })} variant="soft" compact icon="checkmark" onPress={() => router.push('/cliente/relogios')} />
+              connected ? (
+                <Button label={t('onboarding.watch.connected', { count: connected })} variant="soft" compact icon="checkmark" onPress={() => router.push('/cliente/relogios')} />
               ) : (
                 <Button label={t('onboarding.watch.connect')} compact onPress={() => router.push('/cliente/relogios')} />
               )

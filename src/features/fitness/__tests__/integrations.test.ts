@@ -47,6 +47,13 @@ describe('integrações de relógio', () => {
     expect(h.apps).toEqual([]);
   });
 
+  it('no iPhone, o Apple Watch segue a conexão do Saúde e nunca fica "em breve"', () => {
+    const list = [p('garmin', 'available'), p('apple', 'soon'), p('coros', 'soon')];
+    expect(watchGroups(list, { connected: true }).watches[0]).toMatchObject({ id: 'apple', state: 'available', connected: true });
+    expect(watchGroups(list, { connected: false }).watches.find((x) => x.id === 'apple')).toMatchObject({ state: 'available', connected: false });
+    expect(watchGroups(list).watches.find((x) => x.id === 'apple')).toMatchObject({ state: 'soon' });
+  });
+
   it('Galaxy Watch só aparece no Android', () => {
     expect(phoneHealthCards('android')).toEqual(['health', 'galaxy']);
     expect(phoneHealthCards('ios')).toEqual(['health']);
