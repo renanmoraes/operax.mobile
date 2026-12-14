@@ -957,6 +957,7 @@ const fitness: Shape<typeof pt> = {
     noChannel: 'Workouts from this watch do not arrive on their own yet',
     pick: 'Choose how workouts arrive',
     received: 'Last activity received: {{when}}',
+    viaApp: 'An activity came through {{app}}: {{when}}',
     unidentified: 'An activity came through {{channel}} ({{when}}), but it does not say which watch recorded it',
     connect: 'Turn on {{channel}} in {{app}} and connect {{channel}} on this screen',
     test: 'Turn on {{channel}} in {{app}} and do a test workout',

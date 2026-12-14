@@ -955,6 +955,7 @@ const fitness = {
     noChannel: 'Os treinos deste relógio ainda não chegam sozinhos',
     pick: 'Escolha por onde os treinos chegam',
     received: 'Última atividade recebida: {{when}}',
+    viaApp: 'Chegou uma atividade pelo {{app}}: {{when}}',
     unidentified: 'Chegou uma atividade pelo {{channel}} ({{when}}), mas ela não diz de qual relógio veio',
     connect: 'Ligue o {{channel}} no {{app}} e conecte o {{channel}} nesta tela',
     test: 'Ligue o {{channel}} no {{app}} e faça um treino de teste',

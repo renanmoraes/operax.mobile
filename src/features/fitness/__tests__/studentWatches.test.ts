@@ -19,6 +19,7 @@ describe('relógio informado pelo aluno', () => {
     expect(studentWatchStatus(base, true)).toBe('test');
     expect(studentWatchStatus({ ...base, last_activity: { started_at: '', identified: false } }, true)).toBe('unidentified');
     expect(studentWatchStatus({ ...base, last_activity: { started_at: '', identified: true } }, true)).toBe('received');
+    expect(studentWatchStatus({ ...base, last_activity: { started_at: '', identified: false, app: 'Fitbeing' } }, true)).toBe('viaApp');
   });
   it('permissão desligada ou Strava fora pede para conectar, sem falso sucesso', () => {
     expect(studentWatchStatus({ ...base, last_activity: { started_at: '', identified: false } }, false)).toBe('connect');

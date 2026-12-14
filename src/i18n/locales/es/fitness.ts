@@ -957,6 +957,7 @@ const fitness: Shape<typeof pt> = {
     noChannel: 'Los entrenamientos de este reloj todavía no llegan solos',
     pick: 'Elige por dónde llegan los entrenamientos',
     received: 'Última actividad recibida: {{when}}',
+    viaApp: 'Llegó una actividad por {{app}}: {{when}}',
     unidentified: 'Llegó una actividad por {{channel}} ({{when}}), pero no dice de qué reloj vino',
     connect: 'Activa {{channel}} en {{app}} y conecta {{channel}} en esta pantalla',
     test: 'Activa {{channel}} en {{app}} y haz un entrenamiento de prueba',

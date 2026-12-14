@@ -18,7 +18,7 @@ export interface StudentWatch {
   models: string[];
   channels: { id: WatchChannel; connected: boolean | null }[];
   watch: { model: string | null; channel: WatchChannel | null } | null;
-  last_activity: { started_at: string; identified: boolean } | null;
+  last_activity: { started_at: string; identified: boolean; app?: string | null } | null;
 }
 
 /** Vazio na demonstração, com a marca desligada para a empresa e em servidor que ainda não tem a rota. */
@@ -47,7 +47,7 @@ export function phoneChannels(w: StudentWatch, platform: 'ios' | 'android' | nul
   return w.channels.map((c) => c.id).filter((id) => id === 'strava' || (id === 'apple_health' ? platform === 'ios' : platform === 'android'));
 }
 
-export type WatchStatus = 'noChannel' | 'pick' | 'received' | 'unidentified' | 'connect' | 'test';
+export type WatchStatus = 'noChannel' | 'pick' | 'received' | 'viaApp' | 'unidentified' | 'connect' | 'test';
 
 /** A situação na linha do relógio. Só diz `received` quando o registro mostra de onde veio. */
 export function studentWatchStatus(w: StudentWatch, healthConnected: boolean): WatchStatus {
@@ -55,6 +55,7 @@ export function studentWatchStatus(w: StudentWatch, healthConnected: boolean): W
   const id = w.watch?.channel;
   if (!id) return 'pick';
   if (w.last_activity?.identified) return 'received';
+  if (w.last_activity?.app) return 'viaApp';
   const connected = id === 'strava' ? !!w.channels.find((c) => c.id === id)?.connected : healthConnected;
   if (!connected) return 'connect';
   return w.last_activity ? 'unidentified' : 'test';
