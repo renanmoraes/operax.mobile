@@ -6,7 +6,7 @@ import { Badge, Button, Card, IconButton, Muted, PressableScale, T } from '@/src
 import { colors, text } from '@/src/design-system/tokens';
 import { ProviderMark, providerDisplayName } from './brands';
 import { useConnectProvider, useDisconnectProvider, useSavePushPrefs, useSyncProvider } from './connections';
-import { useConnectHealth, useHealthAvailability, useHealthState } from './health/useHealth';
+import { useConnectHealth, useHealthAvailability, useHealthState, useSyncHealth } from './health/useHealth';
 import { toggleKind, WATCH_KINDS, type IntegrationItem } from './integrations';
 import type { ProviderView } from './types';
 import { timeAgo } from '@/src/shared/format';
@@ -256,7 +256,9 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
 export function IntegrationList({ items, kind, healthName, extra }: { items: IntegrationItem[]; kind: 'watch' | 'app'; healthName: string; extra?: (first: boolean) => ReactNode }) {
   return (
     <Card style={styles.list}>
-      {items.map((item, i) => (
+      {items.map((item, i) => item.id === 'apple' && item.state === 'available' ? (
+        <AppleWatchRow key={item.id} healthName={healthName} first={i === 0} />
+      ) : (
         <IntegrationRow key={item.id} item={item} kind={kind} healthName={healthName} first={i === 0} />
       ))}
       {extra ? extra(items.length === 0) : null}
@@ -272,6 +274,41 @@ export function IntegrationList({ items, kind, healthName, extra }: { items: Int
         </View>
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * Apple Watch no iPhone: o relógio grava no Saúde, de onde o Operax lê. É a mesma conexão da linha do Saúde: quem já
+ * autorizou lá aparece conectado aqui, e conectar aqui liga as duas.
+ */
+function AppleWatchRow({ healthName, first }: { healthName: string; first: boolean }) {
+  const { data: availability } = useHealthAvailability();
+  const { data: state } = useHealthState();
+  const connect = useConnectHealth();
+  const sync = useSyncHealth();
+  const connected = !!state?.connected;
+  const name = 'Apple Watch';
+  return (
+    <>
+      <ListRow
+        first={first}
+        mark={<ProviderMark id="apple" label={name} size={40} />}
+        title={name}
+        subtitle={
+          <>
+            {connected ? <ConnectedLine detail={state?.lastSyncAt ? i18n.t('fitness:health.read', { when: timeAgo(state.lastSyncAt) }) : ''} /> : null}
+            <Muted style={{ marginTop: 2 }}>{i18n.t('fitness:watch.appleIn', { health: healthName })}</Muted>
+          </>
+        }
+        right={availability !== 'available' ? undefined : connected ? (
+          <RowAction icon="sync" label={i18n.t('fitness:watch.syncNamed', { name })} busy={sync.isPending} onPress={() => sync.mutate()} />
+        ) : (
+          <RowAction icon="link" label={i18n.t('fitness:watch.connect', { name })} busy={connect.isPending} onPress={() => connect.mutate()} />
+        )}
+        toggleLabel={i18n.t('fitness:watch.options', { name })}
+      />
+      {connect.isError || sync.isError ? <T role="caption" style={styles.failed}>{i18n.t('fitness:health.failed')}</T> : null}
+    </>
   );
 }
 
@@ -335,5 +372,6 @@ const styles = StyleSheet.create({
   kindOn: { borderColor: colors.primarySoft, backgroundColor: colors.primaryWash },
   kindText: { ...text.captionStrong, color: colors.textSoft },
   iconSlot: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  failed: { color: colors.dangerText, marginLeft: 66, marginRight: 14, marginBottom: 12 },
   others: { width: 40, height: 40, borderRadius: 10, backgroundColor: '#f0f2f5', alignItems: 'center', justifyContent: 'center' },
 });

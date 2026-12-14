@@ -6,6 +6,7 @@ import { GlassTabBar } from '@/src/design-system/GlassTabBar';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { useBookingReminders, useClientCapabilities, useClientUnread } from '@/src/features/client/useClientData';
 import { hasSeenClientOnboarding } from '@/src/features/permissions/permissions';
+import { useAutoSyncHealth } from '@/src/features/fitness/health/useHealth';
 import { useFlushResultsQueue } from '@/src/features/fitness/useFitness';
 import { useTranslation } from 'react-i18next';
 
@@ -18,6 +19,7 @@ export default function ClientLayout() {
   // Lembretes de agenda e aula agendados no aparelho (tocam com o app fechado).
   useBookingReminders();
   useFlushResultsQueue();
+  useAutoSyncHealth(user?.kind === 'client' ? `${user.id}:${user.active_tenant_id ?? ''}` : '');
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   useEffect(() => {
     void hasSeenClientOnboarding().then(setOnboarded);
