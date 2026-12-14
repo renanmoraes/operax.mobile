@@ -11,6 +11,7 @@
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "digital.operax.mobile",
+      "associatedDomains": ["applinks:app.operax.digital"],
       "infoPlist": {
         "UIBackgroundModes": [
           "remote-notification",
@@ -28,6 +29,14 @@
     "android": {
       "package": "digital.operax.mobile",
       "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "app.operax.digital", "path": "/codigo/entrar" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#050a14",
         "foregroundImage": "./assets/images/android-icon-foreground.png",

@@ -13,6 +13,8 @@ Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para o
 - Conquistas com comemoração em cartas, lista redesenhada e compartilhar em imagem.
 - Execução do treino: um botão por vez (iniciar, concluir série, pular descanso, finalizar), descanso com contagem e a troca de exercício separada.
 - Plano com pagamento pendente: Início e Treino dizem o motivo e levam às parcelas em aberto. Treino feito sem internet fica guardado enquanto o plano está bloqueado e sobe quando libera.
+- Atendimento com as abas Minhas, Fila e Equipe e filtro por atendente, fila e não lidas (`docs/atendimento.md`).
+- Código do e-mail: "Colar código" nas telas de código e o link `app.operax.digital/codigo/entrar` abrindo o app com o número preenchido. O link depende do `associatedDomains` (iPhone) e do `intentFilters` (Android) do `app.json`, então só vale em app montado depois de 14/12/2026; atualização remota leva o resto. No Android falta também o `assetlinks.json` no site.
 - iPad, iPhone Duo e o botão "Continuar" antes da permissão, que já estavam na 1.2.0.
 
 ## Por que 1.3.0
@@ -34,6 +36,7 @@ Aprovada a 1.2.0, a Apple não aceita mais nenhum envio com esse número. O buil
 
 - Apple Watch: iPhone com iOS 17 ou mais e relógio com watchOS 10 ou mais. O treino tem de aparecer no app Exercício.
 - Amazfit: conectar e enviar um treino pela conexão direta com a Zepp, com um relógio de verdade.
+- Link do código: pedir o código, abrir o e-mail e tocar em **Copiar código**. Com a tela do código aberta, o número entra nela; sem ela, aparece "Seu código". Testar com o app fechado e em segundo plano.
 - Modo avião de verdade: abrir a ficha, fazer o treino, fechar o app, voltar a rede e conferir que subiu uma vez só.
 - Tela bloqueada no meio do descanso: o tempo precisa estar certo ao voltar.
 - Som da comemoração e voz das séries com o telefone no silencioso.

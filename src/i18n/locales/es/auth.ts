@@ -19,6 +19,13 @@ const auth: Shape<typeof pt> = {
     companyCode: 'Código de la empresa',
     companyCodePlaceholder: 'ACME',
   },
+  code: {
+    title: 'Tu código',
+    copy: 'Copiar código',
+    copied: 'Copiado',
+    paste: 'Pegar código',
+    nothingToPaste: 'No hay ningún código de 6 números copiado.',
+  },
   mfa: {
     title: 'Un paso más',
     subtitle: 'Confirma que eres tú con un segundo código.',

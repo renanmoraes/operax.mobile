@@ -6,6 +6,7 @@ import { Body, Button, Field } from '@/src/design-system/ui';
 import { colors } from '@/src/design-system/tokens';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AuthShell } from '@/src/features/auth/AuthShell';
+import { CodeField } from '@/src/features/auth/CodeField';
 
 export default function ClientOtpScreen() {
   const { t } = useTranslation(['auth', 'common']);
@@ -82,7 +83,7 @@ export default function ClientOtpScreen() {
             <Button
               label={t('common:actions.confirm')}
               loading={loading}
-              disabled={code.length < 4}
+              disabled={code.length !== 6}
               onPress={async () => {
                 if (!identifier) return;
                 setLoading(true);
@@ -124,15 +125,7 @@ export default function ClientOtpScreen() {
           {confirm && password !== confirm ? <Body style={styles.error}>{t('clientOtp.mismatch')}</Body> : null}
         </>
       ) : (
-        <Field
-          label={t('fields.code')}
-          icon="keypad-outline"
-          value={code}
-          onChangeText={setCode}
-          keyboardType="number-pad"
-          autoComplete="one-time-code"
-          placeholder="000000"
-        />
+        <CodeField value={code} onChange={setCode} />
       )}
       {blocked ? (
         <Body style={styles.error}>{t('shared.portalBlocked')}</Body>

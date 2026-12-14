@@ -2,10 +2,11 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { Body, Button, Chip, Field, Muted } from '@/src/design-system/ui';
+import { Body, Button, Chip, Muted } from '@/src/design-system/ui';
 import { colors } from '@/src/design-system/tokens';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AuthShell } from '@/src/features/auth/AuthShell';
+import { CodeField } from '@/src/features/auth/CodeField';
 
 /**
  * Segundo fator do login da equipe. O autenticador pede só o código; e-mail e WhatsApp precisam que o app peça o envio
@@ -83,7 +84,7 @@ export default function MfaScreen() {
       ) : null}
       <Muted style={{ lineHeight: 20 }}>{remote ? (sent ? t(`mfa.${method}`) : t('mfa.subtitle')) : t('mfa.totp')}</Muted>
       {!remote || sent ? (
-        <Field label={t('fields.code')} icon="keypad-outline" value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" autoComplete="one-time-code" placeholder="000000" maxLength={6} />
+        <CodeField value={code} onChange={setCode} />
       ) : null}
       {error ? <Body style={{ color: colors.dangerText, fontSize: 13.5 }}>{error}</Body> : null}
     </AuthShell>

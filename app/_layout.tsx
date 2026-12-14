@@ -106,6 +106,7 @@ export default function RootLayout() {
             <Stack.Screen name="(app)" options={{ headerShown: false }} />
             <Stack.Screen name="(client)" options={{ headerShown: false }} />
             <Stack.Screen name="cliente" options={{ headerShown: false }} />
+            <Stack.Screen name="codigo" options={{ headerShown: false }} />
             <Stack.Screen name="permissoes" options={{ headerShown: false }} />
             <Stack.Screen name="agendar" options={{ headerShown: false }} />
             <Stack.Screen name="produtos/novo" options={{ headerShown: false }} />

@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Body, Button, Card, Field, HeroCard, IconTile, Muted, Rise, Screen, TopBar } from '@/src/design-system/ui';
 import { showDialog } from '@/src/design-system/Dialog';
 import { colors, text } from '@/src/design-system/tokens';
+import { CodeField } from '@/src/features/auth/CodeField';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { portalEmailLinkRequest, portalEmailLinkVerify } from '@/src/shared/api/portal.api';
 import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
@@ -88,17 +89,12 @@ export default function ClientEmailScreen() {
             ) : challenge ? (
               <Card style={{ gap: 14 }}>
                 <Body style={styles.note}>{t('email.codeInfo', { target: challenge.sentTo })}</Body>
-                <Field
-                  label={t('fields.code')}
-                  icon="keypad-outline"
+                <CodeField
                   value={code}
-                  onChangeText={(v) => {
+                  onChange={(v) => {
                     setError(null);
-                    setCode(v.replace(/\D/g, '').slice(0, 6));
+                    setCode(v);
                   }}
-                  keyboardType="number-pad"
-                  autoComplete="one-time-code"
-                  placeholder="000000"
                 />
                 {error ? <Body style={styles.error}>{error}</Body> : null}
                 <Button label={t('email.confirm')} icon="checkmark" loading={busy} disabled={code.length !== 6} onPress={() => void confirm()} />

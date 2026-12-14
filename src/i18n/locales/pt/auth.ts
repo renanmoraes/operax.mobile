@@ -17,6 +17,13 @@ const auth = {
     companyCode: 'Código da empresa',
     companyCodePlaceholder: 'ACME',
   },
+  code: {
+    title: 'Seu código',
+    copy: 'Copiar código',
+    copied: 'Copiado',
+    paste: 'Colar código',
+    nothingToPaste: 'Nenhum código de 6 números copiado.',
+  },
   mfa: {
     title: 'Só mais um passo',
     subtitle: 'Confirme que é você com um segundo código.',
