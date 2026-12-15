@@ -7,7 +7,8 @@ import { FlatList, type FlatListProps, KeyboardAvoidingView, Platform, Pressable
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Backdrop, Button, IconButton, IconTile, Muted } from '@/src/design-system/ui';
-import { BUBBLE_RADIUS, ChatMediaData, MediaBubble, TextWithMeta } from '@/src/features/chat/MessageParts';
+import { BUBBLE_RADIUS, TextWithMeta } from '@/src/features/chat/MessageParts';
+import { RemoteMediaBubble } from '@/src/features/chat/RemoteMediaBubble';
 import { RemoteAudioBubble } from '@/src/features/chat/RemoteAudioBubble';
 import { MicButton, RecordingBar, useVoiceRecorder } from '@/src/features/chat/VoiceRecorder';
 import { ChatInput, focusAtEnd } from '@/src/features/chat/ChatInput';
@@ -485,11 +486,17 @@ function ConversationScreen() {
   const renderBody = ({ item }: { item: Message }) => {
           const out = item.direction === 'out';
           if (item.type === 'image' || item.type === 'video' || item.type === 'document') {
-            const media: ChatMediaData =
-              item.type === 'document' ? { kind: 'document', name: item.fileName ?? item.body } : { kind: item.type };
             return (
               <View style={{ alignSelf: out ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
-                <MediaBubble media={media} caption={item.caption} at={item.at} mine={out} status={item.status} />
+                <RemoteMediaBubble
+                  kind={item.type}
+                  mediaId={item.mediaId}
+                  fileName={item.fileName ?? item.body}
+                  caption={item.caption}
+                  at={item.at}
+                  mine={out}
+                  status={item.status}
+                />
               </View>
             );
           }
