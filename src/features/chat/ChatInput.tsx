@@ -1,14 +1,18 @@
 import { Ref, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TextInput, TextInputContentSizeChangeEvent, TextInputInstance, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, TextInputContentSizeChangeEvent, TextInputInstance, View } from 'react-native';
 import { colors, typography } from '@/src/design-system/tokens';
 
 const LINE = 21;
 const MAX_LINES = 5;
 
 /**
- * Campo de mensagem do chat: começa com uma linha (barra baixa, mais conversa na tela)
+ * Campo de mensagem do chat, como o do WhatsApp: começa com uma linha (barra baixa, mais conversa na tela)
  * e cresce linha a linha com o texto, até 5; depois rola por dentro.
+ *
+ * No celular quem cresce é o próprio campo nativo, entre a altura mínima e a máxima. A altura medida pelo evento de
+ * tamanho não chega direito na nova arquitetura do React Native (o campo ficava com uma linha e escondia o texto), por
+ * isso ela só vale no navegador, onde a caixa de texto não cresce sozinha.
  */
 export function ChatInput({
   value,
@@ -42,7 +46,7 @@ export function ChatInput({
         ref={inputRef}
         value={value}
         onChangeText={onChangeText}
-        onContentSizeChange={onSize}
+        onContentSizeChange={Platform.OS === 'web' ? onSize : undefined}
         placeholder={placeholder}
         placeholderTextColor={colors.textMuted}
         accessibilityLabel={accessibilityLabel ?? t('chatUi.inputLabel')}
@@ -51,9 +55,9 @@ export function ChatInput({
         autoComplete="off"
         autoCorrect
         textContentType="none"
-        scrollEnabled={height >= LINE * MAX_LINES}
-        style={[styles.text, { height }]}
-        {...({ rows: 1 } as object)}
+        scrollEnabled={Platform.OS === 'web' ? height >= LINE * MAX_LINES : true}
+        style={[styles.text, Platform.OS === 'web' ? { height } : styles.grow]}
+        {...(Platform.OS === 'web' ? ({ rows: 1 } as object) : {})}
       />
     </View>
   );
@@ -79,6 +83,7 @@ const styles = StyleSheet.create({
     margin: 0,
     textAlignVertical: 'top',
   },
+  grow: { minHeight: LINE, maxHeight: LINE * MAX_LINES },
 });
 
 /** Devolve o foco ao campo e coloca o cursor no fim do texto (depois de um setState). */
