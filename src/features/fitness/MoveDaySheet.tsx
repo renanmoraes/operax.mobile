@@ -12,18 +12,18 @@ const DAYS = 21;
 
 export const shortDay = (k: string) => wallDateLabel(k, locale(), { weekday: 'short', day: '2-digit', month: '2-digit' }).replace('.', '');
 
-/** O dia para a frase ("hoje", "amanhã" ou "qua, 16/12"). */
-export function dayInSentence(k: string): string {
-  const today = localDateKey();
+/** O dia para a frase ("hoje", "amanhã" ou "qua, 16/12"). `today` é o dia da empresa, quando o servidor informou. */
+export function dayInSentence(k: string, today = localDateKey()): string {
   if (k === today) return i18n.t('fitness:moveDay.today');
   if (k === addDaysKey(today, 1)) return i18n.t('fitness:moveDay.tomorrow');
   return shortDay(k);
 }
 
-/** Folha de baixo para escolher o novo dia do treino. O dia atual aparece marcado e não pode ser escolhido. Montar só quando abre: a escolha volta vazia a cada abertura. */
+/** Folha de baixo para escolher o novo dia do treino. O dia atual aparece marcado e não pode ser escolhido. Use um `key` novo a cada abertura: a escolha volta vazia. */
 export function MoveDaySheet({
   visible,
   current,
+  today = localDateKey(),
   busy,
   error,
   onClose,
@@ -32,6 +32,8 @@ export function MoveDaySheet({
   visible: boolean;
   /** Dia em que o treino está hoje (AAAA-MM-DD). */
   current: string;
+  /** Hoje no fuso da empresa (o servidor confere a data por ele); sem ele, o dia do aparelho. */
+  today?: string;
   busy: boolean;
   error?: string | null;
   onClose: () => void;
@@ -39,8 +41,7 @@ export function MoveDaySheet({
 }) {
   const { t } = useTranslation('fitness');
   const [picked, setPicked] = useState<string | null>(null);
-  const today = localDateKey();
-  const days = useMemo(() => (visible ? Array.from({ length: DAYS }, (_, i) => addDaysKey(today, i)) : []), [visible, today]);
+  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDaysKey(today, i)), [today]);
 
   return (
     <BottomSheet
@@ -49,7 +50,7 @@ export function MoveDaySheet({
       title={t('moveDay.title')}
       footer={
         <Button
-          label={picked ? t('moveDay.confirm', { day: dayInSentence(picked) }) : t('moveDay.pick')}
+          label={picked ? t('moveDay.confirm', { day: dayInSentence(picked, today) }) : t('moveDay.pick')}
           variant="impact"
           icon="calendar"
           disabled={!picked || busy}
@@ -87,13 +88,13 @@ export function MoveDaySheet({
 const styles = StyleSheet.create({
   strip: { marginHorizontal: -20 },
   stripIn: { gap: 8, paddingHorizontal: 20, paddingVertical: 4 },
-  day: { width: 58, height: 70, borderRadius: radii.lg, backgroundColor: '#f6f8fb', alignItems: 'center', justifyContent: 'center', gap: 2 },
+  day: { width: 58, height: 70, borderRadius: radii.lg, backgroundColor: colors.pageBg, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayCurrent: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.border, borderStyle: 'dashed' },
   dayOn: { backgroundColor: colors.chromeNavy },
   dayTop: { fontFamily: typography.fontFamilyMedium, fontSize: 11.5, color: colors.textMuted, textTransform: 'capitalize' },
   dayNum: { fontFamily: typography.fontFamilySemiBold, fontSize: 19, color: colors.text, fontVariant: ['tabular-nums'] },
-  onText: { color: '#ffffffd9' },
-  onNum: { color: '#fff' },
+  onText: { color: colors.cardBg, opacity: 0.85 },
+  onNum: { color: colors.cardBg },
   error: { marginTop: 14, fontFamily: typography.fontFamilyMedium, fontSize: 13.5, lineHeight: 19, color: colors.danger },
   dot: { position: 'absolute', bottom: 7, width: 5, height: 5, borderRadius: 3, backgroundColor: colors.textMuted },
 });
