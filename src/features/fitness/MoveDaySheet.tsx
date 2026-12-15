@@ -25,6 +25,7 @@ export function MoveDaySheet({
   current,
   today = localDateKey(),
   taken,
+  until,
   busy,
   error,
   onClose,
@@ -37,6 +38,8 @@ export function MoveDaySheet({
   today?: string;
   /** Dias em que este treino já está marcado (treino que se repete): não dá para juntar dois no mesmo dia. */
   taken?: (day: string) => boolean;
+  /** Último dia que pode receber o treino (fim do período da série); os seguintes não aparecem. */
+  until?: string;
   busy: boolean;
   error?: string | null;
   onClose: () => void;
@@ -44,7 +47,7 @@ export function MoveDaySheet({
 }) {
   const { t } = useTranslation('fitness');
   const [picked, setPicked] = useState<string | null>(null);
-  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDaysKey(today, i)), [today]);
+  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDaysKey(today, i)).filter((k) => !until || k <= until), [today, until]);
 
   return (
     <BottomSheet

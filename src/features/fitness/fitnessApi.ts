@@ -60,8 +60,14 @@ export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | nul
 }
 
 /** POST /workouts/:id/move: o aluno passa o treino avulso para outro dia (de hoje até 90 dias). */
-/** Dia da série de onde a ocorrência saiu: mudar de novo uma troca continua contando da origem. */
-const originOf = (moved: Record<string, string> | undefined, day: string) => Object.keys(moved ?? {}).find((k) => moved?.[k] === day) ?? day;
+/** As trocas depois de mudar `from` para `to`, como o servidor grava: conta da origem, e voltar a ela desfaz. */
+export function movedAfter(moved: Record<string, string> | undefined, from: string, to: string): Record<string, string> {
+  const next = { ...(moved ?? {}) };
+  const origin = Object.keys(next).find((k) => next[k] === from) ?? from;
+  if (origin === to) delete next[origin];
+  else next[origin] = to;
+  return next;
+}
 
 /** Muda o dia do treino. `from`: no treino que se repete, o dia da ocorrência que muda (só ela). */
 export async function moveWorkout(id: string, date: string, from?: string): Promise<{ from: string; to: string }> {
@@ -83,9 +89,7 @@ export async function moveWorkout(id: string, date: string, from?: string): Prom
     // Treino de um dia: sai de todos os dias; o que se repete sai só do dia da ocorrência.
     const days = Object.fromEntries(Object.entries(st.days).map(([d, ids]) => [d, from && d !== moved.from ? ids : ids.filter((x) => x !== id)]));
     days[date] = [...(days[date] ?? []).filter((x) => x !== id), id];
-    const schedule = from
-      ? { ...w.schedule, moved: { ...Object.fromEntries(Object.entries(w.schedule.moved ?? {}).filter(([, b]) => b !== moved.from)), [originOf(w.schedule.moved, moved.from)]: date } }
-      : { ...w.schedule, starts_on: date, ...(w.schedule.ends_on ? { ends_on: date } : {}) };
+    const schedule = from ? { ...w.schedule, moved: movedAfter(w.schedule.moved, moved.from, date) } : { ...w.schedule, starts_on: date, ...(w.schedule.ends_on ? { ends_on: date } : {}) };
     return { ...st, days, workouts: { ...st.workouts, [id]: { ...w, schedule } } };
   }).catch(() => undefined);
   return moved;

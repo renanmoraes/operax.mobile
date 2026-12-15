@@ -95,7 +95,8 @@ function WorkoutSheet({ workout, day }: { workout: FitnessWorkoutView; day?: str
         onError: (e) => setMoveError(e.message),
       },
     ));
-  const when = canMove ? onceWhen : isToday ? t('sheet.today') : nextDay === 1 ? t('sheet.tomorrow') : nextDay != null ? t('sheet.next', { day: weekdayFull(new Date(now + nextDay * 86_400_000)) }) : '';
+  // Na série, o dia mostrado é o da ocorrência (já com as trocas do aluno), mesmo quando ela não pode mudar.
+  const when = canMove || (repeats && occurrence) ? onceWhen : isToday ? t('sheet.today') : nextDay === 1 ? t('sheet.tomorrow') : nextDay != null ? t('sheet.next', { day: weekdayFull(new Date(now + nextDay * 86_400_000)) }) : '';
   const firstOther = workout.parts.findIndex((p) => partMode(p) !== 'sets');
 
   // Ficha em PDF do portal (com a sessão do aluno), aberta no visualizador do app.
@@ -266,7 +267,7 @@ function WorkoutSheet({ workout, day }: { workout: FitnessWorkoutView; day?: str
           <Button label={actionLabel(firstOther)} icon={partMode(workout.parts[firstOther]) === 'gps' ? 'navigate' : 'play'} variant="impact" onPress={() => start(firstOther)} />
         ) : null}
       </View>
-      {canMove ? <MoveDaySheet key={openCount} visible={moving} current={occurrence!} today={todayKey} taken={repeats ? (d) => occursOn(workout.schedule, d) : undefined} busy={move.isPending} error={moveError} onClose={() => !move.isPending && setMoving(false)} onConfirm={confirmMove} /> : null}
+      {canMove ? <MoveDaySheet key={openCount} visible={moving} current={occurrence!} today={todayKey} taken={repeats ? (d) => occursOn(workout.schedule, d) || d < workout.schedule.starts_on : undefined} until={repeats ? workout.schedule.ends_on : undefined} busy={move.isPending} error={moveError} onClose={() => !move.isPending && setMoving(false)} onConfirm={confirmMove} /> : null}
       <Toast toast={toast} bottom={insets.bottom + 100} />
     </Screen>
   );
