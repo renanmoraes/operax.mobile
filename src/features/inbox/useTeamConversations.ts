@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery, useQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { useCan } from '@/src/features/auth/useCan';
 import { DEMO_TEAM, useTeamPresence } from '@/src/features/attendance/TeamPresence';
@@ -38,6 +38,8 @@ export function useInboxList(tab: 'mine' | 'queue', filter: InboxFilter, connect
     initialPageParam: 1,
     // Reserva se o tempo real cair (o normal é atualizar pelo socket, na hora).
     refetchInterval: 20_000,
+    // Trocar o filtro mantém a lista na tela até a nova chegar (o usuário está na chave, então outra conta não aparece).
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) => listConversations({ ...inboxParams(tab, filter, connectionId, seesAll), limit: PAGE, page: pageParam }),
     getNextPageParam: (last, pages) => (pages.length * PAGE < last.total ? pages.length + 1 : undefined),
   });
@@ -50,20 +52,19 @@ export function useInboxList(tab: 'mine' | 'queue', filter: InboxFilter, connect
 
 type ListPages = InfiniteData<Awaited<ReturnType<typeof listConversations>>>;
 
-/** Não lidas de uma conversa, como a lista carregada mostra (Minhas, Fila ou Equipe). A conversa aberta sozinha não traz. */
+/**
+ * Não lidas de uma conversa, como a lista carregada mais recente mostra (Minhas, Fila ou Equipe): as abas fechadas
+ * guardam cópias antigas. A conversa aberta sozinha não traz o número.
+ */
 export function unreadFromLists(qc: QueryClient, id: string): number | undefined {
+  let best: { at: number; unread: number } | null = null;
   for (const key of [['inbox-list'], ['inbox-team']]) {
-    for (const [, data] of qc.getQueriesData<ListPages>({ queryKey: key })) {
-      const hit = data?.pages?.flatMap((p) => p.data ?? []).find((c) => c.id === id);
-      if (hit) return mapApiConversation(hit).unread;
+    for (const q of qc.getQueryCache().findAll({ queryKey: key })) {
+      const hit = (q.state.data as ListPages | undefined)?.pages?.flatMap((p) => p.data ?? []).find((c) => c.id === id);
+      if (hit && (!best || q.state.dataUpdatedAt > best.at)) best = { at: q.state.dataUpdatedAt, unread: mapApiConversation(hit).unread };
     }
   }
-  return undefined;
-}
-
-/** Total da aba Equipe: o mesmo número da aba "Em atendimento" do site. */
-export function useTeamCount(connectionId: string | null, enabled: boolean): number | null {
-  return useViewCounts('all', connectionId, enabled)?.attendance.conversations ?? null;
+  return best?.unread;
 }
 
 /**

@@ -75,6 +75,7 @@ function InboxScreen() {
   useEffect(() => () => { if (listTimer.current.timer) clearTimeout(listTimer.current.timer); }, []);
   const reload = () => {
     void qc.invalidateQueries({ queryKey: ['inbox-list'] }, { cancelRefetch: false });
+    void qc.invalidateQueries({ queryKey: ['inbox-team-count'] }, { cancelRefetch: false });
     if (seesTeam) void qc.invalidateQueries({ queryKey: ['inbox-team'] }, { cancelRefetch: false });
   };
   const refresh = () => {
@@ -139,7 +140,7 @@ function InboxScreen() {
       }
       router.push(`/conversation/${id}`);
       // Depois de abrir a conversa: a releitura das listas não segura a pessoa no cartão.
-      if (mode === 'live') void qc.invalidateQueries({ queryKey: ['inbox-list'] });
+      if (mode === 'live') refresh();
     } catch (e) {
       // Continua na Fila; explica o motivo (outra pessoa assumiu, sem conexão…).
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
@@ -161,7 +162,7 @@ function InboxScreen() {
             {thirdTab !== 'notifications' ? (
               <IconButton icon="notifications-outline" badge={unread > 0} accessibilityLabel={unread > 0 ? t('inbox.bellUnread', { count: unread }) : t('inbox.bell')} onPress={() => router.push('/(app)/notifications')} />
             ) : null}
-            {can('teamPresence') ? <PresenceButton onPick={seesTeam ? (m) => { setFilter({ ...EMPTY_FILTER, agent: { id: m.id, name: m.name } }); setTab('team'); } : undefined} /> : <Badge label={mode === 'live' ? (query.isFetching ? t('inbox.updating') : t('inbox.online')) : t('inbox.demo')} tone={mode === 'live' ? 'success' : 'primary'} />}
+            {can('teamPresence') ? <PresenceButton onPick={seesTeam ? (m) => { setFilter({ ...EMPTY_FILTER, agent: { id: m.id, name: m.name } }); setTab('team'); } : undefined} /> : <Badge label={mode === 'live' ? (source.isFetching ? t('inbox.updating') : t('inbox.online')) : t('inbox.demo')} tone={mode === 'live' ? 'success' : 'primary'} />}
           </View>
         }
       />
