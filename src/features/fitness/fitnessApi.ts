@@ -59,6 +59,18 @@ export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | nul
   return WORKOUTS.find((w) => w.id === id) ?? null;
 }
 
+/** POST /workouts/:id/move: o aluno passa o treino avulso para outro dia (de hoje até 90 dias). */
+export async function moveWorkout(id: string, date: string): Promise<{ from: string; to: string }> {
+  if (!live()) throw new UserFacingError(i18n.t('fitness:moveDay.demo'));
+  try {
+    return (await api.post(`${F}/workouts/${id}/move`, { date })).data as { from: string; to: string };
+  } catch (e) {
+    const m = isAxiosError(e) ? (e.response?.data as { message?: unknown } | undefined)?.message : undefined;
+    if (typeof m === 'string' && m && isAxiosError(e) && (e.response?.status ?? 0) < 500) throw new UserFacingError(m);
+    throw new UserFacingError(i18n.t('fitness:moveDay.failed'));
+  }
+}
+
 /** GET /workouts?date= */
 export async function fetchWorkoutsRaw(date: string): Promise<FitnessWorkoutView[]> {
   const { data } = await api.get(`${F}/workouts`, { params: { date } });
