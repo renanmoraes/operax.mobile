@@ -21,7 +21,7 @@ import { colors, radii, shadows, text, typography } from '@/src/design-system/to
 import { initialsOf } from '@/src/features/inbox/ConversationCard';
 import { firstUnreadId } from '@/src/features/chat/unreadJump';
 import { isNearBottom, newInboundAfter } from '@/src/features/chat/followLatest';
-import { getConversation as getMockConv, getMessages as getMockMessages, quickReplies as mockQuickReplies, type Conversation, type Message } from '@/src/mocks/data';
+import { getConversation as getMockConv, getMessages as getMockMessages, quickReplies as mockQuickReplies, type Message } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import {
   claimConversation,
@@ -34,6 +34,7 @@ import {
   sendTextMessage,
 } from '@/src/shared/api/conversations.api';
 import { mapApiConversation, mapApiMessage } from '@/src/features/inbox/mapConversation';
+import { unreadFromLists } from '@/src/features/inbox/useTeamConversations';
 import { useConversationRoom, useSocketEvents } from '@/src/shared/realtime/socket';
 import * as DocumentPicker from 'expo-document-picker';
 import { ActionsSheet, ConversationAction } from '@/src/features/conversation-actions/ActionsSheet';
@@ -165,10 +166,7 @@ function ConversationScreen() {
   // chegar ao fim conta como vistas. O botão leva à primeira; depois disso vira a seta para a última mensagem.
   const [opened, setOpened] = useState<{ id: string; unread: number; seen: boolean } | null>(null);
   if (conversation && opened?.id !== id) {
-    const fromList = qc
-      .getQueriesData<Conversation[]>({ queryKey: ['inbox'] })
-      .flatMap(([, data]) => data ?? [])
-      .find((c) => c.id === id)?.unread;
+    const fromList = unreadFromLists(qc, id);
     setOpened({ id, unread: fromList ?? conversation.unread ?? 0, seen: false });
   }
   const unreadAtOpen = opened?.id === id ? opened.unread : 0;

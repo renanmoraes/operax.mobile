@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, type InfiniteData, type QueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { useCan } from '@/src/features/auth/useCan';
 import { DEMO_TEAM, useTeamPresence } from '@/src/features/attendance/TeamPresence';
@@ -38,7 +38,6 @@ export function useInboxList(tab: 'mine' | 'queue', filter: InboxFilter, connect
     initialPageParam: 1,
     // Reserva se o tempo real cair (o normal é atualizar pelo socket, na hora).
     refetchInterval: 20_000,
-    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) => listConversations({ ...inboxParams(tab, filter, connectionId, seesAll), limit: PAGE, page: pageParam }),
     getNextPageParam: (last, pages) => (pages.length * PAGE < last.total ? pages.length + 1 : undefined),
   });
@@ -46,21 +45,40 @@ export function useInboxList(tab: 'mine' | 'queue', filter: InboxFilter, connect
     () => uniqueById((q.data?.pages ?? []).flatMap((p) => p.data ?? [])).map((c) => mapApiConversation(c, user?.id)),
     [q.data, user?.id],
   );
-  const total = q.data?.pages[0]?.total ?? null;
-  return { ...q, items, total };
+  return { ...q, items };
+}
+
+type ListPages = InfiniteData<Awaited<ReturnType<typeof listConversations>>>;
+
+/** Não lidas de uma conversa, como a lista carregada mostra (Minhas, Fila ou Equipe). A conversa aberta sozinha não traz. */
+export function unreadFromLists(qc: QueryClient, id: string): number | undefined {
+  for (const key of [['inbox-list'], ['inbox-team']]) {
+    for (const [, data] of qc.getQueriesData<ListPages>({ queryKey: key })) {
+      const hit = data?.pages?.flatMap((p) => p.data ?? []).find((c) => c.id === id);
+      if (hit) return mapApiConversation(hit).unread;
+    }
+  }
+  return undefined;
 }
 
 /** Total da aba Equipe: o mesmo número da aba "Em atendimento" do site. */
 export function useTeamCount(connectionId: string | null, enabled: boolean): number | null {
+  return useViewCounts('all', connectionId, enabled)?.attendance.conversations ?? null;
+}
+
+/**
+ * Números das abas, os mesmos do site (`view-counts`), sem os filtros passageiros: com `mine`, `attendance` é Minhas e
+ * `pending` é a fila das filas do atendente; com `all`, a empresa inteira.
+ */
+export function useViewCounts(scope: 'mine' | 'all', connectionId: string | null, enabled: boolean) {
   const { mode, user } = useAuth();
   const q = useQuery({
-    queryKey: ['inbox-team-count', user?.id, connectionId],
+    queryKey: ['inbox-team-count', scope, user?.id, connectionId],
     enabled: enabled && mode === 'live',
     refetchInterval: 60_000,
-    placeholderData: (prev) => prev,
-    queryFn: () => getInboxViewCounts({ scope: 'all', ...(connectionId ? { connection_id: connectionId } : {}) }),
+    queryFn: () => getInboxViewCounts({ scope, ...(connectionId ? { connection_id: connectionId } : {}) }),
   });
-  return q.data?.attendance.conversations ?? null;
+  return q.data ?? null;
 }
 
 export type AgentOption = { id: string; name: string; presence: TeamMember | null };

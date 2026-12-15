@@ -18,7 +18,7 @@ import { useSocketEvents } from '@/src/shared/realtime/socket';
 import { QueueCard } from '@/src/features/queue/QueueCard';
 import { InboxFilterSheet } from '@/src/features/inbox/InboxFilterSheet';
 import { activeFilterCount, applyLocalFilter, EMPTY_FILTER, tabLabel, type InboxFilter, type InboxTab } from '@/src/features/inbox/filters';
-import { useInboxList, useTeamConversations, useTeamCount } from '@/src/features/inbox/useTeamConversations';
+import { useInboxList, useTeamConversations, useViewCounts } from '@/src/features/inbox/useTeamConversations';
 import { SkeletonList } from '@/src/design-system/Skeleton';
 import { RequirePermission, useCan } from '@/src/features/auth/useCan';
 import { NumberFilter, useInboxConnections } from '@/src/features/attendance/channels';
@@ -58,24 +58,31 @@ function InboxScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const filters = activeFilterCount(filter, tab);
   const team = useTeamConversations(filter, filterBy, seesTeam && tab === 'team');
-  const teamCount = useTeamCount(filterBy, seesTeam);
+  // Números das abas, os mesmos do site e sem os filtros passageiros.
+  const countsMine = useViewCounts('mine', filterBy, true);
+  const countsAll = useViewCounts('all', filterBy, seesTeam);
+  const teamCount = countsAll?.attendance.conversations ?? null;
 
-  // Minhas e Fila: a mesma consulta do site, em páginas e com o filtro de fila e de não lidas no servidor.
-  const mineList = useInboxList('mine', filter, filterBy, seesTeam, true);
-  const queueList = useInboxList('queue', filter, filterBy, seesTeam, true);
+  // Minhas e Fila: a mesma consulta do site, em páginas e com o filtro de fila e de não lidas no servidor. Só a aba
+  // aberta fica ligada: as duas consultas são pesadas no servidor.
+  const mineList = useInboxList('mine', filter, filterBy, seesTeam, tab === 'mine');
+  const queueList = useInboxList('queue', filter, filterBy, seesTeam, tab === 'queue');
   const query = tab === 'queue' ? queueList : mineList;
 
-  // Ao vivo: chegou mensagem, alguém assumiu/liberou/encerrou → a lista e os contadores mudam na hora.
-  // A equipe relê no máximo a cada 2 s (os eventos de todos chegam em rajada) e o contador não relê por evento: ele
-  // é pesado no servidor e já se atualiza a cada minuto.
-  const teamTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => { if (teamTimer.current) clearTimeout(teamTimer.current); }, []);
-  const refresh = () => {
+  // Ao vivo: chegou mensagem, alguém assumiu/liberou/encerrou → a lista muda na hora. Os eventos de todos chegam em
+  // rajada: o primeiro relê na hora e os seguintes viram uma releitura só, 2 s depois. Os números se atualizam a cada minuto.
+  const listTimer = useRef<{ timer: ReturnType<typeof setTimeout> | null; again: boolean }>({ timer: null, again: false });
+  useEffect(() => () => { if (listTimer.current.timer) clearTimeout(listTimer.current.timer); }, []);
+  const reload = () => {
     void qc.invalidateQueries({ queryKey: ['inbox-list'] }, { cancelRefetch: false });
-    if (!seesTeam || teamTimer.current) return;
-    teamTimer.current = setTimeout(() => {
-      teamTimer.current = null;
-      void qc.invalidateQueries({ queryKey: ['inbox-team'] }, { cancelRefetch: false });
+    if (seesTeam) void qc.invalidateQueries({ queryKey: ['inbox-team'] }, { cancelRefetch: false });
+  };
+  const refresh = () => {
+    const t = listTimer.current;
+    if (t.timer) { t.again = true; return; }
+    reload();
+    t.timer = setTimeout(function tick() {
+      if (t.again) { t.again = false; reload(); t.timer = setTimeout(tick, 2000); } else t.timer = null;
     }, 2000);
   };
   useSocketEvents(
@@ -92,7 +99,8 @@ function InboxScreen() {
   );
 
   const { active, queue, demoTeam } = useMemo(() => {
-    if (live) return { active: sortForHome(mineList.items), queue: queueList.items, demoTeam: [] };
+    // Ao vivo a ordem vem do servidor, página a página: reordenar aqui embaralharia a lista ao carregar mais.
+    if (live) return { active: mineList.items, queue: queueList.items, demoTeam: [] };
     const all = mockConversations.filter((c) => !filterBy || idOf(c) === filterBy);
     return {
       active: sortForHome(applyLocalFilter(all.filter((c) => c.ownership === 'mine').map((c) => ({ ...c, queueId: c.queue })), filter)),
@@ -113,8 +121,8 @@ function InboxScreen() {
   const failed = live && source.isError && items.length === 0;
 
   const tabs = [
-    { key: 'mine', label: tabLabel(t('tabs.mine'), live ? mineList.total : active.length) },
-    { key: 'queue', label: tabLabel(t('tabs.queue'), live ? queueList.total : queue.length) },
+    { key: 'mine', label: tabLabel(t('tabs.mine'), live ? (countsMine?.attendance.conversations ?? null) : active.length) },
+    { key: 'queue', label: tabLabel(t('tabs.queue'), live ? ((seesTeam ? countsAll : countsMine)?.pending.conversations ?? null) : queue.length) },
     ...(seesTeam ? [{ key: 'team', label: tabLabel(t('tabs.team'), live ? teamCount : demoTeam.length) }] : []),
   ];
   const chips = [
@@ -128,9 +136,10 @@ function InboxScreen() {
     try {
       if (mode === 'live') {
         await claimConversation(id);
-        await qc.invalidateQueries({ queryKey: ['inbox-list'] });
       }
       router.push(`/conversation/${id}`);
+      // Depois de abrir a conversa: a releitura das listas não segura a pessoa no cartão.
+      if (mode === 'live') void qc.invalidateQueries({ queryKey: ['inbox-list'] });
     } catch (e) {
       // Continua na Fila; explica o motivo (outra pessoa assumiu, sem conexão…).
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;

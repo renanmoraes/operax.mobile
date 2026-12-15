@@ -44,7 +44,8 @@ export function inboxParams(tab: 'mine' | 'queue', f: InboxFilter, connectionId:
     ...(tab === 'mine'
       ? { inbox_view: 'active', scope: 'mine', only_mine: true }
       : { inbox_view: 'pending', scope: seesAll ? 'all' : 'mine', include_automation: true }),
-    sort_by: 'recent',
+    // Minhas: não lidas primeiro, como o app sempre mostrou; a ordem vem pronta do servidor, página a página.
+    sort_by: tab === 'mine' ? 'unread_first' : 'recent',
     ...(connectionId ? { connection_id: connectionId } : {}),
     ...(f.queue ? { queue_id: f.queue.id } : {}),
     ...(f.unread ? { read_state: 'unread' } : {}),

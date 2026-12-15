@@ -50,7 +50,7 @@ describe('inboxParams', () => {
     expect(inboxParams('queue', none, null, true).scope).toBe('all');
   });
   it('Minhas pede só as do próprio atendente', () => {
-    expect(inboxParams('mine', none, null, true)).toEqual({ inbox_view: 'active', scope: 'mine', only_mine: true, sort_by: 'recent' });
+    expect(inboxParams('mine', none, null, true)).toEqual({ inbox_view: 'active', scope: 'mine', only_mine: true, sort_by: 'unread_first' });
   });
   it('filtro de fila, de número e de não lidas vai para o servidor', () => {
     expect(inboxParams('queue', { agent: null, queue: { id: 'q1', name: 'Vendas' }, unread: true }, 'c1', false)).toMatchObject({ queue_id: 'q1', connection_id: 'c1', read_state: 'unread' });
