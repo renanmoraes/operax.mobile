@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { useCan } from '@/src/features/auth/useCan';
 import { DEMO_TEAM, useTeamPresence } from '@/src/features/attendance/TeamPresence';
@@ -7,7 +7,7 @@ import { sortByPresence } from '@/src/features/attendance/presence';
 import { getInboxViewCounts, listConversations } from '@/src/shared/api/conversations.api';
 import { listQueues, listTransferTargets, type TeamMember } from '@/src/shared/api/attendance.api';
 import { mapApiConversation } from './mapConversation';
-import { teamParams, uniqueById, type InboxFilter } from './filters';
+import { inboxParams, teamParams, uniqueById, type InboxFilter } from './filters';
 
 const PAGE = 30;
 
@@ -27,6 +27,27 @@ export function useTeamConversations(filter: InboxFilter, connectionId: string |
     [q.data, user?.id],
   );
   return { ...q, items };
+}
+
+/** Minhas (`mine`) ou Fila (`queue`), em páginas, com a mesma consulta do site. `total` é o número do servidor. */
+export function useInboxList(tab: 'mine' | 'queue', filter: InboxFilter, connectionId: string | null, seesAll: boolean, enabled: boolean) {
+  const { mode, user } = useAuth();
+  const q = useInfiniteQuery({
+    queryKey: ['inbox-list', tab, user?.id, connectionId, seesAll, filter.queue?.id ?? null, filter.unread],
+    enabled: enabled && mode === 'live',
+    initialPageParam: 1,
+    // Reserva se o tempo real cair (o normal é atualizar pelo socket, na hora).
+    refetchInterval: 20_000,
+    placeholderData: keepPreviousData,
+    queryFn: ({ pageParam }) => listConversations({ ...inboxParams(tab, filter, connectionId, seesAll), limit: PAGE, page: pageParam }),
+    getNextPageParam: (last, pages) => (pages.length * PAGE < last.total ? pages.length + 1 : undefined),
+  });
+  const items = useMemo(
+    () => uniqueById((q.data?.pages ?? []).flatMap((p) => p.data ?? [])).map((c) => mapApiConversation(c, user?.id)),
+    [q.data, user?.id],
+  );
+  const total = q.data?.pages[0]?.total ?? null;
+  return { ...q, items, total };
 }
 
 /** Total da aba Equipe: o mesmo número da aba "Em atendimento" do site. */

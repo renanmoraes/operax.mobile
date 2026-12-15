@@ -35,6 +35,22 @@ export function teamParams(f: InboxFilter, connectionId: string | null): Record<
   };
 }
 
+/**
+ * Minhas e Fila pedem ao servidor a mesma visão do site (`inbox_view`), em páginas e com os filtros lá.
+ * A lista antiga (sem `inbox_view`) deixava de fora a conversa devolvida à fila e a que está no robô, e parava em 100.
+ */
+export function inboxParams(tab: 'mine' | 'queue', f: InboxFilter, connectionId: string | null, seesAll: boolean): Record<string, unknown> {
+  return {
+    ...(tab === 'mine'
+      ? { inbox_view: 'active', scope: 'mine', only_mine: true }
+      : { inbox_view: 'pending', scope: seesAll ? 'all' : 'mine', include_automation: true }),
+    sort_by: 'recent',
+    ...(connectionId ? { connection_id: connectionId } : {}),
+    ...(f.queue ? { queue_id: f.queue.id } : {}),
+    ...(f.unread ? { read_state: 'unread' } : {}),
+  };
+}
+
 /** A lista muda de ordem entre uma página e outra: a mesma conversa pode vir duas vezes. */
 export function uniqueById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();

@@ -1,4 +1,4 @@
-import { activeFilterCount, applyLocalFilter, EMPTY_FILTER, tabLabel, teamParams, uniqueById } from '../filters';
+import { activeFilterCount, applyLocalFilter, EMPTY_FILTER, inboxParams, tabLabel, teamParams, uniqueById } from '../filters';
 import type { Conversation } from '@/src/mocks/data';
 
 const conv = (id: string, over: Partial<Conversation> = {}): Conversation => ({
@@ -40,5 +40,19 @@ describe('filtros do atendimento', () => {
     expect(tabLabel('Equipe', null)).toBe('Equipe');
     expect(tabLabel('Equipe', 0)).toBe('Equipe 0');
     expect(tabLabel('Equipe', 250)).toBe('Equipe 99+');
+  });
+});
+
+describe('inboxParams', () => {
+  const none = { agent: null, queue: null, unread: false };
+  it('Fila pede a mesma visão do site, com o robô e a conversa devolvida', () => {
+    expect(inboxParams('queue', none, null, false)).toEqual({ inbox_view: 'pending', scope: 'mine', include_automation: true, sort_by: 'recent' });
+    expect(inboxParams('queue', none, null, true).scope).toBe('all');
+  });
+  it('Minhas pede só as do próprio atendente', () => {
+    expect(inboxParams('mine', none, null, true)).toEqual({ inbox_view: 'active', scope: 'mine', only_mine: true, sort_by: 'recent' });
+  });
+  it('filtro de fila, de número e de não lidas vai para o servidor', () => {
+    expect(inboxParams('queue', { agent: null, queue: { id: 'q1', name: 'Vendas' }, unread: true }, 'c1', false)).toMatchObject({ queue_id: 'q1', connection_id: 'c1', read_state: 'unread' });
   });
 });

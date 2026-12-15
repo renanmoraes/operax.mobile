@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { showDialog } from '@/src/design-system/Dialog';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
@@ -12,14 +12,13 @@ import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { ConversationCard } from '@/src/features/inbox/ConversationCard';
 import { conversations as mockConversations } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
-import { claimConversation, listConversations } from '@/src/shared/api/conversations.api';
-import { mapApiConversation } from '@/src/features/inbox/mapConversation';
+import { claimConversation } from '@/src/shared/api/conversations.api';
 import { sortForHome } from '@/src/features/inbox/sortConversations';
 import { useSocketEvents } from '@/src/shared/realtime/socket';
 import { QueueCard } from '@/src/features/queue/QueueCard';
 import { InboxFilterSheet } from '@/src/features/inbox/InboxFilterSheet';
 import { activeFilterCount, applyLocalFilter, EMPTY_FILTER, tabLabel, type InboxFilter, type InboxTab } from '@/src/features/inbox/filters';
-import { useTeamConversations, useTeamCount } from '@/src/features/inbox/useTeamConversations';
+import { useInboxList, useTeamConversations, useTeamCount } from '@/src/features/inbox/useTeamConversations';
 import { SkeletonList } from '@/src/design-system/Skeleton';
 import { RequirePermission, useCan } from '@/src/features/auth/useCan';
 import { NumberFilter, useInboxConnections } from '@/src/features/attendance/channels';
@@ -40,7 +39,7 @@ function InboxScreen() {
   const { t } = useTranslation('inbox');
   const insets = useSafeAreaInsets();
   const narrow = useWindowDimensions().width < 360;
-  const { mode, user } = useAuth();
+  const { mode } = useAuth();
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const can = useCan();
   const thirdTab = useThirdTab();
@@ -61,17 +60,10 @@ function InboxScreen() {
   const team = useTeamConversations(filter, filterBy, seesTeam && tab === 'team');
   const teamCount = useTeamCount(filterBy, seesTeam);
 
-  const query = useQuery({
-    queryKey: ['inbox', mode, user?.id, filterBy],
-    enabled: mode === 'live',
-    // Reserva se o tempo real cair (o normal é atualizar pelo socket, na hora).
-    refetchInterval: 20_000,
-    placeholderData: (prev) => prev,
-    queryFn: async () => {
-      const list = await listConversations({ limit: 100, sort_by: 'unread_first', ...(filterBy ? { connection_id: filterBy } : {}) });
-      return (list.data ?? []).map((c) => mapApiConversation(c, user?.id));
-    },
-  });
+  // Minhas e Fila: a mesma consulta do site, em páginas e com o filtro de fila e de não lidas no servidor.
+  const mineList = useInboxList('mine', filter, filterBy, seesTeam, true);
+  const queueList = useInboxList('queue', filter, filterBy, seesTeam, true);
+  const query = tab === 'queue' ? queueList : mineList;
 
   // Ao vivo: chegou mensagem, alguém assumiu/liberou/encerrou → a lista e os contadores mudam na hora.
   // A equipe relê no máximo a cada 2 s (os eventos de todos chegam em rajada) e o contador não relê por evento: ele
@@ -79,7 +71,7 @@ function InboxScreen() {
   const teamTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (teamTimer.current) clearTimeout(teamTimer.current); }, []);
   const refresh = () => {
-    void query.refetch();
+    void qc.invalidateQueries({ queryKey: ['inbox-list'] }, { cancelRefetch: false });
     if (!seesTeam || teamTimer.current) return;
     teamTimer.current = setTimeout(() => {
       teamTimer.current = null;
@@ -100,26 +92,29 @@ function InboxScreen() {
   );
 
   const { active, queue, demoTeam } = useMemo(() => {
-    const all = live ? query.data ?? [] : mockConversations.filter((c) => !filterBy || idOf(c) === filterBy);
+    if (live) return { active: sortForHome(mineList.items), queue: queueList.items, demoTeam: [] };
+    const all = mockConversations.filter((c) => !filterBy || idOf(c) === filterBy);
     return {
-      active: sortForHome(all.filter((c) => c.ownership === 'mine')),
-      queue: all.filter((c) => c.ownership === 'queue'),
-      demoTeam: live ? [] : all.filter((c) => c.ownership === 'mine' || c.ownership === 'other').map((c) => ({ ...c, queueId: c.queue })),
+      active: sortForHome(applyLocalFilter(all.filter((c) => c.ownership === 'mine').map((c) => ({ ...c, queueId: c.queue })), filter)),
+      queue: applyLocalFilter(all.filter((c) => c.ownership === 'queue').map((c) => ({ ...c, queueId: c.queue })), filter),
+      demoTeam: all.filter((c) => c.ownership === 'mine' || c.ownership === 'other').map((c) => ({ ...c, queueId: c.queue })),
     };
-  }, [live, query.data, filterBy, idOf]);
+  }, [live, mineList.items, queueList.items, filterBy, idOf, filter]);
 
   const items =
     tab === 'team'
       ? live
         ? team.items
         : applyLocalFilter(demoTeam, filter).filter((c) => !filter.agent || c.assigneeId === filter.agent.id)
-      : applyLocalFilter((tab === 'queue' ? queue : active).map((c) => (live ? c : { ...c, queueId: c.queue })), filter);
+      : tab === 'queue'
+        ? queue
+        : active;
   const source = tab === 'team' ? team : query;
   const failed = live && source.isError && items.length === 0;
 
   const tabs = [
-    { key: 'mine', label: tabLabel(t('tabs.mine'), live && !query.data ? null : active.length) },
-    { key: 'queue', label: tabLabel(t('tabs.queue'), live && !query.data ? null : queue.length) },
+    { key: 'mine', label: tabLabel(t('tabs.mine'), live ? mineList.total : active.length) },
+    { key: 'queue', label: tabLabel(t('tabs.queue'), live ? queueList.total : queue.length) },
     ...(seesTeam ? [{ key: 'team', label: tabLabel(t('tabs.team'), live ? teamCount : demoTeam.length) }] : []),
   ];
   const chips = [
@@ -133,7 +128,7 @@ function InboxScreen() {
     try {
       if (mode === 'live') {
         await claimConversation(id);
-        await query.refetch();
+        await qc.invalidateQueries({ queryKey: ['inbox-list'] });
       }
       router.push(`/conversation/${id}`);
     } catch (e) {
@@ -141,7 +136,7 @@ function InboxScreen() {
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
       const msg = typeof status?.data?.message === 'string' && (status?.status ?? 500) < 500 ? status.data.message : t('inbox.claimFailed');
       void showDialog({ title: t('inbox.claimFailedTitle'), message: msg, tone: 'warn' });
-      void query.refetch();
+      void queueList.refetch();
     } finally {
       setClaimingId(null);
     }
@@ -202,14 +197,14 @@ function InboxScreen() {
           contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 12, paddingBottom: GLASS_TAB_BAR_SPACE + insets.bottom, gap: 10 }}
           refreshControl={
             live ? (
-              <RefreshControl refreshing={source.isRefetching && !team.isFetchingNextPage} onRefresh={() => void source.refetch()} />
+              <RefreshControl refreshing={source.isRefetching && !source.isFetchingNextPage} onRefresh={() => void source.refetch()} />
             ) : undefined
           }
           onEndReachedThreshold={0.4}
           onEndReached={() => {
-            if (tab === 'team' && team.hasNextPage && !team.isFetching) void team.fetchNextPage();
+            if (live && source.hasNextPage && !source.isFetching) void source.fetchNextPage();
           }}
-          ListFooterComponent={tab === 'team' && team.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ paddingVertical: 12 }} /> : undefined}
+          ListFooterComponent={source.isFetchingNextPage ? <ActivityIndicator color={colors.primary} style={{ paddingVertical: 12 }} /> : undefined}
           ListEmptyComponent={
             failed ? (
               <EmptyState icon="cloud-offline-outline" title={t('filter.loadFailed')} subtitle={t('filter.loadFailedSub')} actionLabel={t('filter.retry')} onAction={() => void source.refetch()} />
