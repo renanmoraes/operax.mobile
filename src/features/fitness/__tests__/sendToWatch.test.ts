@@ -30,6 +30,10 @@ describe('enviar o treino para o relógio', () => {
     expect(ids([p({ can_push: true, state: 'soon' })])).toEqual([]);
     expect(pushTargets()).toEqual([]);
   });
+  it('a Zepp só aparece depois de conectada: a conexão passa pela folha de consentimento', () => {
+    expect(ids([p({ id: 'zepp', label: 'Zepp', can_push: true, needs_consent: true })])).toEqual([]);
+    expect(ids([p({ id: 'zepp', label: 'Zepp', can_push: true, needs_consent: true, connected: true })])).toEqual(['zepp']);
+  });
   it('Zepp: só treino de corrida, bike ou natação; com um conectado, o outro não aparece para conectar', () => {
     const garmin = p({ can_push: true }), zepp = p({ id: 'zepp', label: 'Zepp (Amazfit)', can_push: true });
     expect(ids([garmin, zepp])).toEqual(['garmin', 'zepp']);

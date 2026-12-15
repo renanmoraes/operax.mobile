@@ -842,6 +842,7 @@ const fitness: Shape<typeof pt> = {
     data: 'By connecting, you share with {{company}} the workouts recorded on your watch: date, sport, time, distance, pace, heart rate, cadence, power, altitude, calories, watch model and the route on the map, which may show where you start from.',
     failed: "Couldn't start the connection right now. Check your connection and try again.",
     keep: 'Operax stores this data and sends your plan workouts to your Zepp account. You can disconnect at any time: new workouts stop coming in, and the ones already received stay in your history.',
+    outdated: 'The authorization text has changed. Update the app and read it again before connecting.',
     operaxPrivacy: 'Operax privacy',
     title: 'Connect {{name}}',
     zeppPrivacy: 'Zepp privacy',

@@ -50,11 +50,16 @@ export function useActiveCompanySlug(): string {
 
 /** Nome da empresa ativa da conta logada (o mesmo da home); a lista de empresas só como reserva. */
 export function useActiveCompanyName(): string {
+  return useActiveCompanyNameOrNull() ?? 'Operax';
+}
+
+/** O mesmo nome, ou `null` enquanto a empresa não é conhecida (texto de autorização não pode trocar a empresa por Operax). */
+export function useActiveCompanyNameOrNull(): string | null {
   const { user } = useAuth();
   const { data: companies } = useCompanies();
   const client = user?.kind === 'client' ? user : null;
   const active = client?.memberships.find((m) => m.tenant_id === client.active_tenant_id);
-  return active?.tenant_name ?? companies?.find((c) => c.slug === active?.tenant_slug)?.name ?? 'Operax';
+  return active?.tenant_name || companies?.find((c) => c.slug === active?.tenant_slug)?.name || null;
 }
 
 export function useBookings() {

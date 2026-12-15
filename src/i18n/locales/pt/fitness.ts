@@ -840,6 +840,7 @@ const fitness = {
     data: 'Ao conectar, você libera para {{company}} os treinos gravados no seu relógio: data, esporte, tempo, distância, ritmo, batimentos, cadência, potência, altitude, calorias, modelo do relógio e o percurso no mapa, que pode mostrar de onde você sai.',
     failed: 'Não foi possível abrir a conexão agora. Confira a internet e tente de novo.',
     keep: 'O Operax guarda esses dados e manda os treinos do seu plano para a sua conta Zepp. Você pode desconectar quando quiser: treinos novos param de chegar, e os que já vieram ficam no seu histórico.',
+    outdated: 'O texto da autorização mudou. Atualize o app e leia de novo antes de conectar.',
     operaxPrivacy: 'Privacidade do Operax',
     title: 'Conectar {{name}}',
     zeppPrivacy: 'Privacidade da Zepp',

@@ -121,7 +121,10 @@ export function useConnectWithConsent() {
       } catch (e) {
         const status = isAxiosError(e) ? (e.response?.status ?? 0) : 0;
         const m = isAxiosError(e) ? (e.response?.data as { message?: unknown } | undefined)?.message : undefined;
-        throw new Error(status === 400 && typeof m === 'string' && m ? m : i18n.t('fitness:consent.failed'));
+        if (!isAxiosError(e) || !e.response) throw new Error(i18n.t('fitness:consent.failed'));
+        // Versão do texto recusada: o app instalado é antigo, e o servidor fala em "atualizar a página".
+        if (status === 400 && typeof m === 'string' && /autoriza[cç][aã]o mudou/i.test(m)) throw new Error(i18n.t('fitness:consent.outdated'));
+        throw new Error(status >= 400 && status < 500 && typeof m === 'string' && m ? m : i18n.t('fitness:consent.failed'));
       }
     },
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),

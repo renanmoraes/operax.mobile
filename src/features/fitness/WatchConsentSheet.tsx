@@ -36,7 +36,7 @@ export function WatchConsentSheet({
   return (
     <BottomSheet
       visible={visible}
-      onClose={busy ? () => undefined : onClose}
+      onClose={onClose}
       title={t('consent.title', { name: label })}
       footer={<Button label={t('consent.accept')} variant="impact" icon="link" disabled={!agreed || busy} loading={busy} onPress={() => onAccept(WATCH_CONSENT_VERSION)} />}
     >

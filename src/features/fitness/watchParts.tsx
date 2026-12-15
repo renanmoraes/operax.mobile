@@ -8,7 +8,7 @@ import { appleWatchReady } from './appleWatch';
 import { ProviderMark, providerDisplayName } from './brands';
 import { useConnectProvider, useConnectWithConsent, useDisconnectProvider, useSavePushPrefs, useSyncProvider } from './connections';
 import { WatchConsentSheet } from './WatchConsentSheet';
-import { useActiveCompanyName } from '@/src/features/client/useClientData';
+import { useActiveCompanyNameOrNull } from '@/src/features/client/useClientData';
 import { useConnectHealth, useDisconnectHealth, useHealthAvailability, useHealthState, useSyncHealth } from './health/useHealth';
 import { kindsFor, toggleKind, WATCH_KINDS, type IntegrationItem } from './integrations';
 import type { ProviderView } from './types';
@@ -201,7 +201,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
   const consented = useConnectWithConsent();
   const sync = useSyncProvider();
   const disconnect = useDisconnectProvider();
-  const company = useActiveCompanyName();
+  const company = useActiveCompanyNameOrNull();
   const [consenting, setConsenting] = useState(false);
   const [consentKey, setConsentKey] = useState(0);
   const p = item.provider;
@@ -209,6 +209,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
   // A Zepp pede o aceite do aluno antes de abrir a página dela: a folha vem primeiro.
   const startConnect = () => {
     if (!p?.needs_consent) return connect.mutate(item.id);
+    if (!company) return;
     consented.reset();
     setConsentKey((k) => k + 1);
     setConsenting(true);
@@ -265,7 +266,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
       details={details}
       toggleLabel={i18n.t('fitness:watch.options', { name })}
     />
-    {p?.needs_consent ? (
+    {p?.needs_consent && company ? (
       <WatchConsentSheet
         key={consentKey}
         visible={consenting}
