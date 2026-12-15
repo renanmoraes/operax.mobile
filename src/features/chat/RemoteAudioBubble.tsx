@@ -28,7 +28,8 @@ export function RemoteAudioBubble({
     queryKey: ['media-url', mediaId],
     enabled: !localUri && !!mediaId,
     queryFn: () => getSignedMediaUrl(mediaId!),
-    staleTime: 10 * 60_000,
+    // O link assinado vence em 5 minutos: guardado por mais tempo, a foto ou o áudio voltaria quebrado.
+    staleTime: 4 * 60_000,
   });
   const source = localUri ?? signed.data ?? null;
   return <AudioBubble id={id} source={source} durationS={durationS} at={at} mine={mine} status={status} />;
