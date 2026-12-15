@@ -19,6 +19,7 @@ import { Toast, useToast } from '@/src/design-system/Toast';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { initialsOf } from '@/src/features/inbox/ConversationCard';
 import { firstUnreadId } from '@/src/features/chat/unreadJump';
+import { isNearBottom, newInboundAfter } from '@/src/features/chat/followLatest';
 import { getConversation as getMockConv, getMessages as getMockMessages, quickReplies as mockQuickReplies, type Conversation, type Message } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import {
@@ -57,9 +58,11 @@ type Sheet = 'actions' | 'attach' | 'transfer' | 'quick' | 'pix' | 'booking' | '
 
 export default function ConversationScreenGuarded() {
   const { t } = useTranslation(['inbox', 'common']);
+  const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <RequirePermission need="inbox" title={t('inbox.title')}>
-      <ConversationScreen />
+      {/* Outra conversa na mesma tela começa do zero: do fim, sem contagem nem posição herdadas. */}
+      <ConversationScreen key={id} />
     </RequirePermission>
   );
 }
@@ -180,12 +183,53 @@ function ConversationScreen() {
   const markSeen = () => setOpened((o) => (o && !o.seen ? { ...o, seen: true } : o));
   if (atEnd && opened && !opened.seen) setOpened({ ...opened, seen: true });
   const pendingUnread = firstUnread && opened && !opened.seen ? unreadAtOpen : 0;
+
+  // Como no WhatsApp: perto do fim, mensagem nova (ou a lista encolher com teclado e sugestões) desce até ela; lendo as
+  // antigas, a tela fica parada e o botão conta o que chegou desde que a pessoa saiu do fim.
+  const nearBottom = useRef(true);
+  /** Envio feito por esta pessoa, neste aparelho: a mensagem dela sempre desce, mesmo lendo as antigas. */
+  const [sentHere, setSentHere] = useState(false);
+  /** Enquanto a própria tela rola até o fim, a posição no meio do caminho não conta como "a pessoa subiu". */
+  const autoScrollUntil = useRef(0);
+  const listHeight = useRef(0);
+  const [lastSeenId, setLastSeenId] = useState<string | null>(null);
+  const armFollow = () => setSentHere(true);
+  const lastId = thread[thread.length - 1]?.id ?? null;
+  const fresh = useMemo(() => newInboundAfter(thread, lastSeenId), [thread, lastSeenId]);
+  const onListScroll = (e: { nativeEvent: Parameters<typeof isNearBottom>[0] }) => {
+    const near = isNearBottom(e.nativeEvent);
+    if (!near && Date.now() < autoScrollUntil.current) return;
+    if (near === nearBottom.current) return;
+    nearBottom.current = near;
+    setLastSeenId(near ? null : lastId);
+  };
+  const followLatest = (animated: boolean) => {
+    const mine = sentHere;
+    if (!nearBottom.current && !mine) return;
+    if (mine) setSentHere(false);
+    if (mine && !nearBottom.current) {
+      nearBottom.current = true;
+      setLastSeenId(null);
+    }
+    autoScrollUntil.current = Date.now() + 800;
+    listRef.current?.scrollToEnd({ animated });
+  };
   const jumpTo = () => {
-    const idx = pendingUnread ? thread.findIndex((m) => m.id === firstUnread) : -1;
-    if (idx >= 0) listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.15, animated: true });
-    else listRef.current?.scrollToEnd({ animated: true });
+    // Primeiro as não lidas de quando abriu; depois as que chegaram enquanto a pessoa lia as antigas.
+    const target = pendingUnread ? firstUnread : fresh.count ? fresh.firstId : null;
+    const idx = target ? thread.findIndex((m) => m.id === target) : -1;
+    if (idx >= 0) {
+      listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.15, animated: true });
+      // Continua contando o que chegar daqui em diante.
+      setLastSeenId(lastId);
+    } else {
+      autoScrollUntil.current = Date.now() + 800;
+      listRef.current?.scrollToEnd({ animated: true });
+      setLastSeenId(null);
+    }
     markSeen();
   };
+  const jumpCount = pendingUnread + fresh.count;
 
   // No modo demo as ações mudam a posse só aqui; no real, a posse vem sempre do servidor.
   const [ownershipOverride, setOwnership] = useState<NonNullable<typeof conversation>['ownership'] | null>(null);
@@ -197,6 +241,7 @@ function ConversationScreen() {
     mutationFn: async (text: string) => sendTextMessage(id, text),
     onSuccess: () => {
       setDraft('');
+      armFollow();
       qc.invalidateQueries({ queryKey: ['conversation', id] });
       showToast(t('conversation.sent'));
     },
@@ -308,6 +353,7 @@ function ConversationScreen() {
           type: asset.mimeType || 'application/octet-stream',
         });
       }
+      armFollow();
       await liveQuery.refetch();
       showToast(t('conversation.mediaSent'));
     } catch {
@@ -341,6 +387,7 @@ function ConversationScreen() {
     try {
       await sendPixMessage(id, pix);
       setSheet(null);
+      armFollow();
       await liveQuery.refetch();
       showToast(t('conversation.pixSent'));
     } catch {
@@ -393,7 +440,8 @@ function ConversationScreen() {
           : t('conversation.hub.orders', { count: hubOrders.length });
   const hubDetail = hubContext ? [hubKindLabel[hubContext.thread_kind], hubOrderText].filter(Boolean).join(' · ') : null;
 
-  const appendLocal = (m: Omit<Message, 'id' | 'conversationId' | 'direction' | 'at' | 'status'>) =>
+  const appendLocal = (m: Omit<Message, 'id' | 'conversationId' | 'direction' | 'at' | 'status'>) => {
+    armFollow();
     setLocalMsgs((prev) => [
       ...prev,
       {
@@ -405,6 +453,7 @@ function ConversationScreen() {
         ...m,
       },
     ]);
+  };
 
   const startVoice = async () => {
     if (!canCompose) return;
@@ -425,6 +474,7 @@ function ConversationScreen() {
         name: Platform.OS === 'web' ? 'audio.webm' : 'audio.m4a',
         type: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4',
       });
+      armFollow();
       await liveQuery.refetch();
     } catch {
       showToast(t('conversation.audioFailed'), 'error');
@@ -574,7 +624,16 @@ function ConversationScreen() {
       <View style={styles.listWrap}>
       <FlatList
         ref={listRef}
-        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() => followLatest(true)}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          if (h !== listHeight.current) {
+            listHeight.current = h;
+            followLatest(false);
+          }
+        }}
+        onScroll={onListScroll}
+        scrollEventThrottle={16}
         viewabilityConfig={viewability}
         onViewableItemsChanged={onViewable}
         onScrollToIndexFailed={(info) => {
@@ -595,16 +654,16 @@ function ConversationScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, gap: 8, paddingBottom: 16 }}
         renderItem={renderMessage}
       />
-      {lastVisible !== null && !atEnd ? (
+      {(lastVisible !== null && !atEnd) || fresh.count > 0 ? (
         <Pressable
           onPress={jumpTo}
-          style={[styles.jump, pendingUnread > 0 && styles.jumpUnread]}
+          style={[styles.jump, jumpCount > 0 && styles.jumpUnread]}
           accessibilityRole="button"
-          accessibilityLabel={pendingUnread > 0 ? t('conversation.unreadJump', { count: pendingUnread }) : t('conversation.jumpLatest')}
+          accessibilityLabel={jumpCount > 0 ? t('conversation.unreadJump', { count: jumpCount }) : t('conversation.jumpLatest')}
           hitSlop={8}
         >
-          {pendingUnread > 0 ? <Text style={styles.jumpText}>{t('conversation.unreadJump', { count: pendingUnread })}</Text> : null}
-          <Ionicons name="chevron-down" size={18} color={pendingUnread > 0 ? '#fff' : colors.primary} />
+          {jumpCount > 0 ? <Text style={styles.jumpText}>{t('conversation.unreadJump', { count: jumpCount })}</Text> : null}
+          <Ionicons name="chevron-down" size={18} color={jumpCount > 0 ? '#fff' : colors.primary} />
         </Pressable>
       ) : null}
       </View>
