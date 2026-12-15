@@ -60,11 +60,15 @@ export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | nul
 }
 
 /** POST /workouts/:id/move: o aluno passa o treino avulso para outro dia (de hoje até 90 dias). */
-export async function moveWorkout(id: string, date: string): Promise<{ from: string; to: string }> {
+/** Dia da série de onde a ocorrência saiu: mudar de novo uma troca continua contando da origem. */
+const originOf = (moved: Record<string, string> | undefined, day: string) => Object.keys(moved ?? {}).find((k) => moved?.[k] === day) ?? day;
+
+/** Muda o dia do treino. `from`: no treino que se repete, o dia da ocorrência que muda (só ela). */
+export async function moveWorkout(id: string, date: string, from?: string): Promise<{ from: string; to: string }> {
   if (!live()) throw new UserFacingError(i18n.t('fitness:moveDay.demo'));
   let moved: { from: string; to: string };
   try {
-    moved = (await api.post(`${F}/workouts/${id}/move`, { date })).data as { from: string; to: string };
+    moved = (await api.post(`${F}/workouts/${id}/move`, from ? { date, from } : { date })).data as { from: string; to: string };
   } catch (e) {
     // Só a recusa de regra (400/422) vem escrita para o aluno; o resto (sessão, rota, limite) vira o aviso do app.
     const status = isAxiosError(e) ? (e.response?.status ?? 0) : 0;
@@ -76,9 +80,12 @@ export async function moveWorkout(id: string, date: string): Promise<{ from: str
   await updateStore((st) => {
     const w = st.workouts[id];
     if (!w) return st;
-    const days = Object.fromEntries(Object.entries(st.days).map(([d, ids]) => [d, ids.filter((x) => x !== id)]));
-    days[date] = [...(days[date] ?? []), id];
-    const schedule = { ...w.schedule, starts_on: date, ...(w.schedule.ends_on ? { ends_on: date } : {}) };
+    // Treino de um dia: sai de todos os dias; o que se repete sai só do dia da ocorrência.
+    const days = Object.fromEntries(Object.entries(st.days).map(([d, ids]) => [d, from && d !== moved.from ? ids : ids.filter((x) => x !== id)]));
+    days[date] = [...(days[date] ?? []).filter((x) => x !== id), id];
+    const schedule = from
+      ? { ...w.schedule, moved: { ...Object.fromEntries(Object.entries(w.schedule.moved ?? {}).filter(([, b]) => b !== moved.from)), [originOf(w.schedule.moved, moved.from)]: date } }
+      : { ...w.schedule, starts_on: date, ...(w.schedule.ends_on ? { ends_on: date } : {}) };
     return { ...st, days, workouts: { ...st.workouts, [id]: { ...w, schedule } } };
   }).catch(() => undefined);
   return moved;

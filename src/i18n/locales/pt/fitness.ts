@@ -831,6 +831,7 @@ const fitness = {
     failed: 'Não foi possível mudar o dia agora. Confira a internet e tente de novo.',
     pick: 'Escolha o novo dia',
     today: 'hoje',
+    takenA11y: 'o treino já está nesse dia',
     title: 'Mudar o dia do treino',
     tomorrow: 'amanhã',
   },

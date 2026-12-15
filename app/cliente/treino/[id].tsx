@@ -12,6 +12,7 @@ import { SendToWatch } from '@/src/features/fitness/SendToWatchButton';
 import { WorkoutGate } from '@/src/features/fitness/WorkoutGate';
 import { useLoadHistory, useMoveWorkout, useWeek } from '@/src/features/fitness/useFitness';
 import { dayInSentence, MoveDaySheet, shortDay } from '@/src/features/fitness/MoveDaySheet';
+import { nextOccurrence, occursOn } from '@/src/features/fitness/occurrence';
 import { Toast, useToast } from '@/src/design-system/Toast';
 import { addDaysKey, localDateKey } from '@/src/features/agenda/wallClock';
 import { partLabel, partLines, partMode, workoutChips } from '@/src/features/fitness/parts';
@@ -27,15 +28,16 @@ import { formatClock, formatKg, weekdayFull } from '@/src/shared/format';
 import { useNow } from '@/src/shared/useNow';
 
 export default function WorkoutSheetScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `dia`: no treino que se repete, de qual dia é a ocorrência aberta (a lista da semana manda).
+  const { id, dia } = useLocalSearchParams<{ id: string; dia?: string }>();
   return (
     <WorkoutGate id={id} title={i18n.t('fitness:sheet.title')}>
-      {(workout) => <WorkoutSheet workout={workout} />}
+      {(workout) => <WorkoutSheet workout={workout} day={typeof dia === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : undefined} />}
     </WorkoutGate>
   );
 }
 
-function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
+function WorkoutSheet({ workout, day }: { workout: FitnessWorkoutView; day?: string }) {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation(['fitness', 'common']);
   const now = useNow();
@@ -60,17 +62,22 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
   const today = new Date().getDay();
   const isToday = workout.schedule.weekdays?.includes(today);
   const nextDay = workout.schedule.weekdays?.map((d) => (d - today + 7) % 7).filter((d) => d > 0).sort((a, b) => a - b)[0];
-  // Treino avulso: o dia vem da data marcada (é o que muda quando o aluno remarca).
-  const once = workout.schedule.mode === 'once' ? workout.schedule.starts_on : null;
   const week = useWeek().data;
   // O servidor confere a data no fuso da empresa: a semana traz o "hoje" dele.
   const todayKey = week?.today ?? localDateKey();
-  const onceDay = once ? week?.days.find((d) => d.date === once) : undefined;
+  // O dia que pode mudar: no treino avulso, a data marcada; no que se repete, a ocorrência aberta pela semana ou,
+  // sem ela, a próxima (só essa muda; o resto da série continua).
+  const repeats = workout.schedule.mode !== 'once';
+  const [movedTo, setMovedTo] = useState<string | null>(null);
+  const opened = day && day >= todayKey && occursOn(workout.schedule, day) ? day : null;
+  const occurrence = repeats ? (movedTo ?? opened ?? nextOccurrence(workout.schedule, todayKey)) : workout.schedule.starts_on;
+  const occurrenceDay = occurrence ? week?.days.find((d) => d.date === occurrence) : undefined;
   // Dia em que tudo o que estava planejado já foi feito: o treino não muda mais de dia.
-  const doneThatDay = !!onceDay && onceDay.planned > 0 && onceDay.done >= onceDay.planned;
-  // Só o treino feito para o aluno, num dia só: o que se repete e o de turma é a equipe que muda.
-  const canMove = !!once && workout.destination === 'individual' && clientDataMode() === 'live' && !doneThatDay;
-  const onceWhen = once ? (once === todayKey ? t('sheet.today') : once === addDaysKey(todayKey, 1) ? t('sheet.tomorrow') : shortDay(once)) : '';
+  const doneThatDay = !!occurrenceDay && occurrenceDay.planned > 0 && occurrenceDay.done >= occurrenceDay.planned;
+  // Só o treino feito para o aluno: o de turma e o de sala é a equipe que muda.
+  // O treino avulso que ficou para trás pode vir para hoje; na série, só a ocorrência que ainda vai chegar muda.
+  const canMove = !!occurrence && (!repeats || occurrence >= todayKey) && workout.destination === 'individual' && clientDataMode() === 'live' && !doneThatDay;
+  const onceWhen = occurrence ? (occurrence === todayKey ? t('sheet.today') : occurrence === addDaysKey(todayKey, 1) ? t('sheet.tomorrow') : shortDay(occurrence)) : '';
   const [moving, setMoving] = useState(false);
   const [openCount, setOpenCount] = useState(0);
   const [moveError, setMoveError] = useState<string | null>(null);
@@ -78,10 +85,11 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
   const { toast, show } = useToast(2600);
   const confirmMove = (date: string) =>
     (setMoveError(null), move.mutate(
-      { id: workout.id, date },
+      { id: workout.id, date, ...(repeats && occurrence ? { from: occurrence } : {}) },
       {
         onSuccess: () => {
           setMoving(false);
+          if (repeats) setMovedTo(date);
           show(t('moveDay.done', { day: dayInSentence(date, todayKey) }));
         },
         onError: (e) => setMoveError(e.message),
@@ -258,7 +266,7 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
           <Button label={actionLabel(firstOther)} icon={partMode(workout.parts[firstOther]) === 'gps' ? 'navigate' : 'play'} variant="impact" onPress={() => start(firstOther)} />
         ) : null}
       </View>
-      {canMove ? <MoveDaySheet key={openCount} visible={moving} current={once!} today={todayKey} busy={move.isPending} error={moveError} onClose={() => !move.isPending && setMoving(false)} onConfirm={confirmMove} /> : null}
+      {canMove ? <MoveDaySheet key={openCount} visible={moving} current={occurrence!} today={todayKey} taken={repeats ? (d) => occursOn(workout.schedule, d) : undefined} busy={move.isPending} error={moveError} onClose={() => !move.isPending && setMoving(false)} onConfirm={confirmMove} /> : null}
       <Toast toast={toast} bottom={insets.bottom + 100} />
     </Screen>
   );

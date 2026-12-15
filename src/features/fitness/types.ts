@@ -96,6 +96,10 @@ export interface FitnessSchedule {
   starts_on: string;
   ends_on?: string;
   weekdays?: number[];
+  /** Semanas alternadas: 'a' vale na semana de `starts_on` e nas de 2 em 2; 'b' nas outras. */
+  week_parity?: 'a' | 'b';
+  /** Treino que se repete: ocorrências que o aluno passou para outro dia, `{ dia da série: dia novo }`. */
+  moved?: Record<string, string>;
   timezone: string;
 }
 

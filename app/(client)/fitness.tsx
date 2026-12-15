@@ -216,7 +216,7 @@ export default function ClientFitnessScreen() {
               {/* Com botão dentro (hoje e feito), o cartão não é botão: botão dentro de botão quebra no navegador e confunde o leitor de tela. */}
               <Card
                 style={{ padding: 20 }}
-                onPress={status === 'today' || status === 'done' ? undefined : () => router.push(`/cliente/treino/${it.id}`)}
+                onPress={status === 'today' || status === 'done' ? undefined : () => router.push(`/cliente/treino/${it.id}?dia=${selectedDate}`)}
                 accessibilityLabel={status === 'today' || status === 'done' ? undefined : t('tab.seeSheet', { title: it.title })}
               >
                 <View style={styles.rowBetween}>
@@ -231,7 +231,7 @@ export default function ClientFitnessScreen() {
                 </View>
                 {status === 'today' ? (
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-                    <Button label={t('tab.startWorkout')} icon="play" variant="soft" onPress={() => router.push(`/cliente/treino/${it.id}`)} style={{ flex: 1 }} />
+                    <Button label={t('tab.startWorkout')} icon="play" variant="soft" onPress={() => router.push(`/cliente/treino/${it.id}?dia=${selectedDate}`)} style={{ flex: 1 }} />
                   </View>
                 ) : status === 'done' ? (
                   <Button label={t('tab.seeWhatYouDid')} variant="soft" onPress={() => router.push('/cliente/historico')} style={{ marginTop: 16 }} />

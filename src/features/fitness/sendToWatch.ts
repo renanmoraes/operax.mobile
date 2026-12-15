@@ -3,6 +3,7 @@ import { api } from '@/src/shared/api/client';
 import { clientDataMode } from '@/src/features/client/dataMode';
 import { connectionsKey, connectProvider, fetchProviders } from './connections';
 import type { FitnessSchedule, FitnessWorkoutView, ProviderView } from './types';
+import { nextOccurrence } from './occurrence';
 
 const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -10,13 +11,8 @@ const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 export function watchDate(schedule: FitnessSchedule, now = new Date()): string {
   const today = iso(now);
   if (schedule.mode === 'once') return schedule.starts_on > today ? schedule.starts_on : today;
-  const days = schedule.mode === 'weekly' && schedule.weekdays?.length ? schedule.weekdays : null;
-  const first = schedule.starts_on > today ? new Date(`${schedule.starts_on}T12:00:00`) : new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
-  for (let i = 0; i < 7; i++) {
-    const day = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, 12);
-    if (!days || days.includes(day.getDay())) return iso(day);
-  }
-  return today;
+  // Conta as trocas do aluno: a ocorrência que mudou de dia vai no dia novo.
+  return nextOccurrence(schedule, schedule.starts_on > today ? schedule.starts_on : today, 13) ?? today;
 }
 
 /** Esportes que o relógio recebe, quando não recebe qualquer parte. */
