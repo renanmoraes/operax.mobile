@@ -1,5 +1,5 @@
 import { AxiosError } from 'axios';
-import { moveWorkout } from '../fitnessApi';
+import { movedAfter, moveWorkout } from '../fitnessApi';
 
 const mockPost = jest.fn();
 jest.mock('@/src/features/client/dataMode', () => ({ clientDataMode: () => 'live' }));
@@ -45,5 +45,13 @@ describe('moveWorkout', () => {
     await expect(moveWorkout('w1', '2026-12-16')).rejects.toThrow(/mudar o dia agora/);
     mockPost.mockRejectedValue(new AxiosError('Network Error', 'ERR_NETWORK'));
     await expect(moveWorkout('w1', '2026-12-16')).rejects.toThrow(/mudar o dia agora/);
+  });
+});
+
+describe('cópia sem internet das trocas', () => {
+  it('conta da origem e voltar a ela desfaz, como o servidor', () => {
+    expect(movedAfter(undefined, '2026-12-14', '2026-12-15')).toEqual({ '2026-12-14': '2026-12-15' });
+    expect(movedAfter({ '2026-12-14': '2026-12-15' }, '2026-12-15', '2026-12-17')).toEqual({ '2026-12-14': '2026-12-17' });
+    expect(movedAfter({ '2026-12-14': '2026-12-15' }, '2026-12-15', '2026-12-14')).toEqual({});
   });
 });

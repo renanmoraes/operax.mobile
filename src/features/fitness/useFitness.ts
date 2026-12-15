@@ -131,7 +131,7 @@ export function useWorkout(id: string | undefined) {
 export function useMoveWorkout() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, date }: { id: string; date: string }) => api.moveWorkout(id, date),
+    mutationFn: ({ id, date, from }: { id: string; date: string; from?: string }) => api.moveWorkout(id, date, from),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: root });
       void syncOfflineWorkouts({ force: true }).then((did) => { if (did) void qc.invalidateQueries({ queryKey: root }); });

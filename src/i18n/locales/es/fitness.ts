@@ -833,6 +833,7 @@ const fitness: Shape<typeof pt> = {
     failed: 'No se pudo cambiar el día ahora. Revisa la conexión e inténtalo de nuevo.',
     pick: 'Elige el nuevo día',
     today: 'hoy',
+    takenA11y: 'el entrenamiento ya está en este día',
     title: 'Cambiar el día del entrenamiento',
     tomorrow: 'mañana',
   },

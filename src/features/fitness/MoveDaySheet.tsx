@@ -24,6 +24,8 @@ export function MoveDaySheet({
   visible,
   current,
   today = localDateKey(),
+  taken,
+  until,
   busy,
   error,
   onClose,
@@ -34,6 +36,10 @@ export function MoveDaySheet({
   current: string;
   /** Hoje no fuso da empresa (o servidor confere a data por ele); sem ele, o dia do aparelho. */
   today?: string;
+  /** Dias em que este treino já está marcado (treino que se repete): não dá para juntar dois no mesmo dia. */
+  taken?: (day: string) => boolean;
+  /** Último dia que pode receber o treino (fim do período da série); os seguintes não aparecem. */
+  until?: string;
   busy: boolean;
   error?: string | null;
   onClose: () => void;
@@ -41,7 +47,7 @@ export function MoveDaySheet({
 }) {
   const { t } = useTranslation('fitness');
   const [picked, setPicked] = useState<string | null>(null);
-  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDaysKey(today, i)), [today]);
+  const days = useMemo(() => Array.from({ length: DAYS }, (_, i) => addDaysKey(today, i)).filter((k) => !until || k <= until), [today, until]);
 
   return (
     <BottomSheet
@@ -63,15 +69,16 @@ export function MoveDaySheet({
         {days.map((k) => {
           const on = k === picked;
           const isCurrent = k === current;
+          const busyDay = !isCurrent && !!taken?.(k);
           return (
             <PressableScale
               key={k}
-              disabled={isCurrent || busy}
+              disabled={isCurrent || busyDay || busy}
               onPress={() => setPicked(k)}
               accessibilityRole="button"
-              accessibilityState={{ selected: on, disabled: isCurrent }}
-              accessibilityLabel={`${wallDateLabel(k, locale(), { weekday: 'long', day: 'numeric', month: 'long' })}${isCurrent ? `, ${t('moveDay.currentA11y')}` : ''}`}
-              style={[styles.day, isCurrent && styles.dayCurrent, on && styles.dayOn]}
+              accessibilityState={{ selected: on, disabled: isCurrent || busyDay }}
+              accessibilityLabel={`${wallDateLabel(k, locale(), { weekday: 'long', day: 'numeric', month: 'long' })}${isCurrent ? `, ${t('moveDay.currentA11y')}` : busyDay ? `, ${t('moveDay.takenA11y')}` : ''}`}
+              style={[styles.day, isCurrent && styles.dayCurrent, busyDay && styles.dayTaken, on && styles.dayOn]}
             >
               <Text style={[styles.dayTop, on && styles.onText]}>{k === today ? t('sheet.today') : wallDateLabel(k, locale(), { weekday: 'short' }).replace('.', '')}</Text>
               <Text style={[styles.dayNum, on && styles.onNum]}>{Number(k.slice(8, 10))}</Text>
@@ -91,6 +98,7 @@ const styles = StyleSheet.create({
   day: { width: 58, height: 70, borderRadius: radii.lg, backgroundColor: colors.pageBg, alignItems: 'center', justifyContent: 'center', gap: 2 },
   dayCurrent: { backgroundColor: 'transparent', borderWidth: 1.5, borderColor: colors.border, borderStyle: 'dashed' },
   dayOn: { backgroundColor: colors.chromeNavy },
+  dayTaken: { opacity: 0.4 },
   dayTop: { fontFamily: typography.fontFamilyMedium, fontSize: 11.5, color: colors.textMuted, textTransform: 'capitalize' },
   dayNum: { fontFamily: typography.fontFamilySemiBold, fontSize: 19, color: colors.text, fontVariant: ['tabular-nums'] },
   onText: { color: colors.cardBg, opacity: 0.85 },
