@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
+import { isAxiosError } from 'axios';
+import i18n from '@/src/i18n';
 import { api } from '@/src/shared/api/client';
 import { clientDataMode } from '@/src/features/client/dataMode';
 import type { ImportedSessionView, ProviderView, WatchPushPrefs } from './types';
@@ -34,7 +36,8 @@ const imported: ImportedSessionView[] = [
 const tick = () => new Promise((r) => setTimeout(r, 160));
 
 export async function fetchProviders() {
-  if (live()) return ((await api.get(C)).data ?? []) as ProviderView[];
+  // `consent_sheet`: este app tem a folha de consentimento; sem o aviso, o servidor mostra a Zepp como "Em breve".
+  if (live()) return ((await api.get(C, { params: { consent_sheet: 1 } })).data ?? []) as ProviderView[];
   await tick();
   return providers;
 }
@@ -52,10 +55,10 @@ function patch(id: ProviderView['id'], p: Partial<ProviderView>) {
   providers = providers.map((x) => (x.id === id ? { ...x, ...p } : x));
 }
 
-export async function connectProvider(id: ProviderView['id']) {
+export async function connectProvider(id: ProviderView['id'], consent?: string) {
   if (live()) {
     // O backend devolve a página de autorização do relógio; volta para o app pelo deep link operax://.
-    const { data } = await api.post(`${C}/${id}/start`, {});
+    const { data } = await api.post(`${C}/${id}/start`, consent ? { consent } : {});
     const url = (data as { url?: string } | undefined)?.url;
     if (url) await WebBrowser.openAuthSessionAsync(url, 'operax://relogios');
     return;
@@ -106,7 +109,27 @@ function useProviderMutation(fn: (id: ProviderView['id']) => Promise<unknown>) {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: key }) });
 }
 
-export const useConnectProvider = () => useProviderMutation(connectProvider);
+export const useConnectProvider = () => useProviderMutation((id) => connectProvider(id));
+
+/** Conectar com o aceite da folha de consentimento (Zepp). A recusa do servidor vira texto para a folha mostrar. */
+export function useConnectWithConsent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, consent }: { id: ProviderView['id']; consent: string }) => {
+      try {
+        await connectProvider(id, consent);
+      } catch (e) {
+        const status = isAxiosError(e) ? (e.response?.status ?? 0) : 0;
+        const m = isAxiosError(e) ? (e.response?.data as { message?: unknown } | undefined)?.message : undefined;
+        if (!isAxiosError(e) || !e.response) throw new Error(i18n.t('fitness:consent.failed'));
+        // Versão do texto recusada: o app instalado é antigo, e o servidor fala em "atualizar a página".
+        if (status === 400 && typeof m === 'string' && /autoriza[cç][aã]o mudou/i.test(m)) throw new Error(i18n.t('fitness:consent.outdated'));
+        throw new Error(status >= 400 && status < 500 && typeof m === 'string' && m ? m : i18n.t('fitness:consent.failed'));
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
 export const useSyncProvider = () => useProviderMutation(sync);
 export const useDisconnectProvider = () => useProviderMutation(disconnect);
 

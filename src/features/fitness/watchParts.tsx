@@ -6,7 +6,9 @@ import { Badge, Button, Card, IconButton, Muted, PressableScale, T } from '@/src
 import { colors, text } from '@/src/design-system/tokens';
 import { appleWatchReady } from './appleWatch';
 import { ProviderMark, providerDisplayName } from './brands';
-import { useConnectProvider, useDisconnectProvider, useSavePushPrefs, useSyncProvider } from './connections';
+import { useConnectProvider, useConnectWithConsent, useDisconnectProvider, useSavePushPrefs, useSyncProvider } from './connections';
+import { WatchConsentSheet } from './WatchConsentSheet';
+import { useActiveCompanyNameOrNull } from '@/src/features/client/useClientData';
 import { useConnectHealth, useDisconnectHealth, useHealthAvailability, useHealthState, useSyncHealth } from './health/useHealth';
 import { kindsFor, toggleKind, WATCH_KINDS, type IntegrationItem } from './integrations';
 import type { ProviderView } from './types';
@@ -196,10 +198,22 @@ function PushPrefs({ provider }: { provider: ProviderView }) {
  */
 function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationItem; kind: 'watch' | 'app'; healthName: string; first: boolean }) {
   const connect = useConnectProvider();
+  const consented = useConnectWithConsent();
   const sync = useSyncProvider();
   const disconnect = useDisconnectProvider();
+  const company = useActiveCompanyNameOrNull();
+  const [consenting, setConsenting] = useState(false);
+  const [consentKey, setConsentKey] = useState(0);
   const p = item.provider;
   const name = providerDisplayName(item.id, item.label);
+  // A Zepp pede o aceite do aluno antes de abrir a página dela: a folha vem primeiro.
+  const startConnect = () => {
+    if (!p?.needs_consent) return connect.mutate(item.id);
+    if (!company) return;
+    consented.reset();
+    setConsentKey((k) => k + 1);
+    setConsenting(true);
+  };
   const sends = !!(p?.can_push && p.push);
   const subtitle =
     item.connected && p ? (
@@ -227,7 +241,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
     ) : item.connected ? (
       <RowAction icon="sync" label={i18n.t('fitness:watch.syncNamed', { name })} busy={sync.isPending} onPress={() => sync.mutate(item.id)} />
     ) : (
-      <RowAction icon="link" label={i18n.t('fitness:watch.connect', { name })} busy={connect.isPending && connect.variables === item.id} onPress={() => connect.mutate(item.id)} />
+      <RowAction icon="link" label={i18n.t('fitness:watch.connect', { name })} busy={(connect.isPending && connect.variables === item.id) || consented.isPending} onPress={startConnect} />
     );
   const details =
     item.connected && p ? (
@@ -242,6 +256,7 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
       </>
     ) : undefined;
   return (
+    <>
     <ListRow
       first={first}
       mark={<ProviderMark id={item.id} label={item.label} size={40} />}
@@ -251,6 +266,19 @@ function IntegrationRow({ item, kind, healthName, first }: { item: IntegrationIt
       details={details}
       toggleLabel={i18n.t('fitness:watch.options', { name })}
     />
+    {p?.needs_consent && company ? (
+      <WatchConsentSheet
+        key={consentKey}
+        visible={consenting}
+        label={name}
+        company={company}
+        busy={consented.isPending}
+        error={consented.error?.message}
+        onClose={() => setConsenting(false)}
+        onAccept={(consent) => consented.mutate({ id: item.id, consent }, { onSuccess: () => setConsenting(false) })}
+      />
+    ) : null}
+    </>
   );
 }
 

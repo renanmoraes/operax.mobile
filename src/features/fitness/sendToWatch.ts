@@ -27,7 +27,8 @@ export const partsFor = (id: ProviderView['id'], parts: FitnessWorkoutView['part
 
 /** Relógios que recebem este treino: os conectados ou, sem nenhum, os que dá para conectar. Sem nenhum liberado, o botão não aparece. */
 export function pushTargets(providers: ProviderView[] = [], parts: FitnessWorkoutView['parts'] = []): ProviderView[] {
-  const able = providers.filter((p) => p.state === 'available' && p.can_push && partsFor(p.id, parts).length > 0);
+  // A Zepp sem conexão pede a folha de consentimento, que fica em Relógios: aqui ela só aparece depois de conectada.
+  const able = providers.filter((p) => p.state === 'available' && p.can_push && !(p.needs_consent && !p.connected) && partsFor(p.id, parts).length > 0);
   const connected = able.filter((p) => p.connected);
   return connected.length ? connected : able;
 }

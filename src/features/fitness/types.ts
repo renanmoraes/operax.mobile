@@ -323,6 +323,8 @@ export interface ProviderView {
   can_push?: boolean;
   /** Preferências de envio ao relógio do aluno: mandar sozinho e quais tipos de treino. */
   push?: WatchPushPrefs | null;
+  /** O aluno precisa autorizar antes de conectar (Zepp): o app abre a folha de consentimento. */
+  needs_consent?: boolean;
 }
 
 /** Tipos de treino que podem ir para o relógio (corrida, bike, natação e remo são resistência; funcional junta metcon e hyrox). */
