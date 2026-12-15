@@ -8,6 +8,8 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 **Segunda atualização remota da 1.3.0, publicada em 14/12/2026 às 14:36** (commit ab1e179, grupo 183e1422), com o servidor 2.183.0 no ar: BETTDOW em Dispositivos e apps (modelo e por onde o treino chega) e o nome Fitbeing nos treinos lidos do Health Connect e do Saúde. Só código de tela, sem mudança nativa. Precisa do servidor 2.183.0 no ar; com servidor mais antigo a linha não aparece. Nenhum relógio BETTDOW foi testado.
 
+**Terceira atualização remota da 1.3.0, publicada em 15/12/2026** (commit 15ef05f, grupo 9419623e), para iPhone e Android. Muda o chat do atendimento: o campo de mensagem cresce até cinco linhas enquanto a pessoa digita, e a conversa desce sozinha na mensagem nova quando a pessoa está no fim. Lendo as antigas, a tela fica parada e o botão mostra quantas chegaram. O campo maior vale também para o chat da equipe e o do aluno. Só código de tela, sem servidor novo. Testado na versão web; falta conferir num iPhone e num Android de verdade.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
