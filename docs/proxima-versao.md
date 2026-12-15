@@ -10,6 +10,8 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 **Terceira atualização remota da 1.3.0, publicada em 15/12/2026** (commit 15ef05f, grupo 9419623e), para iPhone e Android. Muda o chat do atendimento: o campo de mensagem cresce até cinco linhas enquanto a pessoa digita, e a conversa desce sozinha na mensagem nova quando a pessoa está no fim. Lendo as antigas, a tela fica parada e o botão mostra quantas chegaram. O campo maior vale também para o chat da equipe e o do aluno. Só código de tela, sem servidor novo. Testado na versão web; falta conferir num iPhone e num Android de verdade.
 
+**Quarta atualização remota da 1.3.0, publicada em 15/12/2026** (commit 328a166, grupo c7006279), para iPhone e Android. A foto, o vídeo e o documento do atendimento aparecem no balão (antes ficava só o desenho de foto) e abrem ao tocar. O link do arquivo é guardado por 4 minutos, antes de vencer. O áudio gravado no iPhone era recusado pelo servidor (o iPhone manda `audio/x-m4a`); essa parte é do servidor e sai na release do backend, não nesta atualização.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
