@@ -822,6 +822,18 @@ const fitness = {
     sendTo: 'Enviar para {{name}}',
     sent: 'Treino enviado. Abra o aplicativo {{name}} e sincronize o relógio.',
   },
+  moveDay: {
+    action: 'Mudar o dia',
+    confirm: 'Passar para {{day}}',
+    currentA11y: 'dia atual do treino',
+    demo: 'Mudar o dia funciona com o login real.',
+    done: 'Treino passado para {{day}}',
+    failed: 'Não foi possível mudar o dia agora. Confira a internet e tente de novo.',
+    pick: 'Escolha o novo dia',
+    today: 'hoje',
+    title: 'Mudar o dia do treino',
+    tomorrow: 'amanhã',
+  },
   sheet: {
     coachNote: 'Observação do professor',
     continueWorkout: 'Continuar treino',

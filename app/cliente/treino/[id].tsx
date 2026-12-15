@@ -10,7 +10,10 @@ import { colors, radii, shadows, text, typography } from '@/src/design-system/to
 import { estimateMinutes, flattenWorkout, totalSets } from '@/src/features/fitness/flatten';
 import { SendToWatch } from '@/src/features/fitness/SendToWatchButton';
 import { WorkoutGate } from '@/src/features/fitness/WorkoutGate';
-import { useLoadHistory } from '@/src/features/fitness/useFitness';
+import { useLoadHistory, useMoveWorkout, useWeek } from '@/src/features/fitness/useFitness';
+import { dayInSentence, MoveDaySheet, shortDay } from '@/src/features/fitness/MoveDaySheet';
+import { Toast, useToast } from '@/src/design-system/Toast';
+import { addDaysKey, localDateKey } from '@/src/features/agenda/wallClock';
 import { partLabel, partLines, partMode, workoutChips } from '@/src/features/fitness/parts';
 import { cacheDirectory, downloadAsync } from 'expo-file-system/legacy';
 import { openViewer } from '@/src/features/media/viewer';
@@ -57,7 +60,34 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
   const today = new Date().getDay();
   const isToday = workout.schedule.weekdays?.includes(today);
   const nextDay = workout.schedule.weekdays?.map((d) => (d - today + 7) % 7).filter((d) => d > 0).sort((a, b) => a - b)[0];
-  const when = isToday ? t('sheet.today') : nextDay === 1 ? t('sheet.tomorrow') : nextDay != null ? t('sheet.next', { day: weekdayFull(new Date(now + nextDay * 86_400_000)) }) : '';
+  // Treino avulso: o dia vem da data marcada (é o que muda quando o aluno remarca).
+  const once = workout.schedule.mode === 'once' ? workout.schedule.starts_on : null;
+  const week = useWeek().data;
+  // O servidor confere a data no fuso da empresa: a semana traz o "hoje" dele.
+  const todayKey = week?.today ?? localDateKey();
+  const onceDay = once ? week?.days.find((d) => d.date === once) : undefined;
+  // Dia em que tudo o que estava planejado já foi feito: o treino não muda mais de dia.
+  const doneThatDay = !!onceDay && onceDay.planned > 0 && onceDay.done >= onceDay.planned;
+  // Só o treino feito para o aluno, num dia só: o que se repete e o de turma é a equipe que muda.
+  const canMove = !!once && workout.destination === 'individual' && clientDataMode() === 'live' && !doneThatDay;
+  const onceWhen = once ? (once === todayKey ? t('sheet.today') : once === addDaysKey(todayKey, 1) ? t('sheet.tomorrow') : shortDay(once)) : '';
+  const [moving, setMoving] = useState(false);
+  const [openCount, setOpenCount] = useState(0);
+  const [moveError, setMoveError] = useState<string | null>(null);
+  const move = useMoveWorkout();
+  const { toast, show } = useToast(2600);
+  const confirmMove = (date: string) =>
+    (setMoveError(null), move.mutate(
+      { id: workout.id, date },
+      {
+        onSuccess: () => {
+          setMoving(false);
+          show(t('moveDay.done', { day: dayInSentence(date, todayKey) }));
+        },
+        onError: (e) => setMoveError(e.message),
+      },
+    ));
+  const when = canMove ? onceWhen : isToday ? t('sheet.today') : nextDay === 1 ? t('sheet.tomorrow') : nextDay != null ? t('sheet.next', { day: weekdayFull(new Date(now + nextDay * 86_400_000)) }) : '';
   const firstOther = workout.parts.findIndex((p) => partMode(p) !== 'sets');
 
   // Ficha em PDF do portal (com a sessão do aluno), aberta no visualizador do app.
@@ -110,7 +140,17 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
                 <Text style={styles.liveTime}>{formatClock(draft.elapsed)}</Text>
               </View>
             ) : null}
-            {when ? <Text style={styles.when}>{when}</Text> : null}
+            {when || canMove ? (
+              <View style={styles.whenRow}>
+                {when ? <Text style={styles.when}>{when}</Text> : <View />}
+                {canMove ? (
+                  <PressableScale onPress={() => { setMoveError(null); setOpenCount((n) => n + 1); setMoving(true); }} accessibilityRole="button" accessibilityLabel={t('moveDay.title')} hitSlop={8} style={styles.moveBtn}>
+                    <Ionicons name="calendar-outline" size={14} color={colors.chromeNavy} />
+                    <Text style={styles.moveText}>{t('moveDay.action')}</Text>
+                  </PressableScale>
+                ) : null}
+              </View>
+            ) : null}
             <Text style={styles.title}>{workout.title}</Text>
             {hasStrength && workout.parts.length === 1 ? (
               <StatStrip
@@ -218,12 +258,17 @@ function WorkoutSheet({ workout }: { workout: FitnessWorkoutView }) {
           <Button label={actionLabel(firstOther)} icon={partMode(workout.parts[firstOther]) === 'gps' ? 'navigate' : 'play'} variant="impact" onPress={() => start(firstOther)} />
         ) : null}
       </View>
+      {canMove ? <MoveDaySheet key={openCount} visible={moving} current={once!} today={todayKey} busy={move.isPending} error={moveError} onClose={() => !move.isPending && setMoving(false)} onConfirm={confirmMove} /> : null}
+      <Toast toast={toast} bottom={insets.bottom + 100} />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   note: { marginBottom: 10, padding: 12, borderRadius: radii.md, backgroundColor: colors.primarySoft, color: colors.primaryDeep, lineHeight: 19 },
+  whenRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  moveBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 7, borderRadius: radii.pill, backgroundColor: colors.cardBg, borderWidth: 1, borderColor: colors.border },
+  moveText: { fontFamily: typography.fontFamilySemiBold, fontSize: 12.5, color: colors.chromeNavy },
   when: { fontFamily: typography.fontFamilySemiBold, fontSize: 13, color: colors.primary },
   title: { marginTop: 8, ...text.display, color: colors.text },
   liveRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },

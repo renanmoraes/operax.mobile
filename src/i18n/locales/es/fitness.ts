@@ -824,6 +824,18 @@ const fitness: Shape<typeof pt> = {
     sendTo: 'Enviar a {{name}}',
     sent: 'Entrenamiento enviado. Abre la app {{name}} y sincroniza el reloj.',
   },
+  moveDay: {
+    action: 'Cambiar el día',
+    confirm: 'Pasar a {{day}}',
+    currentA11y: 'día actual del entrenamiento',
+    demo: 'Cambiar el día funciona con el inicio de sesión real.',
+    done: 'Entrenamiento pasado a {{day}}',
+    failed: 'No se pudo cambiar el día ahora. Revisa la conexión e inténtalo de nuevo.',
+    pick: 'Elige el nuevo día',
+    today: 'hoy',
+    title: 'Cambiar el día del entrenamiento',
+    tomorrow: 'mañana',
+  },
   sheet: {
     coachNote: 'Nota del profe',
     continueWorkout: 'Continuar entreno',

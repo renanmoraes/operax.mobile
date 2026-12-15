@@ -59,6 +59,31 @@ export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | nul
   return WORKOUTS.find((w) => w.id === id) ?? null;
 }
 
+/** POST /workouts/:id/move: o aluno passa o treino avulso para outro dia (de hoje até 90 dias). */
+export async function moveWorkout(id: string, date: string): Promise<{ from: string; to: string }> {
+  if (!live()) throw new UserFacingError(i18n.t('fitness:moveDay.demo'));
+  let moved: { from: string; to: string };
+  try {
+    moved = (await api.post(`${F}/workouts/${id}/move`, { date })).data as { from: string; to: string };
+  } catch (e) {
+    // Só a recusa de regra (400/422) vem escrita para o aluno; o resto (sessão, rota, limite) vira o aviso do app.
+    const status = isAxiosError(e) ? (e.response?.status ?? 0) : 0;
+    const m = isAxiosError(e) ? (e.response?.data as { message?: unknown } | undefined)?.message : undefined;
+    if ((status === 400 || status === 422) && typeof m === 'string' && m) throw new UserFacingError(m);
+    throw new UserFacingError(i18n.t('fitness:moveDay.failed'));
+  }
+  // A cópia sem internet já fica no dia novo, sem esperar a próxima sincronia.
+  await updateStore((st) => {
+    const w = st.workouts[id];
+    if (!w) return st;
+    const days = Object.fromEntries(Object.entries(st.days).map(([d, ids]) => [d, ids.filter((x) => x !== id)]));
+    days[date] = [...(days[date] ?? []), id];
+    const schedule = { ...w.schedule, starts_on: date, ...(w.schedule.ends_on ? { ends_on: date } : {}) };
+    return { ...st, days, workouts: { ...st.workouts, [id]: { ...w, schedule } } };
+  }).catch(() => undefined);
+  return moved;
+}
+
 /** GET /workouts?date= */
 export async function fetchWorkoutsRaw(date: string): Promise<FitnessWorkoutView[]> {
   const { data } = await api.get(`${F}/workouts`, { params: { date } });
