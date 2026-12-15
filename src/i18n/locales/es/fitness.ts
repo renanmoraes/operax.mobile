@@ -836,6 +836,16 @@ const fitness: Shape<typeof pt> = {
     title: 'Cambiar el día del entrenamiento',
     tomorrow: 'mañana',
   },
+  consent: {
+    accept: 'Autorizar y conectar',
+    agree: 'Autorizo a {{company}} a ver estos datos y a Operax a guardarlos.',
+    data: 'Al conectar, compartes con {{company}} los entrenamientos grabados en tu reloj: fecha, deporte, tiempo, distancia, ritmo, pulso, cadencia, potencia, altitud, calorías, modelo del reloj y el recorrido en el mapa, que puede mostrar desde dónde sales.',
+    failed: 'No se pudo abrir la conexión ahora. Revisa la conexión e inténtalo de nuevo.',
+    keep: 'Operax guarda estos datos y envía los entrenamientos de tu plan a tu cuenta Zepp. Puedes desconectar cuando quieras: los entrenamientos nuevos dejan de llegar y los que ya llegaron quedan en tu historial.',
+    operaxPrivacy: 'Privacidad de Operax',
+    title: 'Conectar {{name}}',
+    zeppPrivacy: 'Privacidad de Zepp',
+  },
   sheet: {
     coachNote: 'Nota del profe',
     continueWorkout: 'Continuar entreno',
