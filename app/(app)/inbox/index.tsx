@@ -75,7 +75,6 @@ function InboxScreen() {
   useEffect(() => () => { if (listTimer.current.timer) clearTimeout(listTimer.current.timer); }, []);
   const reload = () => {
     void qc.invalidateQueries({ queryKey: ['inbox-list'] }, { cancelRefetch: false });
-    void qc.invalidateQueries({ queryKey: ['inbox-team-count'] }, { cancelRefetch: false });
     if (seesTeam) void qc.invalidateQueries({ queryKey: ['inbox-team'] }, { cancelRefetch: false });
   };
   const refresh = () => {
@@ -140,7 +139,8 @@ function InboxScreen() {
       }
       router.push(`/conversation/${id}`);
       // Depois de abrir a conversa: a releitura das listas não segura a pessoa no cartão.
-      if (mode === 'live') refresh();
+      // Os números das abas são pesados no servidor: relidos por evento só quando a própria pessoa assume.
+      if (mode === 'live') { refresh(); void qc.invalidateQueries({ queryKey: ['inbox-team-count'] }); }
     } catch (e) {
       // Continua na Fila; explica o motivo (outra pessoa assumiu, sem conexão…).
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
