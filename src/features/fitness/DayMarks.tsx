@@ -24,18 +24,18 @@ function Mark({ color, state }: { color: string; state: MarkState }) {
 }
 
 /**
- * Marcas embaixo do número do dia. No dia escolhido (fundo azul) elas ficam numa cápsula branca, para a cor do esporte
- * continuar aparecendo. Sem marca, ocupa o mesmo espaço (os dias não pulam de altura).
+ * Marcas embaixo do número do dia. No dia escolhido (fundo azul) ficam brancas, com a mesma forma: a cor do esporte
+ * some só ali. Sem marca, ocupa o mesmo espaço (os dias não pulam de altura).
  */
 export function DayMarks({ marks, onDark = false }: { marks: DayMark[]; onDark?: boolean }) {
   const over = marks.length > MAX_MARKS;
   const shown = over ? marks.slice(0, MAX_MARKS - 1) : marks;
   return (
-    <View style={[styles.row, onDark && marks.length > 0 && styles.capsule]}>
+    <View style={styles.row}>
       {shown.map((m, i) => (
-        <Mark key={i} color={SPORT_COLORS[m.sport]} state={m.state} />
+        <Mark key={i} color={onDark ? '#fff' : SPORT_COLORS[m.sport]} state={m.state} />
       ))}
-      {over ? <Text style={styles.more}>+{marks.length - shown.length}</Text> : null}
+      {over ? <Text style={[styles.more, onDark && { color: '#fff' }]}>+{marks.length - shown.length}</Text> : null}
     </View>
   );
 }
@@ -85,7 +85,6 @@ export function useMarksA11y() {
 
 const styles = StyleSheet.create({
   row: { height: 12, marginTop: 3, paddingHorizontal: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 3 },
-  capsule: { borderRadius: 6, backgroundColor: 'rgba(255,255,255,0.96)' },
   dot: { width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
   ring: { borderWidth: 1.6, backgroundColor: 'transparent' },
   diamond: { width: SIZE - 1, height: SIZE - 1, borderRadius: 1, transform: [{ rotate: '45deg' }] },
