@@ -14,6 +14,8 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 **Quinta atualização remota da 1.3.0, publicada em 16/12/2026** (commit 988d53c, grupo f241e825), para iPhone e Android. O app abre sem internet: entra na hora com o último perfil confirmado e só sai da conta se o servidor recusar a sessão (401/403); antes, sem rede caía no login e a abertura esperava até 30 s. O que as telas carregaram fica no celular por conta e empresa (7 dias, 4 MB) e aparece sem internet (`docs/offline.md`). Só código de tela, sem servidor novo. Testado na versão web com a API desligada; falta conferir num iPhone e num Android de verdade. Quem atualizar precisa abrir uma vez com internet para o perfil ficar guardado.
 
+**Sexta atualização remota da 1.3.0, publicada em 16/12/2026** (commit 1ecdd08, grupo b5ebe26f), para iPhone e Android. Na faixa da semana (abas Treino e Agenda do aluno), uma marca por atividade embaixo do dia: a cor é o esporte e a forma é o estado (cheia = feito, anel = planejado, anel apagado = não feito, losango = extra, quadradinho = aula ou compromisso). No dia escolhido as marcas ficam brancas. Legenda embaixo com o que aparece na semana. Só código de tela, sem servidor novo. Testado na versão web (modo demonstração); falta conferir num celular.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
