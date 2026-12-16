@@ -9,7 +9,8 @@ import {
   Inter_700Bold,
   Inter_800ExtraBold_Italic,
 } from '@expo-google-fonts/inter';
-import { focusManager, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { focusManager, QueryCache, QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { accountCacheKey, keepDataOnNetworkError, startQueryPersistence } from '@/src/shared/offline/queryPersist';
 import { useFonts } from 'expo-font';
 import { router, Stack, usePathname, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -78,7 +79,8 @@ export default function RootLayout() {
     Inter_700Bold,
     Inter_800ExtraBold_Italic,
   });
-  const [queryClient] = useState(() => new QueryClient());
+  // Sem internet ou com sinal fraco, a tela que já tinha dados continua com eles (não vira erro).
+  const [queryClient] = useState(() => new QueryClient({ queryCache: new QueryCache({ onError: keepDataOnNetworkError }) }));
 
   useEffect(() => {
     if (loaded) SplashScreen.hideAsync();
@@ -331,6 +333,10 @@ function AccountCacheReset() {
     resetClientCache();
     resetFinishedSessionMemory();
   }, [key, qc]);
+  // O que esta conta já carregou volta do aparelho (para ver sem internet) e cada resposta nova fica guardada.
+  // Depois da limpeza acima: a cópia de uma conta nunca entra na memória de outra.
+  const persistKey = mode === 'live' && user ? accountCacheKey(user.kind, user.id, tenant) : null;
+  useEffect(() => startQueryPersistence(qc, persistKey), [persistKey, qc]);
   // O log de erro diz quem estava usando e onde (o servidor confere pelo token).
   const pathname = usePathname();
   useEffect(() => {

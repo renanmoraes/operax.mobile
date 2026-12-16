@@ -2,7 +2,9 @@
 
 ## Regra
 
-- **Equipe: tudo online** (ADR 003). Sem internet, a equipe não acessa.
+- **Abrir o app nunca depende da internet.** Quem já entrou abre na hora com o último perfil confirmado (`src/shared/offline/lastUser.ts`); o servidor confere a sessão em segundo plano e quando a internet volta. Só a recusa do servidor (401/403) tira da conta. Sem internet ou com sinal fraco, nada sai.
+- **O que a conta já carregou fica no aparelho** (`src/shared/offline/queryPersist.ts`): as respostas das telas (agenda, conversas, contatos…) ficam no SQLite por conta e empresa, por até 7 dias e 4 MB, e voltam ao abrir o app. Tela com dado que não alcança o servidor continua mostrando o que tinha, sem virar erro. Sair da conta apaga a cópia dela.
+- **Equipe: ações só online** (ADR 003). Sem internet a equipe vê o que já carregou, mas não envia mensagem, não assume conversa nem mexe na agenda.
 - **Cliente (aluno): o que já foi baixado funciona sem internet.** O app baixa sozinho os treinos dos próximos dias e guarda a última versão do que o aluno viu (agenda, histórico, evolução). Resultado feito sem internet fica guardado e sobe quando ela volta.
 
 ## Limite do que se baixa (adotado)

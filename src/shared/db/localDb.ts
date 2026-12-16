@@ -263,3 +263,30 @@ export async function kvSet(key: string, value: unknown): Promise<void> {
     // ignora
   }
 }
+
+/** Apaga as chaves que começam com `prefix` (ex.: tudo o que uma conta guardou para usar sem internet). */
+export async function kvDeletePrefix(prefix: string): Promise<void> {
+  try {
+    const db = await localDb();
+    if (!db) {
+      for (const k of [...mem.kv.keys()]) if (k.startsWith(prefix)) mem.kv.delete(k);
+      try {
+        const ls = globalThis.localStorage;
+        if (ls) {
+          const keys: string[] = [];
+          for (let i = 0; i < ls.length; i++) {
+            const k = ls.key(i);
+            if (k?.startsWith(WEB_KV + prefix)) keys.push(k);
+          }
+          keys.forEach((k) => ls.removeItem(k));
+        }
+      } catch {
+        // sem localStorage
+      }
+      return;
+    }
+    await db.runAsync("DELETE FROM kv WHERE substr(key, 1, ?) = ?", [prefix.length, prefix]);
+  } catch {
+    // ignora
+  }
+}
