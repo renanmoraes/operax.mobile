@@ -12,6 +12,8 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 **Quarta atualização remota da 1.3.0, publicada em 15/12/2026** (commit 328a166, grupo c7006279), para iPhone e Android. A foto, o vídeo e o documento do atendimento aparecem no balão (antes ficava só o desenho de foto) e abrem ao tocar. O link do arquivo é guardado por 4 minutos, antes de vencer. O áudio gravado no iPhone era recusado pelo servidor (o iPhone manda `audio/x-m4a`); essa parte é do servidor e sai na release do backend, não nesta atualização.
 
+**Quinta atualização remota da 1.3.0, publicada em 16/12/2026** (commit 988d53c, grupo f241e825), para iPhone e Android. O app abre sem internet: entra na hora com o último perfil confirmado e só sai da conta se o servidor recusar a sessão (401/403); antes, sem rede caía no login e a abertura esperava até 30 s. O que as telas carregaram fica no celular por conta e empresa (7 dias, 4 MB) e aparece sem internet (`docs/offline.md`). Só código de tela, sem servidor novo. Testado na versão web com a API desligada; falta conferir num iPhone e num Android de verdade. Quem atualizar precisa abrir uma vez com internet para o perfil ficar guardado.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
