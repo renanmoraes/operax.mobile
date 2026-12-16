@@ -1,4 +1,6 @@
 import { deleteItem, getItem, setItem } from '../storage';
+import { forgetLastUser } from '../offline/lastUser';
+import { forgetAccountCache } from '../offline/queryPersist';
 
 /**
  * Uma sessão por tipo de conta (equipe e cliente), lado a lado no aparelho.
@@ -52,12 +54,14 @@ export async function setRefreshToken(token: string, role: SavedRole): Promise<v
   await setItem(refreshKey(role), token);
 }
 
-/** Sai de uma conta só: apaga o token e o resumo dela. A outra continua. */
+/** Sai de uma conta só: apaga o token, o resumo e o que ela guardou para usar sem internet. A outra continua. */
 export async function clearTokens(role?: SavedRole): Promise<void> {
   const r = await resolveRole(role);
   await deleteItem(accessKey(r));
   await deleteItem(refreshKey(r));
   await deleteItem(summaryKey(r));
+  await forgetLastUser(r);
+  await forgetAccountCache(r);
 }
 
 export async function hasSession(role: SavedRole): Promise<boolean> {

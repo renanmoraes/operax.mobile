@@ -66,7 +66,12 @@ function AgendaScreen() {
   const query = useQuery({
     queryKey: ['bookings', dayKey, addDaysKey(dayKey, 1)],
     enabled: mode === 'live',
-    queryFn: () => listAllBookings({ from: dayKey, to: addDaysKey(dayKey, 1) }),
+    queryFn: async () => {
+      const r = await listAllBookings({ from: dayKey, to: addDaysKey(dayKey, 1) });
+      // Sem internet vira falha de rede: o dia já baixado continua na tela (e no aparelho) em vez de sumir.
+      if (!r.ok && r.code === 'offline') throw Object.assign(new Error(r.message), { code: 'ERR_NETWORK' });
+      return r;
+    },
   });
   const [openId, setOpenId] = useState<string | null>(null);
   const [statusOverride, setStatusOverride] = useState<Record<string, string>>({});
@@ -111,7 +116,7 @@ function AgendaScreen() {
     return base.map((b) => ({ ...b, raw_status: statusOverride[b.id] ?? b.raw_status ?? b.status, status: normalizeBookingStatus(statusOverride[b.id] ?? b.status) }));
   }, [mode, query.data, statusOverride, dayKey, isToday]);
 
-  if (mode === 'live' && !online && !(query.data && query.data.ok)) {
+  if (mode === 'live' && (!online || query.isError) && !(query.data && query.data.ok)) {
     return (
       <Screen>
         {header}

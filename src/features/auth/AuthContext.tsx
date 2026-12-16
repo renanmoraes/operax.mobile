@@ -37,6 +37,8 @@ import {
   SavedRole,
 } from '@/src/shared/api/token-store';
 import { isTransientError, renewSession } from '@/src/shared/api/client';
+import { loadLastUser, saveLastUser } from '@/src/shared/offline/lastUser';
+import { onReconnect } from '@/src/shared/network/network';
 import i18n from '@/src/i18n';
 import { connectSocket, disconnectSocket } from '@/src/shared/realtime/socket';
 import { registerForPushNotificationsAsync } from '@/src/features/notifications/push';
@@ -237,21 +239,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         // Entrou, mas ainda sem empresa aberta (nenhuma, ou várias para escolher): volta para a escolha, sem pedir a senha de novo.
         const identity = savedRole === 'client' && !(await hasSession('client')) ? await getRefreshToken('client') : null;
-        if (identity) {
-          const companies = await portalIdentityCompanies(identity);
-          if (!alive) return;
-          portalIdentity.current = identity;
-          setMode('live');
-          setRole('client');
-          setUser(portalUserWithoutSession(companies));
-          setAuthenticated(true);
-          return;
-        }
-
-        if (savedRole == null || !(await hasSession(savedRole))) {
+        if (!identity && (savedRole == null || !(await hasSession(savedRole)))) {
           if (alive) setRole(savedRole);
           return;
         }
+        const restoreRole: Role = savedRole!;
 
         // Sessão restaurada sem resumo (veio de instalação antiga): registra na troca de contas.
         const registerIfMissing = (r: Role, u: AuthUser) => {
@@ -260,28 +252,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           void saveAccountSummary(summary);
           setAccounts((prev) => ({ ...prev, [r]: summary }));
         };
+        const install = (u: AuthUser) => {
+          if (identity) portalIdentity.current = identity;
+          setMode('live');
+          setRole(restoreRole);
+          setUser(u);
+          setAuthenticated(true);
+        };
 
-        if (savedRole === 'staff') {
-          const me = await getMeApi();
-          if (!alive) return;
-          registerIfMissing('staff', me);
-          setMode('live');
-          setRole('staff');
-          setUser(me);
-          setAuthenticated(true);
-          await connectSocket();
-          void registerDevicePushToken();
-        } else {
-          // Cliente: sessão da empresa no portal (me/home + empresas).
-          const me = await loadPortalUser();
-          if (!alive) return;
-          registerIfMissing('client', me);
-          setMode('live');
-          setRole('client');
-          setUser(me);
-          setAuthenticated(true);
-          // Push do aluno: só registra se a permissão já foi dada (o pedido fica na tela de permissões).
-          void registerClientPush({ prompt: false }).catch(() => undefined);
+        // Abre já com o último perfil confirmado: sem internet (ou com sinal fraco) a pessoa entra e vê o que o
+        // aparelho guardou, sem esperar o servidor. A conferência abaixo segue em segundo plano.
+        const cached = await loadLastUser(restoreRole);
+        if (cached && alive) {
+          install(cached);
+          if (restoreRole === 'staff') void connectSocket();
+          setReady(true);
+        }
+
+        try {
+          let fresh: AuthUser;
+          if (identity) fresh = portalUserWithoutSession(await portalIdentityCompanies(identity));
+          else if (restoreRole === 'staff') fresh = await getMeApi();
+          else fresh = await loadPortalUser();
+          // Trocou de conta ou saiu enquanto conferia: o resultado é da conta antiga e não abre nada.
+          if (!alive || (await getSavedRole()) !== restoreRole) return;
+          if (identity ? (await getRefreshToken('client')) !== identity : !(await hasSession(restoreRole))) return;
+          if (!identity) registerIfMissing(restoreRole, fresh);
+          install(fresh);
+          if (identity) return;
+          if (restoreRole === 'staff') {
+            if (!cached) await connectSocket();
+            void registerDevicePushToken();
+          } else {
+            // Push do aluno: só registra se a permissão já foi dada (o pedido fica na tela de permissões).
+            void registerClientPush({ prompt: false }).catch(() => undefined);
+          }
+        } catch (e) {
+          if (!cached) throw e;
+          // Já entrou com o perfil guardado. Sem internet ou servidor fora: segue assim, e a volta da internet (ou do app
+          // para a frente) confere de novo. Só a recusa do servidor tira da conta.
+          if (isTransientError(e) || !isAxiosError(e) || !e.response || ![401, 403].includes(e.response.status)) {
+            return;
+          }
+          if (!alive || (await getSavedRole()) !== restoreRole) return;
+          await clearTokens(restoreRole).catch(() => undefined);
+          if (restoreRole === 'staff') disconnectSocket();
+          portalIdentity.current = null;
+          setAccounts((prev) => {
+            const next = { ...prev };
+            delete next[restoreRole];
+            return next;
+          });
+          setAuthenticated(false);
+          setUser(null);
         }
       } catch (e) {
         // Sem internet ao abrir: a sessão guardada continua valendo. O app tenta de novo quando a conexão voltar ou quando
@@ -403,11 +426,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     const sub = AppState.addEventListener('change', (state) => state === 'active' && void renew());
+    // A internet voltou (o app pode ter aberto sem ela, com o perfil guardado): confere a sessão na hora.
+    const offReconnect = onReconnect(() => {
+      lastRenew.current = 0;
+      void renew();
+    });
     return () => {
       alive = false;
       sub.remove();
+      offReconnect();
     };
   }, [mode, isAuthenticated, role]);
+
+  // Perfil confirmado fica guardado: o próximo abrir do app entra com ele na hora, mesmo sem internet.
+  useEffect(() => {
+    if (mode !== 'live' || !isAuthenticated || !role || !user || user.kind !== role) return;
+    void saveLastUser(role, user).catch(() => undefined);
+  }, [mode, isAuthenticated, role, user]);
 
   // A tela da conta nova já está no lugar (a antiga desmontou): as consultas podem voltar.
   useEffect(() => {
