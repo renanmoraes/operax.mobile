@@ -1050,6 +1050,20 @@ const fitness = {
     workouts_other: '{{count}} treinos',
     worksWith: 'Funciona com',
   },
+  weekMarks: {
+    sport: { run: 'Corrida', bike: 'Bike', swim: 'Natação', strength: 'Musculação', functional: 'Funcional', other: 'Outros', agenda: 'Agenda' },
+    state: { done: 'Feito', planned: 'Planejado', extra: 'Extra', booking: 'Agendado' },
+    a11y: {
+      done_one: '{{count}} treino feito',
+      done_other: '{{count}} treinos feitos',
+      planned_one: '{{count}} planejado',
+      planned_other: '{{count}} planejados',
+      extra_one: '{{count}} extra',
+      extra_other: '{{count}} extras',
+      booking_one: '{{count}} agendamento',
+      booking_other: '{{count}} agendamentos',
+    },
+  },
 } as const;
 
 export default fitness;

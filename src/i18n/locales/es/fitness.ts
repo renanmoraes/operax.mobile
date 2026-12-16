@@ -1052,6 +1052,20 @@ const fitness: Shape<typeof pt> = {
     workouts_other: '{{count}} entrenos',
     worksWith: 'Funciona con',
   },
+  weekMarks: {
+    sport: { run: 'Carrera', bike: 'Bici', swim: 'Natación', strength: 'Musculación', functional: 'Funcional', other: 'Otros', agenda: 'Agenda' },
+    state: { done: 'Hecho', planned: 'Planificado', extra: 'Extra', booking: 'Agendado' },
+    a11y: {
+      done_one: '{{count}} entreno hecho',
+      done_other: '{{count}} entrenos hechos',
+      planned_one: '{{count}} planificado',
+      planned_other: '{{count}} planificados',
+      extra_one: '{{count}} extra',
+      extra_other: '{{count}} extras',
+      booking_one: '{{count}} cita',
+      booking_other: '{{count}} citas',
+    },
+  },
 };
 
 export default fitness;

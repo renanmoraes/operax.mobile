@@ -37,6 +37,8 @@ import { useActiveCompanySlug , useClientCapabilities, useCompanies } from '@/sr
 import { usePortalHome } from '@/src/features/portal/usePortal';
 import { isDoneOn } from '@/src/features/fitness/derive';
 import { workoutChips } from '@/src/features/fitness/parts';
+import { DayMarks, useMarksA11y, WeekMarksLegend } from '@/src/features/fitness/DayMarks';
+import { trainingMarks } from '@/src/features/fitness/weekMarks';
 
 export default function ClientFitnessScreen() {
   const insets = useSafeAreaInsets();
@@ -51,6 +53,7 @@ export default function ClientFitnessScreen() {
   const { data: health } = useHealthState();
   const { data: checkins } = useCheckins();
   const [picked, setPicked] = useState<string | null>(null);
+  const marksA11y = useMarksA11y();
 
   const selectedDate = picked ?? week?.today;
   const day = week?.days.find((d) => d.date === selectedDate);
@@ -182,23 +185,26 @@ export default function ClientFitnessScreen() {
           {week?.days.map((d) => {
             const date = new Date(`${d.date}T12:00:00`);
             const on = d.date === selectedDate;
-            const markColor = d.done ? (on ? '#fff' : colors.primary) : d.date === week.today && d.planned ? (on ? '#bfe9ff' : '#0094c6') : 'transparent';
+            // Uma marca por treino: a cor é o esporte; cheia = feito, anel = planejado, losango = extra.
+            const marks = trainingMarks(week, d.date);
+            const said = marksA11y(marks);
             return (
               <Pressable
                 key={d.date}
                 onPress={() => setPicked(d.date)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${weekdayShort(date)} ${date.getDate()}${d.done ? t('tab.dayDone') : d.planned ? '' : t('tab.dayRest')}`}
+                accessibilityLabel={`${weekdayShort(date)} ${date.getDate()}${said ? `, ${said}` : t('tab.dayRest')}`}
                 style={[styles.day, on ? styles.dayOn : styles.dayOff]}
               >
                 <Text style={[styles.dayWd, on && { color: 'rgba(255,255,255,0.8)' }]}>{weekdayShort(date)}</Text>
                 <Text style={[styles.dayNum, on && { color: '#fff' }]}>{date.getDate()}</Text>
-                <View style={[styles.dayMark, { backgroundColor: markColor }]} />
+                <DayMarks marks={marks} onDark={on} />
               </Pressable>
             );
           })}
         </View>
+        {week ? <WeekMarksLegend marks={week.days.flatMap((d) => trainingMarks(week, d.date))} /> : null}
 
         {items.length === 0 ? (
           <Rise index={2} style={{ marginTop: 12 }}>
@@ -309,7 +315,6 @@ const styles = StyleSheet.create({
   dayOff: { backgroundColor: 'rgba(255,255,255,0.88)' },
   dayWd: { fontFamily: typography.fontFamilySemiBold, fontSize: 11.5, color: colors.textMuted },
   dayNum: { ...numbers.sm, color: colors.text },
-  dayMark: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
   dayTitle: { marginTop: 14, ...text.title, color: colors.text },
   daySub: { marginTop: 6, fontSize: 13.5, lineHeight: 20 },
   coach: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },
