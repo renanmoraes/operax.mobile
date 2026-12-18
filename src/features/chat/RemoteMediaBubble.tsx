@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
 import { getSignedMediaUrl } from '@/src/shared/api/media.api';
 import { openDocument, openViewer } from '@/src/features/media/viewer';
@@ -16,6 +17,8 @@ export function RemoteMediaBubble({
   at,
   mine,
   status,
+  quote,
+  onLongPress,
 }: {
   kind: 'image' | 'video' | 'document';
   mediaId?: string;
@@ -24,6 +27,8 @@ export function RemoteMediaBubble({
   at: string;
   mine: boolean;
   status?: MessageStatus;
+  quote?: ReactNode;
+  onLongPress?: () => void;
 }) {
   const signed = useQuery({
     queryKey: ['media-url', mediaId],
@@ -42,5 +47,5 @@ export function RemoteMediaBubble({
         else void Linking.openURL(uri);
       }
     : undefined;
-  return <MediaBubble media={media} caption={caption} at={at} mine={mine} status={status} onOpen={onOpen} />;
+  return <MediaBubble media={media} caption={caption} at={at} mine={mine} status={status} onOpen={onOpen} quote={quote} onLongPress={onLongPress} />;
 }

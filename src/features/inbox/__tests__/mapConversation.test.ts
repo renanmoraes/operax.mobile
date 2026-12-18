@@ -99,4 +99,34 @@ describe('conversa de marketplace', () => {
     expect(c.within24h).toBe(true);
     expect(c.channel).toBe('hub:mercado-livre');
   });
+  describe('citação (responder do WhatsApp)', () => {
+    const at = '2026-12-18T12:00:00.000Z';
+
+    it('mensagem que respondeu a outra carrega a citação', () => {
+      const reply = { id: 'm0', direction: 'outbound', message_type: 'text', text: 'Qual dia fica melhor?' };
+      const m = mapApiMessage({ id: 'm1', direction: 'inbound', message_type: 'text', body_text: 'Quinta', reply_to: reply, created_at: at }, 'cv1');
+      expect(m.replyTo).toEqual(reply);
+    });
+
+    it('mensagem sem citação não ganha o campo', () => {
+      const m = mapApiMessage({ id: 'm1', direction: 'inbound', message_type: 'text', body_text: 'oi', created_at: at }, 'cv1');
+      expect('replyTo' in m).toBe(false);
+    });
+
+    it('citação não disponível chega como está, para a tela mostrar "não está neste histórico"', () => {
+      const m = mapApiMessage({ id: 'm1', direction: 'inbound', message_type: 'text', body_text: 'oi', reply_to: { id: null, unavailable: true }, created_at: at }, 'cv1');
+      expect(m.replyTo).toEqual({ id: null, unavailable: true });
+    });
+
+    it('só ganha "quotable" a mensagem com id da Meta, desta conversa e que saiu', () => {
+      const ok = mapApiMessage({ id: 'm1', conversation_id: 'cv1', direction: 'inbound', message_type: 'text', body_text: 'oi', external_message_id: 'wamid.1', status: 'delivered', created_at: at }, 'cv1');
+      expect(ok.quotable).toMatchObject({ id: 'm1', direction: 'inbound', text: 'oi' });
+      const semMeta = mapApiMessage({ id: 'm2', conversation_id: 'cv1', direction: 'inbound', message_type: 'text', body_text: 'oi', created_at: at }, 'cv1');
+      expect(semMeta.quotable).toBeUndefined();
+      const outra = mapApiMessage({ id: 'm3', conversation_id: 'cv2', direction: 'inbound', message_type: 'text', body_text: 'oi', external_message_id: 'wamid.3', created_at: at }, 'cv1');
+      expect(outra.quotable).toBeUndefined();
+      const falhou = mapApiMessage({ id: 'm4', conversation_id: 'cv1', direction: 'outbound', message_type: 'text', body_text: 'oi', external_message_id: 'wamid.4', status: 'failed', created_at: at }, 'cv1');
+      expect(falhou.quotable).toBeUndefined();
+    });
+  });
 });

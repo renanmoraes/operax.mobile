@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { AudioSource, setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
-import { useEffect, useMemo, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, text } from '@/src/design-system/tokens';
@@ -33,6 +33,7 @@ export function AudioBubble({
   at,
   mine,
   status,
+  quote,
 }: {
   id: string;
   source: AudioSource | null;
@@ -40,6 +41,8 @@ export function AudioBubble({
   at: string;
   mine: boolean;
   status?: MessageStatus;
+  /** Mensagem que este áudio respondeu (o "responder" do WhatsApp), no alto do balão. */
+  quote?: ReactNode;
 }) {
   const { t } = useTranslation('inbox');
   const player = useAudioPlayer(source ?? null, { updateInterval: 100 });
@@ -88,6 +91,7 @@ export function AudioBubble({
 
   return (
     <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+      {quote}
       <View style={styles.row}>
         <Pressable
           onPress={toggle}

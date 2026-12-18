@@ -15,6 +15,8 @@ O app tem o mesmo poder do atendimento do Operax web, nas mesmas rotas e permiss
 | Sugestões de resposta | Pílulas acima do campo (2 s depois de mensagem do cliente, ou "Sugerir resposta") | `POST /:id/copilot/suggest`, `/copilot/feedback` | idem |
 | Melhorar texto | Com 40+ caracteres no rascunho | `POST /:id/copilot/polish-draft` | idem |
 | Agendar | ⋯ › anexos › Agendar (já existia) | `/api/scheduling/*` | `bookings:create` |
+| Mensagem citada | No alto do balão, quando o cliente (ou a equipe) usou o "responder" do WhatsApp: quem escreveu, o texto ou o tipo (Foto, Áudio…) e a miniatura da foto. Tocar leva à mensagem original, se ela está carregada | `reply_to` de cada mensagem em `GET /:id/timeline` | `conversations:read_own` |
+| Responder citando | Arrastar a mensagem para o meio da tela, ou segurar o dedo nela › Responder. A barra "Respondendo a…" fica acima do campo (X cancela) e a citação vai no texto, na foto/documento/câmera e no áudio gravado | `POST /:id/messages` e `/messages/media` com `reply_to_message_id` | `conversations:send_message` (e `send_media` para anexo) |
 
 Regras:
 - A cor do número vem do id (a mesma em todas as telas). Com um número só, nada muda na tela.
@@ -22,4 +24,6 @@ Regras:
 - "Atendendo" exige disponível **e** conectado (web ou app). Disponível com tudo fechado aparece como aviso.
 - Código: `src/features/attendance/` e `src/shared/api/attendance.api.ts`. Textos no namespace `attendance`.
 - Abrir a conversa de outro atendente não marca como lida: a leitura vale para a equipe toda e apagaria o aviso de quem atende.
+- Responder citando só vale no WhatsApp, com o campo liberado (conversa com você, janela de 24 h aberta) e em mensagem que já passou pelo WhatsApp (tem `external_message_id`), é desta conversa e não foi apagada. Reação, aviso do sistema e mensagem que não saiu ficam de fora. Código: `src/features/chat/` (`replyTarget`, `replyPreview`, `swipeReply`, `ReplyQuote`, `ReplyBar`, `SwipeToReply`).
+- A citação precisa do backend que devolve `reply_to` na timeline e aceita `reply_to_message_id`; sem ele, o app mostra e envia como antes (sem citação). No multipart, `reply_to_message_id` e `caption` vêm antes do arquivo.
 - A aba Equipe relê no máximo a cada 2 s com os eventos ao vivo. O contador não relê por evento (a contagem é pesada no servidor), só a cada minuto.

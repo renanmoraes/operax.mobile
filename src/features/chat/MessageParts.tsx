@@ -190,6 +190,8 @@ export function MediaBubble({
   mine,
   status,
   onOpen,
+  quote,
+  onLongPress,
 }: {
   media: ChatMediaData;
   caption?: string;
@@ -197,6 +199,10 @@ export function MediaBubble({
   mine: boolean;
   status?: MessageStatus;
   onOpen?: () => void;
+  /** Mensagem que este balão respondeu (o "responder" do WhatsApp), no alto, acima da mídia. */
+  quote?: ReactNode;
+  /** Toque longo no balão (menu da mensagem). Precisa vir aqui porque o toque da mídia, que abre, ficaria com ele. */
+  onLongPress?: () => void;
 }) {
   const { t } = useTranslation('inbox');
   const visual = media.kind !== 'document';
@@ -205,8 +211,8 @@ export function MediaBubble({
   const label =
     media.kind === 'image' ? t('chatUi.photo') : media.kind === 'video' ? `${media.title ? t('chatUi.videoTitled', { title: media.title }) : t('chatUi.video')}${media.durationS != null ? `, ${durationLabel(media.durationS)}` : ''}` : t('chatUi.document', { name: media.name });
 
-  const body = (
-    <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+  const content = (
+    <>
       {visual ? (
         <VisualMedia media={media} joined={hasCaption} meta={hasCaption ? null : <MessageMeta at={at} mine={mine} status={status} tone="overlay" />} />
       ) : (
@@ -224,16 +230,29 @@ export function MediaBubble({
           <MessageMeta at={at} mine={mine} status={status} tone={tone} />
         </View>
       ) : null}
-    </View>
+    </>
   );
 
-  return onOpen ? (
-    <Pressable onPress={onOpen} accessibilityRole="button" accessibilityLabel={t('chatUi.open', { label })} style={({ pressed }) => [pressed && { opacity: 0.92 }]}>
-      {body}
-    </Pressable>
-  ) : (
-    <View accessible accessibilityLabel={label}>
-      {body}
+  // A citação fica fora do botão que abre a mídia: botão dentro de botão não vale no navegador, e o toque nela leva à mensagem original.
+  return (
+    <View style={[styles.bubble, mine ? styles.mine : styles.theirs]}>
+      {quote ? <View style={styles.quoteWrap}>{quote}</View> : null}
+      {onOpen || onLongPress ? (
+        <Pressable
+          onPress={onOpen}
+          onLongPress={onLongPress}
+          delayLongPress={380}
+          accessibilityRole="button"
+          accessibilityLabel={onOpen ? t('chatUi.open', { label }) : label}
+          style={({ pressed }) => [pressed && onOpen && { opacity: 0.92 }]}
+        >
+          {content}
+        </Pressable>
+      ) : (
+        <View accessible accessibilityLabel={label}>
+          {content}
+        </View>
+      )}
     </View>
   );
 }
@@ -250,6 +269,7 @@ const styles = StyleSheet.create({
   scrim: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: 10, paddingBottom: 7 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaText: { ...text.label, fontFamily: 'Inter_500Medium', fontVariant: ['tabular-nums'] },
+  quoteWrap: { width: MEDIA_WIDTH, paddingBottom: INSET },
   metaInside: { alignSelf: 'flex-end', paddingHorizontal: 8, paddingTop: 2, paddingBottom: 4 },
   captionWrap: { width: MEDIA_WIDTH, paddingHorizontal: 9, paddingTop: 6, paddingBottom: 4 },
   caption: { ...text.body, color: colors.text },

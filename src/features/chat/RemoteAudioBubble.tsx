@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { getSignedMediaUrl } from '@/src/shared/api/media.api';
 import { AudioBubble } from './AudioBubble';
 import type { MessageStatus } from './MessageParts';
@@ -15,6 +16,7 @@ export function RemoteAudioBubble({
   at,
   mine,
   status,
+  quote,
 }: {
   id: string;
   localUri?: string;
@@ -23,6 +25,7 @@ export function RemoteAudioBubble({
   at: string;
   mine: boolean;
   status?: MessageStatus;
+  quote?: ReactNode;
 }) {
   const signed = useQuery({
     queryKey: ['media-url', mediaId],
@@ -32,5 +35,5 @@ export function RemoteAudioBubble({
     staleTime: 4 * 60_000,
   });
   const source = localUri ?? signed.data ?? null;
-  return <AudioBubble id={id} source={source} durationS={durationS} at={at} mine={mine} status={status} />;
+  return <AudioBubble id={id} source={source} durationS={durationS} at={at} mine={mine} status={status} quote={quote} />;
 }
