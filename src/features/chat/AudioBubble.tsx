@@ -4,7 +4,7 @@ import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GestureResponderEvent, Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, text } from '@/src/design-system/tokens';
-import { BUBBLE_RADIUS, durationLabel, MessageMeta, MessageStatus } from './MessageParts';
+import { BUBBLE_RADIUS, type BubbleA11y, durationLabel, MessageMeta, MessageStatus } from './MessageParts';
 
 const BAR_COUNT = 32;
 const WAVE_WIDTH = 150;
@@ -34,6 +34,8 @@ export function AudioBubble({
   mine,
   status,
   quote,
+  onLongPress,
+  a11y,
 }: {
   id: string;
   source: AudioSource | null;
@@ -43,6 +45,10 @@ export function AudioBubble({
   status?: MessageStatus;
   /** Mensagem que este áudio respondeu (o "responder" do WhatsApp), no alto do balão. */
   quote?: ReactNode;
+  /** Toque longo no balão (menu da mensagem): vai nos botões daqui, que senão ficariam com o toque. */
+  onLongPress?: () => void;
+  /** Ações de leitor de tela do balão (Responder, ir para a citada), presas ao botão de ouvir. */
+  a11y?: BubbleA11y;
 }) {
   const { t } = useTranslation('inbox');
   const player = useAudioPlayer(source ?? null, { updateInterval: 100 });
@@ -95,6 +101,9 @@ export function AudioBubble({
       <View style={styles.row}>
         <Pressable
           onPress={toggle}
+          onLongPress={onLongPress}
+          delayLongPress={380}
+          {...a11y}
           disabled={!available}
           accessibilityRole="button"
           accessibilityLabel={!available ? t('chatUi.audioUnavailable') : s.playing ? t('chatUi.pauseAudio') : t('chatUi.playAudio', { duration: durationLabel(total) })}
@@ -104,7 +113,7 @@ export function AudioBubble({
         </Pressable>
 
         <View style={{ flex: 1 }}>
-          <Pressable onPress={seek} disabled={!available} accessibilityRole="adjustable" accessibilityLabel={t('chatUi.audioPosition')} accessibilityValue={{ min: 0, max: Math.round(total), now: Math.round(s.currentTime) }} style={styles.wave}>
+          <Pressable onPress={seek} onLongPress={onLongPress} delayLongPress={380} disabled={!available} accessibilityRole="adjustable" accessibilityLabel={t('chatUi.audioPosition')} accessibilityValue={{ min: 0, max: Math.round(total), now: Math.round(s.currentTime) }} style={styles.wave}>
             {wave.map((h, i) => (
               <View key={i} style={[styles.bar, { height: 4 + h * 20, backgroundColor: (i + 0.5) / BAR_COUNT <= progress ? played : rest }]} />
             ))}
@@ -116,7 +125,7 @@ export function AudioBubble({
         </View>
 
         {started ? (
-          <Pressable onPress={cycleSpeed} accessibilityRole="button" accessibilityLabel={t('chatUi.speed', { speed })} style={[styles.speed, { backgroundColor: mine ? 'rgba(255,255,255,0.22)' : '#eef1f6' }]}>
+          <Pressable onPress={cycleSpeed} onLongPress={onLongPress} delayLongPress={380} accessibilityRole="button" accessibilityLabel={t('chatUi.speed', { speed })} style={[styles.speed, { backgroundColor: mine ? 'rgba(255,255,255,0.22)' : '#eef1f6' }]}>
             <Text style={[styles.speedText, { color: mine ? '#fff' : colors.text }]}>{`${String(speed).replace('.', ',')}×`}</Text>
           </Pressable>
         ) : (

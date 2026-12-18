@@ -1,5 +1,5 @@
 import type { ApiMessage } from '@/src/shared/api/conversations.api';
-import { canReplyNow, quotableFrom } from '../replyTarget';
+import { canReplyNow, quotableFrom, quoteRefused } from '../replyTarget';
 
 const base: ApiMessage = {
   id: 'm1',
@@ -83,5 +83,25 @@ describe('canReplyNow: a pessoa pode responder agora?', () => {
     expect(canReplyNow({ channel: 'messenger', canCompose: true, isHub: false })).toBe(false);
     expect(canReplyNow({ channel: 'hub:mercado-livre', canCompose: true, isHub: true })).toBe(false);
     expect(canReplyNow({ channel: null, canCompose: true, isHub: false })).toBe(false);
+  });
+});
+
+describe('quoteRefused: a falha do envio foi a citação?', () => {
+  const failure = (status: number, message?: string) => ({ response: { status, data: { message } } });
+
+  it('vale para as recusas que o servidor dá à citação', () => {
+    expect(quoteRefused(failure(404, 'A mensagem escolhida para responder não está nesta conversa.'), 'm1')).toBe(true);
+    expect(quoteRefused(failure(400, 'Não dá para responder a uma reação.'), 'm1')).toBe(true);
+    expect(quoteRefused(failure(400, 'Essa mensagem ainda não foi entregue ao WhatsApp, então não dá para responder a ela.'), 'm1')).toBe(true);
+    expect(quoteRefused(failure(400, 'Mensagem escolhida para responder inválida.'), 'm1')).toBe(true);
+  });
+
+  it('outro erro no mesmo envio segue com o aviso normal', () => {
+    expect(quoteRefused(failure(400, 'Arquivo muito grande.'), 'm1')).toBe(false);
+    expect(quoteRefused(failure(404, 'Conversa não encontrada.'), 'm1')).toBe(false);
+    expect(quoteRefused(failure(403, 'Fora das 24 h só dá para responder com texto.'), 'm1')).toBe(false);
+    expect(quoteRefused(failure(400), 'm1')).toBe(false);
+    expect(quoteRefused(new Error('Network Error'), 'm1')).toBe(false);
+    expect(quoteRefused(failure(404, 'A mensagem escolhida para responder não está nesta conversa.'), null)).toBe(false);
   });
 });

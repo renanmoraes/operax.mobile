@@ -44,6 +44,16 @@ export function quotableFrom(m: ApiMessage, conversationId: string): ApiReplyPre
 }
 
 /**
+ * O servidor recusou a citação em si (mensagem apagada, sem id no WhatsApp, reação)? Todas as recusas dela falam em
+ * "responder". Outro 400 ou 404 no mesmo envio (arquivo grande, formato recusado) segue com o aviso normal de falha.
+ */
+export function quoteRefused(error: unknown, replyId: string | null | undefined): boolean {
+  const response = (error as { response?: { status?: number; data?: { message?: unknown } } } | null | undefined)?.response;
+  if (!replyId || (response?.status !== 400 && response?.status !== 404)) return false;
+  return /responder/i.test(String(response.data?.message ?? ''));
+}
+
+/**
  * A pessoa pode responder agora? Só no WhatsApp (o servidor recusa a citação nos outros canais) e com o campo de
  * mensagem liberado: conversa dela, janela de 24 h aberta, canal que aceita resposta.
  */

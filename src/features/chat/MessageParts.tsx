@@ -4,7 +4,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { locale } from '@/src/i18n';
-import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
+import { type AccessibilityActionEvent, type AccessibilityActionInfo, Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from 'react-native';
 import { colors, gradients, text } from '@/src/design-system/tokens';
 
 /**
@@ -20,6 +20,9 @@ const INSET = 3;
 const INNER_RADIUS = BUBBLE_RADIUS - INSET;
 
 export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed' | undefined;
+
+/** Ações de um balão no leitor de tela, para quem não faz o gesto de arrastar nem o toque longo. */
+export type BubbleA11y = { accessibilityActions?: AccessibilityActionInfo[]; onAccessibilityAction?: (event: AccessibilityActionEvent) => void };
 
 export type ChatMediaData =
   | { kind: 'image'; uri?: string; width?: number; height?: number }
@@ -192,6 +195,7 @@ export function MediaBubble({
   onOpen,
   quote,
   onLongPress,
+  a11y,
 }: {
   media: ChatMediaData;
   caption?: string;
@@ -203,6 +207,8 @@ export function MediaBubble({
   quote?: ReactNode;
   /** Toque longo no balão (menu da mensagem). Precisa vir aqui porque o toque da mídia, que abre, ficaria com ele. */
   onLongPress?: () => void;
+  /** Ações de leitor de tela do balão (Responder, ir para a citada). */
+  a11y?: BubbleA11y;
 }) {
   const { t } = useTranslation('inbox');
   const visual = media.kind !== 'document';
@@ -242,6 +248,7 @@ export function MediaBubble({
           onPress={onOpen}
           onLongPress={onLongPress}
           delayLongPress={380}
+          {...a11y}
           accessibilityRole="button"
           accessibilityLabel={onOpen ? t('chatUi.open', { label }) : label}
           style={({ pressed }) => [pressed && onOpen && { opacity: 0.92 }]}

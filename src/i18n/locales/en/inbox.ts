@@ -318,6 +318,7 @@ const inbox: Shape<typeof pt> = {
     },
     quotedA11y: 'Quoted message. {{author}}: {{line}}',
     jumpA11y: 'Go to the quoted message. {{author}}: {{line}}',
+    jumpAction: 'Go to the quoted message',
     notLoaded: 'That message is older and is not loaded on this screen.',
     replyingTo: 'Replying to {{author}}',
     cancel: 'Cancel reply',

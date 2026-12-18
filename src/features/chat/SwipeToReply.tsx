@@ -90,7 +90,9 @@ export function SwipeToReply({
 }
 
 const styles = StyleSheet.create({
-  row: { justifyContent: 'center', borderRadius: 12 },
+  // Ocupa a linha inteira também dentro de um pai alinhado a um lado (mensagem de outro número): sem isso ela encolhe e
+  // a largura máxima do balão passa a valer sobre a largura dele mesmo, espremendo o texto.
+  row: { alignSelf: 'stretch', justifyContent: 'center', borderRadius: 12 },
   highlight: { backgroundColor: colors.primaryTint },
   icon: { position: 'absolute', top: '50%', marginTop: -ICON / 2, width: ICON, height: ICON, borderRadius: ICON / 2, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.border },
   iconStart: { left: 6 },

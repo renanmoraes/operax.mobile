@@ -7,7 +7,7 @@ import { FlatList, type FlatListProps, KeyboardAvoidingView, Platform, Pressable
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Backdrop, Button, IconButton, IconTile, Muted } from '@/src/design-system/ui';
-import { BUBBLE_RADIUS, TextWithMeta } from '@/src/features/chat/MessageParts';
+import { BUBBLE_RADIUS, type BubbleA11y, TextWithMeta } from '@/src/features/chat/MessageParts';
 import { RemoteMediaBubble } from '@/src/features/chat/RemoteMediaBubble';
 import { RemoteAudioBubble } from '@/src/features/chat/RemoteAudioBubble';
 import { MicButton, RecordingBar, useVoiceRecorder } from '@/src/features/chat/VoiceRecorder';
@@ -15,7 +15,7 @@ import { ChatInput, focusAtEnd } from '@/src/features/chat/ChatInput';
 import { ReplyBar } from '@/src/features/chat/ReplyBar';
 import { ReplyQuote } from '@/src/features/chat/ReplyQuote';
 import { SwipeToReply } from '@/src/features/chat/SwipeToReply';
-import { canReplyNow } from '@/src/features/chat/replyTarget';
+import { canReplyNow, quoteRefused } from '@/src/features/chat/replyTarget';
 import type { ReplyPreviewContext } from '@/src/features/chat/replyPreview';
 import { QuickReplySuggestions } from '@/src/features/chat/QuickReplySuggestions';
 import { applyQuickReply, filterQuickReplies, resolveQuickReplyVariables, slashTerm } from '@/src/features/chat/quickReplyMatch';
@@ -73,12 +73,6 @@ export default function ConversationScreenGuarded() {
       <ConversationScreen key={id} />
     </RequirePermission>
   );
-}
-
-/** O servidor recusou a citação (400/404): a mensagem escolhida não pode mais ser citada (apagada, sem id no WhatsApp). */
-function quoteRefused(e: unknown, replyId: string | null | undefined): boolean {
-  const status = (e as { response?: { status?: number } })?.response?.status;
-  return !!replyId && (status === 400 || status === 404);
 }
 
 type ViewableInfo = Parameters<NonNullable<FlatListProps<Message>['onViewableItemsChanged']>>[0];
@@ -256,16 +250,22 @@ function ConversationScreen() {
 
   const showToast = (msg: string, tone: 'success' | 'error' = 'success') => show(msg, tone);
 
+  // A citação escolhida sai da barra assim que o envio começa (senão o que for mandado no meio do caminho sai citando
+  // a mesma mensagem, e o fim do envio apagaria uma escolha nova). Se o envio falhar, ela volta.
+  const restoreReply = (sent: ApiReplyPreview | null) => setReplyTo((current) => current ?? sent);
   const sendMut = useMutation({
-    mutationFn: async ({ text, replyId }: { text: string; replyId: string | null }) => sendTextMessage(id, text, replyId),
+    mutationFn: async ({ text, reply }: { text: string; reply: ApiReplyPreview | null }) => sendTextMessage(id, text, reply?.id),
+    onMutate: () => setReplyTo(null),
     onSuccess: () => {
       setDraft('');
-      setReplyTo(null);
       armFollow();
       qc.invalidateQueries({ queryKey: ['conversation', id] });
       showToast(t('conversation.sent'));
     },
-    onError: (e, { replyId }) => showToast(quoteRefused(e, replyId) ? t('reply.cannotQuote') : t('conversation.sendFailed'), 'error'),
+    onError: (e, { reply }) => {
+      restoreReply(reply);
+      showToast(quoteRefused(e, reply?.id) ? t('reply.cannotQuote') : t('conversation.sendFailed'), 'error');
+    },
   });
 
   // Marketplace (Hub Comercial): por qual loja a resposta sai, os pedidos da conversa e se o canal ainda deixa responder.
@@ -341,6 +341,13 @@ function ConversationScreen() {
       showToast(kind === 'document' ? t('conversation.demoDocument') : t('conversation.demoMedia'));
       return;
     }
+    let reply: ApiReplyPreview | null = null;
+    // Só depois de escolher o arquivo: quem desiste no seletor continua respondendo.
+    const takeReply = () => {
+      reply = activeReply;
+      setReplyTo(null);
+      return reply?.id;
+    };
     try {
       if (kind === 'image' || kind === 'camera') {
         if (kind === 'camera') {
@@ -366,7 +373,7 @@ function ConversationScreen() {
             type: asset.mimeType || 'image/jpeg',
           },
           undefined,
-          activeReply?.id,
+          takeReply(),
         );
       } else {
         const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
@@ -380,15 +387,16 @@ function ConversationScreen() {
             type: asset.mimeType || 'application/octet-stream',
           },
           undefined,
-          activeReply?.id,
+          takeReply(),
         );
       }
-      setReplyTo(null);
       armFollow();
       await liveQuery.refetch();
       showToast(t('conversation.mediaSent'));
     } catch (e) {
-      showToast(quoteRefused(e, activeReply?.id) ? t('reply.cannotQuote') : t('conversation.mediaFailed'), 'error');
+      const sent = reply as ApiReplyPreview | null;
+      restoreReply(sent);
+      showToast(quoteRefused(e, sent?.id) ? t('reply.cannotQuote') : t('conversation.mediaFailed'), 'error');
     }
   };
 
@@ -408,10 +416,13 @@ function ConversationScreen() {
   };
   const startReply = (m: Message) => {
     if (!m.quotable || !replyEnabled) return;
+    // Vindo do menu, o teclado só abre depois de a folha fechar (no iPhone o foco pedido durante o fechamento se perde).
+    const fromMenu = sheet === 'message';
     setSheet(null);
     setMenuMsg(null);
     setReplyTo(m.quotable);
-    focusAtEnd(inputRef.current, draft);
+    if (fromMenu) setTimeout(() => focusAtEnd(inputRef.current, draft), 320);
+    else focusAtEnd(inputRef.current, draft);
   };
   const openMessageMenu = (m: Message) => {
     if (!m.quotable || !replyEnabled) return;
@@ -425,7 +436,11 @@ function ConversationScreen() {
       show(t('reply.notLoaded'), 'info');
       return;
     }
-    autoScrollUntil.current = Date.now() + 800;
+    // Quem pulou está lendo as antigas: a lista não pode voltar ao fim quando a barra, o teclado ou uma mensagem nova
+    // mudarem o tamanho dela.
+    autoScrollUntil.current = 0;
+    nearBottom.current = false;
+    setLastSeenId(lastId);
     listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.35, animated: true });
     setHighlightId(messageId);
     if (highlightTimer.current) clearTimeout(highlightTimer.current);
@@ -530,9 +545,10 @@ function ConversationScreen() {
   const sendVoice = async () => {
     const audio = await voice.stop();
     if (!audio) return;
+    const reply = activeReply;
+    setReplyTo(null);
     if (mode === 'mock') {
-      appendLocal({ type: 'audio', body: t('conversation.audio'), audioUri: audio.uri, durationS: audio.durationS, ...(activeReply ? { replyTo: activeReply } : {}) });
-      setReplyTo(null);
+      appendLocal({ type: 'audio', body: t('conversation.audio'), audioUri: audio.uri, durationS: audio.durationS, ...(reply ? { replyTo: reply } : {}) });
       return;
     }
     try {
@@ -544,13 +560,13 @@ function ConversationScreen() {
           type: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4',
         },
         undefined,
-        activeReply?.id,
+        reply?.id,
       );
-      setReplyTo(null);
       armFollow();
       await liveQuery.refetch();
     } catch (e) {
-      showToast(quoteRefused(e, activeReply?.id) ? t('reply.cannotQuote') : t('conversation.audioFailed'), 'error');
+      restoreReply(reply);
+      showToast(quoteRefused(e, reply?.id) ? t('reply.cannotQuote') : t('conversation.audioFailed'), 'error');
     }
   };
 
@@ -561,7 +577,15 @@ function ConversationScreen() {
           const quotable = replyEnabled && !!item.quotable;
           const onLongPress = quotable ? () => openMessageMenu(item) : undefined;
           // A mensagem que este balão respondeu, no alto dele.
-          const quote = item.replyTo ? <ReplyQuote reply={item.replyTo} context={replyContext} onDark={out} onPress={jumpToMessage} /> : null;
+          const quote = item.replyTo ? <ReplyQuote reply={item.replyTo} context={replyContext} onDark={out} onPress={jumpToMessage} onLongPress={onLongPress} /> : null;
+          // Leitor de tela: o balão é um item só, então "Responder" e "Ir para a mensagem citada" viram ações dele.
+          const citedId = item.replyTo?.id;
+          const a11y: BubbleA11y | undefined = quotable
+            ? {
+                accessibilityActions: [{ name: 'reply', label: t('reply.action') }, ...(citedId ? [{ name: 'cited', label: t('reply.jumpAction') }] : [])],
+                onAccessibilityAction: (e) => (e.nativeEvent.actionName === 'cited' && citedId ? jumpToMessage(citedId) : startReply(item)),
+              }
+            : undefined;
           if (item.type === 'image' || item.type === 'video' || item.type === 'document') {
             return (
               <View style={{ alignSelf: out ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
@@ -575,21 +599,22 @@ function ConversationScreen() {
                   status={item.status}
                   quote={quote}
                   onLongPress={onLongPress}
+                  a11y={a11y}
                 />
               </View>
             );
           }
           if (item.type === 'pix' && item.pix) {
             return (
-              <View style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
-                <PixCard pix={item.pix} at={item.at} mine={out} status={item.status} />
-              </View>
+              <Pressable onLongPress={onLongPress} delayLongPress={380} accessible={false} style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
+                <PixCard pix={item.pix} at={item.at} mine={out} status={item.status} a11y={a11y} />
+              </Pressable>
             );
           }
           if (item.type === 'audio') {
             return (
               <Pressable onLongPress={onLongPress} delayLongPress={380} accessible={false} style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
-                <RemoteAudioBubble id={item.id} localUri={item.audioUri} mediaId={item.mediaId} durationS={item.durationS} at={item.at} mine={out} status={item.status} quote={quote} />
+                <RemoteAudioBubble id={item.id} localUri={item.audioUri} mediaId={item.mediaId} durationS={item.durationS} at={item.at} mine={out} status={item.status} quote={quote} onLongPress={onLongPress} a11y={a11y} />
               </Pressable>
             );
           }
@@ -598,8 +623,7 @@ function ConversationScreen() {
               onLongPress={onLongPress}
               delayLongPress={380}
               accessible={!!onLongPress}
-              accessibilityActions={onLongPress ? [{ name: 'reply', label: t('reply.action') }] : undefined}
-              onAccessibilityAction={onLongPress ? () => startReply(item) : undefined}
+              {...a11y}
               style={[styles.bubble, out ? styles.bubbleOut : styles.bubbleIn]}
             >
               {quote}
@@ -799,9 +823,12 @@ function ConversationScreen() {
           <Text style={styles.readOnlyText}>{t('conversation.readOnly')}</Text>
         </View>
       ) : voice.recording ? (
-        <View style={[styles.composer, { paddingHorizontal: 0, paddingTop: 0 }]}>
+        <>
+        {activeReply ? <ReplyBar reply={activeReply} context={replyContext} onCancel={() => setReplyTo(null)} /> : null}
+        <View style={[styles.composer, { paddingHorizontal: 0, paddingTop: 0 }, activeReply && styles.composerUnderReply]}>
           <RecordingBar elapsedS={voice.elapsedS} levels={voice.levels} onCancel={() => void voice.cancel()} onSend={() => void sendVoice()} bottomInset={Math.max(insets.bottom, 12)} />
         </View>
+        </>
       ) : (
         <>
         {activeReply ? <ReplyBar reply={activeReply} context={replyContext} onCancel={() => setReplyTo(null)} /> : null}
@@ -851,7 +878,7 @@ function ConversationScreen() {
                   setReplyTo(null);
                   return;
                 }
-                sendMut.mutate({ text: draft.trim(), replyId: activeReply?.id ?? null });
+                sendMut.mutate({ text: draft.trim(), reply: activeReply });
               }}
               style={[styles.send, (!canCompose || !draft.trim()) && { opacity: 0.45 }]}
               accessibilityRole="button"

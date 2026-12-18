@@ -316,6 +316,7 @@ const inbox = {
     },
     quotedA11y: 'Mensagem citada. {{author}}: {{line}}',
     jumpA11y: 'Ir para a mensagem citada. {{author}}: {{line}}',
+    jumpAction: 'Ir para a mensagem citada',
     notLoaded: 'Essa mensagem é mais antiga e não está carregada nesta tela.',
     replyingTo: 'Respondendo a {{author}}',
     cancel: 'Cancelar resposta',

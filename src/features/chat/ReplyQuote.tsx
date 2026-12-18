@@ -52,6 +52,7 @@ export function ReplyQuote({
   context,
   onDark = false,
   onPress,
+  onLongPress,
   flush = false,
   accessibilityLabel,
 }: {
@@ -59,6 +60,8 @@ export function ReplyQuote({
   context: ReplyPreviewContext;
   onDark?: boolean;
   onPress?: (messageId: string) => void;
+  /** Toque longo em cima da citação abre o mesmo menu do resto do balão. */
+  onLongPress?: () => void;
   /** Sem a margem de baixo (barra do campo de mensagem e menu). */
   flush?: boolean;
   /** Troca o texto lido pelo leitor de tela (a barra do campo diz "Respondendo a…"). */
@@ -86,25 +89,29 @@ export function ReplyQuote({
           </Text>
         </View>
       </View>
-      {view.thumbnailMediaId ? <QuoteThumb mediaId={view.thumbnailMediaId} /> : null}
+      {/* A `key` zera o "falhou" quando o mesmo desenho passa a mostrar outra mensagem (barra do campo). */}
+      {view.thumbnailMediaId ? <QuoteThumb key={view.thumbnailMediaId} mediaId={view.thumbnailMediaId} /> : null}
     </>
   );
 
   const shape = [styles.shape, onDark ? styles.shapeOnDark : styles.shapeOnLight, !flush && styles.gap];
-  if (!onPress || !reply.id) {
+  const id = reply.id;
+  const jump = onPress && id ? () => onPress(id) : undefined;
+  if (!jump && !onLongPress) {
     return (
       <View style={shape} accessible accessibilityLabel={accessibilityLabel ?? t('reply.quotedA11y', { author: view.author, line: view.line })}>
         {body}
       </View>
     );
   }
-  const id = reply.id;
   return (
     <Pressable
-      onPress={() => onPress(id)}
-      accessibilityRole="button"
-      accessibilityLabel={t('reply.jumpA11y', { author: view.author, line: view.line })}
-      style={({ pressed }) => [shape, pressed && { opacity: 0.8 }]}
+      onPress={jump}
+      onLongPress={onLongPress}
+      delayLongPress={380}
+      accessibilityRole={jump ? 'button' : undefined}
+      accessibilityLabel={jump ? t('reply.jumpA11y', { author: view.author, line: view.line }) : accessibilityLabel ?? t('reply.quotedA11y', { author: view.author, line: view.line })}
+      style={({ pressed }) => [shape, pressed && jump && { opacity: 0.8 }]}
     >
       {body}
     </Pressable>
