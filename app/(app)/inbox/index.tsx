@@ -12,7 +12,7 @@ import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { ConversationCard } from '@/src/features/inbox/ConversationCard';
 import { conversations as mockConversations } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
-import { claimConversation, openConversationIdFromError } from '@/src/shared/api/conversations.api';
+import { claimConversation, isConversationAlreadyOpenError, openConversationIdFromError } from '@/src/shared/api/conversations.api';
 import { sortForHome } from '@/src/features/inbox/sortConversations';
 import { useSocketEvents } from '@/src/shared/realtime/socket';
 import { QueueCard } from '@/src/features/queue/QueueCard';
@@ -152,7 +152,8 @@ function InboxScreen() {
       }
       // Continua na Fila; explica o motivo (outra pessoa assumiu, sem conexão…).
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
-      const msg = typeof status?.data?.message === 'string' && (status?.status ?? 500) < 500 ? status.data.message : t('inbox.claimFailed');
+      const msg = isConversationAlreadyOpenError(e) ? t('conversation.alreadyOpenNoLink')
+        : typeof status?.data?.message === 'string' && (status?.status ?? 500) < 500 ? status.data.message : t('inbox.claimFailed');
       void showDialog({ title: t('inbox.claimFailedTitle'), message: msg, tone: 'warn' });
       void queueList.refetch();
     } finally {

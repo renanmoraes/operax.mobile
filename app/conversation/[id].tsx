@@ -337,9 +337,12 @@ function ConversationScreen() {
       if (isConversationAlreadyOpenError(e)) {
         const openId = openConversationIdFromError(e);
         setSheet(null);
-        // Caixa global: o aviso desta tela sumiria junto com ela na troca de conversa.
-        if (openId) router.replace(`/conversation/${openId}`);
-        void showDialog({ title: t('inbox.claimFailedTitle'), message: t(openId ? 'conversation.alreadyOpen' : 'conversation.alreadyOpenNoLink'), tone: 'warn' });
+        // No iPhone, abrir o aviso com a folha de ações ainda na tela trava a fila de avisos: espera ela fechar.
+        setTimeout(() => {
+          // Caixa global: o aviso desta tela sumiria junto com ela na troca de conversa.
+          if (openId) router.replace(`/conversation/${openId}`);
+          void showDialog({ title: t('inbox.claimFailedTitle'), message: t(openId ? 'conversation.alreadyOpen' : 'conversation.alreadyOpenNoLink'), tone: 'warn' });
+        }, 320);
         return;
       }
       showToast(t('conversation.actionFailed'), 'error');

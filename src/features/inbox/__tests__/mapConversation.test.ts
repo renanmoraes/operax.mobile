@@ -155,6 +155,8 @@ describe('mapApiMessage: nada de balão vazio', () => {
   it('apagada e tipo sem texto também aparecem escritos', () => {
     expect(mapApiMessage({ ...base, message_type: 'deleted', body_text: null }, 'c1').body).toBe('Mensagem apagada');
     expect(mapApiMessage({ ...base, message_type: 'unsupported', body_text: null }, 'c1').body).toBe('Mensagem sem texto');
+    // Documento ainda sem arquivo baixado: o corpo vira nome do arquivo, então não leva o texto padrão.
+    expect(mapApiMessage({ ...base, message_type: 'document', body_text: null }, 'c1').body).toBe('');
   });
 });
 

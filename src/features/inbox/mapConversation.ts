@@ -54,7 +54,7 @@ export function mediaIdFrom(m: Pick<ApiMessage, 'media_id' | 'media_url'>): stri
 }
 
 // Sem entrada aqui o balão desenha os dois tiques: o que falhou ou ainda não saiu precisa aparecer como tal.
-const STATUS: Record<string, Message['status']> = { pending: 'sending', queued: 'sending', accepted: 'sent', sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed', cancelled: 'failed' };
+const STATUS: Record<string, Message['status']> = { pending: 'sending', queued: 'sending', accepted: 'sent', sent: 'sent', delivered: 'delivered', read: 'read', played: 'read', failed: 'failed', cancelled: 'failed' };
 
 export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
   const quotable = quotableFrom(m, conversationId);
@@ -88,7 +88,7 @@ function mapApiMessageBase(m: ApiMessage, conversationId: string): Message {
     type: ['image', 'audio', 'video', 'document'].includes(type) ? type : 'text',
     // Template sem texto salvo mostra o nome; botão/lista mostram o rótulo que veio em body_text.
     // Nenhum balão fica vazio: apagada, localização sem coordenada e tipo sem texto dizem o que são.
-    body: text || caption || (m.template_name ? i18n.t('inbox:mapper.template', { name: m.template_name }) : m.media_url || m.media_id ? `[${type}]` : rawType === 'deleted' ? i18n.t('inbox:mapper.deleted') : rawType === 'location' ? i18n.t('inbox:location.title') : i18n.t('inbox:mapper.noText')),
+    body: text || caption || (m.template_name ? i18n.t('inbox:mapper.template', { name: m.template_name }) : m.media_url || m.media_id ? `[${type}]` : rawType === 'deleted' ? i18n.t('inbox:mapper.deleted') : rawType === 'location' ? i18n.t('inbox:location.title') : ['image', 'audio', 'video', 'document'].includes(type) ? '' : i18n.t('inbox:mapper.noText')),
     at: formatTime(m.created_at),
     status: STATUS[m.status ?? ''],
     caption: type !== 'text' && caption ? caption : undefined,
