@@ -16,7 +16,7 @@ Estado em 2026-11-15 (merge do PR #1 na `main`). Todas as telas funcionam com lo
 
 | Tela | Rota | Doc |
 |------|------|-----|
-| Conversa | `/conversation/[id]` | [atendimento.md](atendimento.md) — chip do número, IA (resumo e sugestões), transferir, posse |
+| Conversa | `/conversation/[id]` | [atendimento.md](atendimento.md) — chip do número, IA (resumo e sugestões), transferir, posse, mensagem citada e responder citando |
 | Contato | `/contact/[id]` | — |
 | Pacientes | `/pacientes` | — |
 | Histórico | `/(app)/history` | — |

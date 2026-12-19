@@ -1,3 +1,4 @@
+import type { ApiReplyPreview } from '@/src/shared/api/conversations.api';
 export type Channel = 'whatsapp' | 'instagram' | 'messenger' | `hub:${string}`;
 export type ConvSegment = 'active' | 'queue' | 'history';
 
@@ -43,6 +44,10 @@ export type Message = {
   otherConversation?: { channel: string | null; connectionId: string | null };
   /** Chave Pix enviada pela conversa. */
   pix?: { key: string; key_type: 'cpf' | 'cnpj' | 'phone' | 'email' | 'random' | 'copy_paste'; holder_name: string };
+  /** Mensagem que esta respondeu com o "responder" do WhatsApp (o cliente ou a equipe citou). */
+  replyTo?: ApiReplyPreview;
+  /** Como esta mensagem aparece se alguém a citar. Ausente = não dá para responder a ela (sem id da Meta, apagada, reação…). */
+  quotable?: ApiReplyPreview;
 };
 
 export type Contact = {
@@ -281,6 +286,8 @@ export const messages: Message[] = [
     type: 'text',
     body: 'Posso remarcar para quinta?',
     at: '10:42',
+    // O cliente usou o "responder" do WhatsApp na pergunta do atendente.
+    replyTo: { id: 'm2', direction: 'outbound', message_type: 'text', text: 'Claro, Maria. Qual dia fica melhor?', sent_by_user_id: 'u1' },
   },
   {
     id: 'm4',
@@ -310,6 +317,14 @@ export const messages: Message[] = [
   { id: 'm6', conversationId: 'cv5', direction: 'in', type: 'text', body: 'Vocês aceitam o meu convênio?', at: '11:12' },
   { id: 'm7', conversationId: 'cv6', direction: 'in', type: 'text', body: 'Pode me mandar o orçamento por aqui?', at: '10:58' },
 ];
+
+// No demo, toda mensagem de texto das conversas de WhatsApp pode ser citada (a API real exige o id da Meta).
+for (const m of messages) {
+  if (m.type === 'text' && !m.conversationId.startsWith('cv-') && !m.quotable) {
+    m.quotable = { id: m.id, direction: m.direction === 'in' ? 'inbound' : 'outbound', message_type: 'text', text: m.body, sent_by_user_id: m.direction === 'out' ? currentUser.id : null };
+  }
+}
+
 
 export const notifications: AppNotification[] = [
   {

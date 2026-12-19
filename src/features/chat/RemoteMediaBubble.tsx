@@ -1,8 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
+import type { ReactNode } from 'react';
 import { Linking } from 'react-native';
 import { getSignedMediaUrl } from '@/src/shared/api/media.api';
 import { openDocument, openViewer } from '@/src/features/media/viewer';
-import { MediaBubble, type ChatMediaData, type MessageStatus } from './MessageParts';
+import { MediaBubble, type BubbleA11y, type ChatMediaData, type MessageStatus } from './MessageParts';
 
 /**
  * Foto, vídeo ou documento do atendimento. A mensagem vem do servidor só com o id da mídia: busca o link assinado
@@ -16,6 +17,9 @@ export function RemoteMediaBubble({
   at,
   mine,
   status,
+  quote,
+  onLongPress,
+  a11y,
 }: {
   kind: 'image' | 'video' | 'document';
   mediaId?: string;
@@ -24,6 +28,9 @@ export function RemoteMediaBubble({
   at: string;
   mine: boolean;
   status?: MessageStatus;
+  quote?: ReactNode;
+  onLongPress?: () => void;
+  a11y?: BubbleA11y;
 }) {
   const signed = useQuery({
     queryKey: ['media-url', mediaId],
@@ -42,5 +49,5 @@ export function RemoteMediaBubble({
         else void Linking.openURL(uri);
       }
     : undefined;
-  return <MediaBubble media={media} caption={caption} at={at} mine={mine} status={status} onOpen={onOpen} />;
+  return <MediaBubble media={media} caption={caption} at={at} mine={mine} status={status} onOpen={onOpen} quote={quote} onLongPress={onLongPress} a11y={a11y} />;
 }

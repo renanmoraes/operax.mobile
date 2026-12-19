@@ -120,7 +120,8 @@ export function MicButton({ onPress, disabled }: { onPress: () => void; disabled
 }
 
 const styles = StyleSheet.create({
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 10 },
+  // `flex: 1`: ocupa a largura do campo em qualquer tela (sem isso o tamanho vinha do conteúdo e cortava o enviar em 320 px).
+  bar: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 10 },
   middle: { flex: 1, height: 48, borderRadius: 24, backgroundColor: colors.pageBg, flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.danger },
   timer: { ...text.calloutStrong, color: colors.text, fontVariant: ['tabular-nums'], minWidth: 34 },
