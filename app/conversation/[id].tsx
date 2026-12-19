@@ -30,6 +30,7 @@ import { getConversation as getMockConv, getMessages as getMockMessages, quickRe
 import { useAuth } from '@/src/features/auth/AuthContext';
 import {
   claimConversation,
+  openConversationIdFromError,
   closeConversation,
   getConversation,
   getConversationMessages,
@@ -46,6 +47,7 @@ import * as DocumentPicker from 'expo-document-picker';
 import { ActionsSheet, ConversationAction } from '@/src/features/conversation-actions/ActionsSheet';
 import { BookingSheet } from '@/src/features/conversation-actions/BookingSheet';
 import { PixCard } from '@/src/features/conversation-actions/PixCard';
+import { LocationCard } from '@/src/features/chat/LocationCard';
 import { PixSheet } from '@/src/features/conversation-actions/PixSheet';
 import { QuickRepliesSheet } from '@/src/features/conversation-actions/QuickRepliesSheet';
 import { PixData, sendPixMessage } from '@/src/shared/api/conversation-actions.api';
@@ -329,7 +331,14 @@ function ConversationScreen() {
       if (action === 'close') await closeConversation(id);
       await liveQuery.refetch();
       showToast(t('conversation.updated'));
-    } catch {
+    } catch (e) {
+      const openId = openConversationIdFromError(e);
+      if (openId) {
+        setSheet(null);
+        showToast(t('conversation.alreadyOpen'), 'error');
+        router.replace(`/conversation/${openId}`);
+        return;
+      }
       showToast(t('conversation.actionFailed'), 'error');
     }
     setSheet(null);
@@ -609,6 +618,13 @@ function ConversationScreen() {
               <Pressable onLongPress={onLongPress} delayLongPress={380} accessible={false} style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
                 <PixCard pix={item.pix} at={item.at} mine={out} status={item.status} a11y={a11y} />
               </Pressable>
+            );
+          }
+          if (item.type === 'location' && item.location) {
+            return (
+              <View style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
+                <LocationCard location={item.location} at={item.at} mine={out} status={item.status} quote={item.replyTo ? <ReplyQuote reply={item.replyTo} context={replyContext} onDark={false} onPress={jumpToMessage} onLongPress={onLongPress} /> : null} onLongPress={onLongPress} a11y={a11y} />
+              </View>
             );
           }
           if (item.type === 'audio') {

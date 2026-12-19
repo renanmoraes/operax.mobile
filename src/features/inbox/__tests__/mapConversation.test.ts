@@ -130,3 +130,30 @@ describe('conversa de marketplace', () => {
     });
   });
 });
+
+describe('mapApiMessage: nada de balão vazio', () => {
+  const base = { id: 'm9', direction: 'outbound', created_at: '2026-12-19T10:00:00Z' };
+
+  it('localização vira cartão com coordenadas, nome e endereço', () => {
+    const m = mapApiMessage({ ...base, message_type: 'location', body_text: null, location_latitude: '-19.92', location_longitude: '-43.94', location_name: 'Loja', location_address: null }, 'c1');
+    expect(m).toMatchObject({ type: 'location', body: 'Loja', location: { latitude: -19.92, longitude: -43.94, name: 'Loja' } });
+  });
+
+  it('localização sem nome nem endereço ainda diz o que é', () => {
+    const m = mapApiMessage({ ...base, message_type: 'location', body_text: null, location_latitude: '0', location_longitude: '0' }, 'c1');
+    expect(m.type).toBe('location');
+    expect(m.body).toBe('Localização');
+  });
+
+  it('coordenada ilegível ou fora da faixa não vira mapa', () => {
+    for (const [lat, lng] of [['abc', '1'], ['91', '1'], [null, null]] as const) {
+      const m = mapApiMessage({ ...base, message_type: 'location', location_latitude: lat, location_longitude: lng }, 'c1');
+      expect(m).toMatchObject({ type: 'text', body: 'Localização' });
+    }
+  });
+
+  it('apagada e tipo sem texto também aparecem escritos', () => {
+    expect(mapApiMessage({ ...base, message_type: 'deleted', body_text: null }, 'c1').body).toBe('Mensagem apagada');
+    expect(mapApiMessage({ ...base, message_type: 'unsupported', body_text: null }, 'c1').body).toBe('Mensagem sem texto');
+  });
+});

@@ -38,6 +38,7 @@ const inbox = {
     viewQueue: 'Ver fila',
     claimFailedTitle: 'Não deu para assumir',
     claimFailed: 'Não foi possível assumir agora. Tente de novo.',
+    alreadyOpen: 'Este cliente já tem um atendimento aberto. Este é ele.',
   },
   tabs: { mine: 'Minhas', queue: 'Fila', team: 'Equipe' },
   filter: {
@@ -89,6 +90,13 @@ const inbox = {
     queue: 'Fila',
     pixKey: 'Chave Pix',
     template: 'Modelo: {{name}}',
+    deleted: 'Mensagem apagada',
+    noText: 'Mensagem sem texto',
+  },
+  location: {
+    title: 'Localização',
+    open: 'Abrir no mapa',
+    a11y: 'Localização: {{place}}. Abrir no mapa',
   },
   templates: {
     guardTitle: 'Templates',
@@ -157,6 +165,7 @@ const inbox = {
     claimed: 'Atendimento assumido',
     updated: 'Atualizado',
     actionFailed: 'Falha na ação',
+    alreadyOpen: 'Este cliente já tem um atendimento aberto. Este é ele.',
     demoDocument: 'Documento (demo)',
     demoMedia: 'Mídia (demo)',
     allowCamera: 'Libere a câmera nos ajustes do celular.',

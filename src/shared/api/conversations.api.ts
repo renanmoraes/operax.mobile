@@ -76,6 +76,11 @@ export type ApiMessage = {
   deleted_at?: string | null;
   /** Mensagem que esta respondeu com o "responder" do WhatsApp (ausente = não citou nada). */
   reply_to?: ApiReplyPreview;
+  /** Só em `message_type: 'location'`. */
+  location_latitude?: string | number | null;
+  location_longitude?: string | number | null;
+  location_name?: string | null;
+  location_address?: string | null;
   payload_json?: ({ pix?: { key: string; key_type: string; holder_name: string }; caption?: string; filename?: string } & Record<string, unknown>) | null;
 };
 
@@ -124,6 +129,12 @@ export async function sendTextMessage(id: string, body: string, replyToMessageId
     ...(replyToMessageId ? { reply_to_message_id: replyToMessageId } : {}),
   });
   return data;
+}
+
+/** O servidor recusou porque o contato já tem outro atendimento em andamento: devolve o id dele. */
+export function openConversationIdFromError(error: unknown): string | null {
+  const data = (error as { response?: { data?: { code?: unknown; open_conversation_id?: unknown } } })?.response?.data;
+  return data?.code === 'CONVERSATION_ALREADY_OPEN' && typeof data.open_conversation_id === 'string' ? data.open_conversation_id : null;
 }
 
 export async function claimConversation(id: string) {

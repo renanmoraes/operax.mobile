@@ -12,7 +12,7 @@ import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { ConversationCard } from '@/src/features/inbox/ConversationCard';
 import { conversations as mockConversations } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
-import { claimConversation } from '@/src/shared/api/conversations.api';
+import { claimConversation, openConversationIdFromError } from '@/src/shared/api/conversations.api';
 import { sortForHome } from '@/src/features/inbox/sortConversations';
 import { useSocketEvents } from '@/src/shared/realtime/socket';
 import { QueueCard } from '@/src/features/queue/QueueCard';
@@ -142,6 +142,14 @@ function InboxScreen() {
       // Os números das abas são pesados no servidor: relidos por evento só quando a própria pessoa assume.
       if (mode === 'live') { refresh(); void qc.invalidateQueries({ queryKey: ['inbox-team-count'] }); }
     } catch (e) {
+      // Cliente já atendido em outra conversa: leva até ela em vez de só recusar.
+      const openId = openConversationIdFromError(e);
+      if (openId) {
+        router.push(`/conversation/${openId}`);
+        void showDialog({ title: t('inbox.claimFailedTitle'), message: t('inbox.alreadyOpen'), tone: 'warn' });
+        void queueList.refetch();
+        return;
+      }
       // Continua na Fila; explica o motivo (outra pessoa assumiu, sem conexão…).
       const status = (e as { response?: { status?: number; data?: { message?: unknown } } })?.response;
       const msg = typeof status?.data?.message === 'string' && (status?.status ?? 500) < 500 ? status.data.message : t('inbox.claimFailed');

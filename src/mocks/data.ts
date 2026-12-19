@@ -1,3 +1,4 @@
+import type { MessageLocation } from '@/src/features/chat/location';
 import type { ApiReplyPreview } from '@/src/shared/api/conversations.api';
 export type Channel = 'whatsapp' | 'instagram' | 'messenger' | `hub:${string}`;
 export type ConvSegment = 'active' | 'queue' | 'history';
@@ -27,7 +28,7 @@ export type Message = {
   id: string;
   conversationId: string;
   direction: 'in' | 'out';
-  type: 'text' | 'image' | 'audio' | 'video' | 'document' | 'pix';
+  type: 'text' | 'image' | 'audio' | 'video' | 'document' | 'pix' | 'location';
   body: string;
   at: string;
   status?: 'sent' | 'delivered' | 'read';
@@ -44,6 +45,8 @@ export type Message = {
   otherConversation?: { channel: string | null; connectionId: string | null };
   /** Chave Pix enviada pela conversa. */
   pix?: { key: string; key_type: 'cpf' | 'cnpj' | 'phone' | 'email' | 'random' | 'copy_paste'; holder_name: string };
+  /** Localização enviada pela conversa. */
+  location?: MessageLocation;
   /** Mensagem que esta respondeu com o "responder" do WhatsApp (o cliente ou a equipe citou). */
   replyTo?: ApiReplyPreview;
   /** Como esta mensagem aparece se alguém a citar. Ausente = não dá para responder a ela (sem id da Meta, apagada, reação…). */

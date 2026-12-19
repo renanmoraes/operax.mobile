@@ -40,6 +40,7 @@ const inbox: Shape<typeof pt> = {
     viewQueue: 'Ver cola',
     claimFailedTitle: 'No se pudo tomar',
     claimFailed: 'No se pudo tomar ahora. Inténtalo de nuevo.',
+    alreadyOpen: 'Este cliente ya tiene una atención abierta. Es esta.',
   },
   tabs: { mine: 'Mías', queue: 'Cola', team: 'Equipo' },
   filter: {
@@ -91,6 +92,13 @@ const inbox: Shape<typeof pt> = {
     queue: 'Cola',
     pixKey: 'Clave Pix',
     template: 'Plantilla: {{name}}',
+    deleted: 'Mensaje eliminado',
+    noText: 'Mensaje sin texto',
+  },
+  location: {
+    title: 'Ubicación',
+    open: 'Abrir en el mapa',
+    a11y: 'Ubicación: {{place}}. Abrir en el mapa',
   },
   templates: {
     guardTitle: 'Plantillas',
@@ -159,6 +167,7 @@ const inbox: Shape<typeof pt> = {
     claimed: 'Atención tomada',
     updated: 'Actualizado',
     actionFailed: 'Error en la acción',
+    alreadyOpen: 'Este cliente ya tiene una atención abierta. Es esta.',
     demoDocument: 'Documento (demo)',
     demoMedia: 'Multimedia (demo)',
     allowCamera: 'Permite la cámara en los ajustes del celular.',

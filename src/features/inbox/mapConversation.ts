@@ -3,6 +3,7 @@ import i18n, { locale } from '@/src/i18n';
 import type { ApiConversation, ApiMessage } from '@/src/shared/api/conversations.api';
 import type { Conversation, Message } from '@/src/mocks/data';
 import { quotableFrom } from '@/src/features/chat/replyTarget';
+import { locationFrom } from '@/src/features/chat/location';
 
 function formatTime(iso?: string | null): string {
   if (!iso) return '';
@@ -75,13 +76,18 @@ function mapApiMessageBase(m: ApiMessage, conversationId: string): Message {
   if (pix) {
     return { id: m.id, conversationId, direction: inbound ? 'in' : 'out', type: 'pix', body: text || i18n.t('inbox:mapper.pixKey'), at: formatTime(m.created_at), status: STATUS[m.status ?? ''], pix };
   }
+  const location = rawType === 'location' ? locationFrom(m) : undefined;
+  if (location) {
+    return { id: m.id, conversationId, direction: inbound ? 'in' : 'out', type: 'location', body: location.name || location.address || i18n.t('inbox:location.title'), at: formatTime(m.created_at), status: STATUS[m.status ?? ''], location };
+  }
   return {
     id: m.id,
     conversationId,
     direction: inbound ? 'in' : 'out',
     type: ['image', 'audio', 'video', 'document'].includes(type) ? type : 'text',
     // Template sem texto salvo mostra o nome; botão/lista mostram o rótulo que veio em body_text.
-    body: text || caption || (m.template_name ? i18n.t('inbox:mapper.template', { name: m.template_name }) : m.media_url || m.media_id ? `[${type}]` : ''),
+    // Nenhum balão fica vazio: apagada, localização sem coordenada e tipo sem texto dizem o que são.
+    body: text || caption || (m.template_name ? i18n.t('inbox:mapper.template', { name: m.template_name }) : m.media_url || m.media_id ? `[${type}]` : rawType === 'deleted' ? i18n.t('inbox:mapper.deleted') : rawType === 'location' ? i18n.t('inbox:location.title') : i18n.t('inbox:mapper.noText')),
     at: formatTime(m.created_at),
     status: STATUS[m.status ?? ''],
     caption: type !== 'text' && caption ? caption : undefined,

@@ -40,6 +40,7 @@ const inbox: Shape<typeof pt> = {
     viewQueue: 'View queue',
     claimFailedTitle: 'Couldn\'t take it',
     claimFailed: 'Couldn\'t take this one right now. Try again.',
+    alreadyOpen: 'This customer already has an open conversation. This is it.',
   },
   tabs: { mine: 'Mine', queue: 'Queue', team: 'Team' },
   filter: {
@@ -91,6 +92,13 @@ const inbox: Shape<typeof pt> = {
     queue: 'Queue',
     pixKey: 'Pix key',
     template: 'Template: {{name}}',
+    deleted: 'Message deleted',
+    noText: 'Message with no text',
+  },
+  location: {
+    title: 'Location',
+    open: 'Open in maps',
+    a11y: 'Location: {{place}}. Open in maps',
   },
   templates: {
     guardTitle: 'Templates',
@@ -159,6 +167,7 @@ const inbox: Shape<typeof pt> = {
     claimed: 'Conversation taken',
     updated: 'Updated',
     actionFailed: 'Action failed',
+    alreadyOpen: 'This customer already has an open conversation. This is it.',
     demoDocument: 'Document (demo)',
     demoMedia: 'Media (demo)',
     allowCamera: 'Allow the camera in your phone settings.',
