@@ -1,4 +1,4 @@
-# Versões do app (1.3.0 nas lojas, 1.3.1 enviada)
+# Versões do app (1.3.0 nas lojas, 1.3.1 em análise)
 
 Estado em 14/12/2026. **Android 1.3.0 (versionCode 13, commit 36536b4) enviado para produção na Google Play**; aparece na loja depois da análise da Google. A 12 foi montada sem a Zepp e não deve ser enviada. **A Apple aprovou a 1.2.0 (build 10) em 14/12/2026 e ela está na App Store.** A 1.3.0 do iPhone (build 12) foi enviada para análise em 14/12/2026 e publica sozinha ao aprovar.
 
@@ -22,7 +22,7 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 ## 1.3.1 (19/12/2026)
 
-Mesma base de telas da oitava atualização, com a mudança nativa que faltava: o link do código do e-mail (`app.operax.digital/codigo/entrar`) passa a abrir o app (`associatedDomains` no iPhone, `intentFilters` no Android). O dono autorizou em 19/12/2026 o envio às duas lojas. Daqui em diante, atualização remota precisa sair para os dois números: 1.3.1 (a `main`) e, enquanto houver gente nela, 1.3.0 (com `version` 1.3.0 no `app.json` só na hora de empacotar).
+Mesma base de telas da oitava atualização, com a mudança nativa que faltava: o link do código do e-mail (`app.operax.digital/codigo/entrar`) passa a abrir o app (`associatedDomains` no iPhone, `intentFilters` no Android). O dono autorizou em 19/12/2026 o envio às duas lojas. **Enviada em 19/12/2026:** iPhone build 14 em análise na Apple (publica sozinha ao aprovar) e Android versionCode 14 enviado para produção na Google Play. O build 13 do iPhone falhou porque o App ID não tinha Associated Domains; o recurso foi ligado pela API e o perfil de provisionamento refeito. Daqui em diante, atualização remota precisa sair para os dois números: 1.3.1 (a `main`) e, enquanto houver gente nela, 1.3.0 (com `version` 1.3.0 no `app.json` só na hora de empacotar).
 
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
