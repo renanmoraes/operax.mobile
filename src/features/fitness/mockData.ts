@@ -1,5 +1,5 @@
 import { addDays, isoDate, startOfDay } from '@/src/shared/format';
-import type { BodyCheckin, FitnessExerciseSnapshot, FitnessHistoryEntry, FitnessWorkoutView } from './types';
+import type { ActivityDetail, BodyCheckin, ChartPoint, FitnessExerciseSnapshot, FitnessHistoryEntry, FitnessWorkoutView } from './types';
 
 /** Dados de exemplo do treino (Move Studio) até existir o login mobile de cliente. */
 
@@ -158,7 +158,98 @@ export function buildHistory(): FitnessHistoryEntry[] {
       sources: back % 3 === 0 ? [{ origin: 'portal', label: 'App' }, { origin: 'garmin', label: 'Garmin', device: 'Forerunner 265' }] : [{ origin: 'portal', label: 'App' }],
     });
   }
+  // Corridas do relógio (que também foram para o Strava), com gráficos no detalhe.
+  for (const [back, seconds, meters, hr] of DEMO_RUNS) {
+    const d = addDays(today, -back);
+    out.push({
+      id: `s:demo-run-${back}`, kind: 'free', date: isoDate(d), started_at: new Date(d.getTime() + 6 * 3_600_000 + 4 * 60_000).toISOString(), title: 'Corrida', modality: 'run',
+      duration_seconds: seconds, distance_meters: meters, avg_hr: hr, energy_kcal: Math.round(meters * 0.075), effort: null, session_id: `demo-run-${back}`,
+      sources: [{ origin: 'garmin', label: 'Garmin Forerunner 265', device: 'Forerunner 265' }, { origin: 'strava', label: 'Strava' }],
+    });
+  }
+  // Natação na piscina: 11 min nadando em 40 min de relógio (pausa na borda entre as séries).
+  const swimDay = addDays(today, -3);
+  out.push({
+    id: 's:demo-swim', kind: 'free', date: isoDate(swimDay), started_at: new Date(swimDay.getTime() + 7 * 3_600_000 + 13 * 60_000).toISOString(), title: 'Natação', modality: 'swim',
+    duration_seconds: 658, distance_meters: 675, avg_hr: 133, energy_kcal: 417, effort: null, session_id: 'demo-swim',
+    sources: [{ origin: 'garmin', label: 'Garmin Forerunner 265', device: 'Forerunner 265' }, { origin: 'strava', label: 'Strava' }],
+  });
   return out;
+}
+
+/** Natação da demonstração: voltas de 25 a 100 m com descanso entre elas, ritmo por 100 m e zonas pela máxima na água. */
+export function demoSwimDetail(entry: FitnessHistoryEntry): ActivityDetail | null {
+  if (entry.modality !== 'swim') return null;
+  const laps: [number, number][] = [[100, 104], [100, 98], [50, 47], [50, 46], [100, 101], [25, 22], [25, 21], [75, 72], [100, 99], [50, 48]];
+  const rest = 150;
+  const hrMax = 167;
+  const pace: ChartPoint[] = [];
+  const hr: ChartPoint[] = [];
+  let t = 0;
+  laps.forEach(([m, s], i) => {
+    for (let k = 0; k <= 4; k++) {
+      pace.push([t + Math.round((k / 4) * s), Math.round((s / m) * 100 + (k === 2 ? -2 : 1))]);
+      hr.push([t + Math.round((k / 4) * s), Math.round(118 + 3 * i + k * 6)]);
+    }
+    t += s;
+    hr.push([t + Math.round(rest / 2), 112]);
+    t += rest;
+  });
+  const edges = [0.5, 0.6, 0.7, 0.8, 0.9, 1].map((f) => Math.round(hrMax * f));
+  // Cada ponto vale o tempo até o próximo, como no servidor; a pausa longa na borda não conta como esforço.
+  const zoneSecs = [0, 0, 0, 0, 0];
+  hr.forEach(([at, v], i) => {
+    const z = v >= edges[4] ? 4 : v >= edges[3] ? 3 : v >= edges[2] ? 2 : v >= edges[1] ? 1 : v >= edges[0] ? 0 : -1;
+    if (z >= 0) zoneSecs[z] += Math.min(Math.max((hr[i + 1]?.[0] ?? at + 1) - at, 0), 30);
+  });
+  return {
+    sport: 'swim', rate_unit: 'min_100m', seconds: t, series: { rate: pace, hr },
+    summary: { avg_hr: entry.avg_hr, max_hr: Math.max(...hr.map((p) => p[1])), elevation_gain_m: null, avg_cadence: null, avg_power: null },
+    zones: zoneSecs.map((s, i) => ({ zone: (i + 1) as 1 | 2 | 3 | 4 | 5, from_bpm: edges[i], to_bpm: edges[i + 1], seconds: Math.round(s) })), hr_max_used: hrMax,
+    splits: laps.map(([m, s], i) => ({ index: i + 1, seconds: s, distance_m: m, rate: Math.round((s / m) * 100), avg_hr: 120 + 3 * i })), split_basis: 'laps',
+  };
+}
+
+/** [dias atrás, segundos, metros, FC média] das corridas da demonstração. */
+const DEMO_RUNS: [number, number, number, number][] = [[1, 2235, 6300, 162], [5, 3010, 8120, 151]];
+
+/** Detalhe sintético de uma corrida da demonstração: ritmo, frequência, altitude e cadência que oscilam como num treino de rua. */
+export function demoRunDetail(entry: FitnessHistoryEntry): ActivityDetail | null {
+  if (entry.modality !== 'run' || !entry.duration_seconds || !entry.distance_meters) return null;
+  const total = entry.duration_seconds;
+  const meanPace = (total / entry.distance_meters) * 1000;
+  const n = 200;
+  const ts = Array.from({ length: n }, (_, i) => Math.round((i / (n - 1)) * total));
+  const wave = (i: number, a: number, f: number, ph = 0) => a * Math.sin((i / n) * Math.PI * 2 * f + ph);
+  const pace: ChartPoint[] = ts.map((t, i) => [t, Math.round(meanPace + wave(i, 14, 3) + wave(i, 6, 11, 1) + (i < 8 ? 40 - i * 5 : 0))]);
+  const hr: ChartPoint[] = ts.map((t, i) => [t, Math.round(Math.min(186, 118 + 48 * (1 - Math.exp(-i / 18)) + wave(i, 5, 3, 0.6) + i * 0.03))]);
+  const alt: ChartPoint[] = ts.map((t, i) => [t, Math.round(852 + wave(i, 9, 1.2) + wave(i, 3, 5, 2))]);
+  const cad: ChartPoint[] = ts.map((t, i) => [t, Math.round(172 + wave(i, 3, 4, 0.3))]);
+  const hrMax = 190;
+  const edges = [0.5, 0.6, 0.7, 0.8, 0.9, 1].map((f) => Math.round(hrMax * f));
+  const zoneSecs = [0, 0, 0, 0, 0];
+  hr.forEach(([, v]) => { const z = edges.findIndex((e, k) => k > 0 && v < e); zoneSecs[Math.max(0, (z === -1 ? 5 : z) - 1)] += total / n; });
+  const km = Math.floor(entry.distance_meters / 1000);
+  const splits = Array.from({ length: km }, (_, i) => {
+    const secs = Math.round(meanPace + wave(i * 20, 12, 3) + (i === 0 ? 10 : 0));
+    return { index: i + 1, seconds: secs, distance_m: 1000, rate: secs, avg_hr: Math.round(150 + i * 2.5) };
+  });
+  return {
+    sport: 'run', rate_unit: 'min_km', seconds: total, series: { rate: pace, hr, alt, cad },
+    summary: { avg_hr: entry.avg_hr, max_hr: Math.max(...hr.map((p) => p[1])), elevation_gain_m: 24, avg_cadence: 172, avg_power: null },
+    zones: zoneSecs.map((s, i) => ({ zone: (i + 1) as 1 | 2 | 3 | 4 | 5, from_bpm: edges[i], to_bpm: edges[i + 1], seconds: Math.round(s) })), hr_max_used: hrMax,
+    splits, split_basis: 'distance',
+    // A corrida de ontem foi o treino do professor: 6 km entre 5'51" e 6'42" por km, e o aluno fez 300 m a mais.
+    ...(entry.id === 's:demo-run-1'
+      ? {
+          plan: { basis: 'distance' as const, planned_meters: 6000, planned_seconds: { min: 2106, max: 2412 }, done_meters: entry.distance_meters, done_seconds: total, percent: Math.round((entry.distance_meters / 6000) * 100) },
+          planned: [
+            { index: 1, kind: 'interval' as const, planned_seconds: null, planned_meters: 6000, planned_rate: { min: 351, max: 402 }, done_seconds: 2151, done_meters: 6000, done_rate: 358, done_avg_hr: 164, seconds_diff: null, meters_diff: 0, rate_status: 'within' as const },
+            { index: 2, kind: 'extra' as const, planned_seconds: null, planned_meters: null, planned_rate: null, done_seconds: total - 2151, done_meters: entry.distance_meters - 6000, done_rate: 280, done_avg_hr: 171, seconds_diff: null, meters_diff: null, rate_status: null },
+          ],
+        }
+      : {}),
+  };
 }
 
 export function buildCheckins(): BodyCheckin[] {

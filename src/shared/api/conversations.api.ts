@@ -34,8 +34,29 @@ export type ApiConversation = {
   ai_primary_intent?: string | null;
 };
 
+/** Mensagem citada, como a linha do tempo devolve em `reply_to` (formato igual ao do site). */
+export type ApiReplyPreview = {
+  /** `null` quando a mensagem citada não está disponível para quem vê. */
+  id: string | null;
+  unavailable?: boolean;
+  direction?: string;
+  message_type?: string;
+  /** Texto ou legenda da mensagem citada. */
+  text?: string | null;
+  /** Miniatura (só imagem e figurinha). */
+  media_url?: string | null;
+  media_mime?: string | null;
+  filename?: string | null;
+  sent_by_user_id?: string | null;
+  deleted?: boolean;
+};
+
 export type ApiMessage = {
   id: string;
+  /** A linha do tempo do contato junta as conversas dele: de qual conversa e canal esta mensagem é. */
+  conversation_id?: string;
+  source_channel?: string | null;
+  source_connection_id?: string | null;
   direction?: 'inbound' | 'outbound' | string;
   type?: string;
   body?: string | null;
@@ -49,12 +70,24 @@ export type ApiMessage = {
   media_url?: string | null;
   media_mime?: string | null;
   template_name?: string | null;
+  /** Id da mensagem na Meta: sem ele a mensagem não pode ser citada numa resposta. */
+  external_message_id?: string | null;
+  sent_by_user_id?: string | null;
+  deleted_at?: string | null;
+  /** Mensagem que esta respondeu com o "responder" do WhatsApp (ausente = não citou nada). */
+  reply_to?: ApiReplyPreview;
   payload_json?: ({ pix?: { key: string; key_type: string; holder_name: string }; caption?: string; filename?: string } & Record<string, unknown>) | null;
 };
 
 export async function listConversations(params?: Record<string, unknown>) {
   const { data } = await api.get('/api/conversations', { params });
   return data as { data: ApiConversation[]; total: number; page: number; limit: number };
+}
+
+/** Contagem das abas do Atendimento; `scope: 'all'` conta a empresa inteira (precisa de `conversations:read_all`). */
+export async function getInboxViewCounts(params?: Record<string, unknown>) {
+  const { data } = await api.get('/api/conversations/view-counts', { params });
+  return data as Record<'attendance' | 'pending', { conversations: number; unread_messages: number }>;
 }
 
 export async function getMyHistory(params?: Record<string, unknown>) {
@@ -84,10 +117,11 @@ export async function markConversationRead(id: string) {
   await api.post(`/api/conversations/${id}/read`);
 }
 
-export async function sendTextMessage(id: string, body: string) {
+export async function sendTextMessage(id: string, body: string, replyToMessageId?: string | null) {
   const { data } = await api.post(`/api/conversations/${id}/messages`, {
     type: 'text',
     body,
+    ...(replyToMessageId ? { reply_to_message_id: replyToMessageId } : {}),
   });
   return data;
 }
@@ -120,10 +154,13 @@ export async function sendMediaMessage(
   conversationId: string,
   file: { uri: string; name: string; type: string },
   caption?: string,
+  replyToMessageId?: string | null,
 ) {
   const form = new FormData();
-  await appendUpload(form, 'file', file);
+  // O servidor lê o multipart em ordem: a citação e a legenda precisam vir ANTES do arquivo.
+  if (replyToMessageId) form.append('reply_to_message_id', replyToMessageId);
   if (caption) form.append('caption', caption);
+  await appendUpload(form, 'file', file);
   const { data } = await api.post(`/api/conversations/${conversationId}/messages/media`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
   });

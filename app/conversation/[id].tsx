@@ -2,15 +2,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { locale } from '@/src/i18n';
-import { useMemo, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInputInstance, View, AppState } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, type FlatListProps, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInputInstance, View, AppState, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Backdrop, Button, IconButton, IconTile, Muted } from '@/src/design-system/ui';
-import { BUBBLE_RADIUS, ChatMediaData, MediaBubble, TextWithMeta } from '@/src/features/chat/MessageParts';
+import { BUBBLE_RADIUS, type BubbleA11y, TextWithMeta } from '@/src/features/chat/MessageParts';
+import { RemoteMediaBubble } from '@/src/features/chat/RemoteMediaBubble';
 import { RemoteAudioBubble } from '@/src/features/chat/RemoteAudioBubble';
 import { MicButton, RecordingBar, useVoiceRecorder } from '@/src/features/chat/VoiceRecorder';
 import { ChatInput, focusAtEnd } from '@/src/features/chat/ChatInput';
+import { ReplyBar } from '@/src/features/chat/ReplyBar';
+import { ReplyQuote } from '@/src/features/chat/ReplyQuote';
+import { SwipeToReply } from '@/src/features/chat/SwipeToReply';
+import { canReplyNow, quoteRefused } from '@/src/features/chat/replyTarget';
+import type { ReplyPreviewContext } from '@/src/features/chat/replyPreview';
 import { QuickReplySuggestions } from '@/src/features/chat/QuickReplySuggestions';
 import { applyQuickReply, filterQuickReplies, resolveQuickReplyVariables, slashTerm } from '@/src/features/chat/quickReplyMatch';
 import { listQuickReplies } from '@/src/shared/api/quick-replies.api';
@@ -18,6 +24,8 @@ import { BottomSheet } from '@/src/design-system/BottomSheet';
 import { Toast, useToast } from '@/src/design-system/Toast';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { initialsOf } from '@/src/features/inbox/ConversationCard';
+import { firstUnreadId } from '@/src/features/chat/unreadJump';
+import { isNearBottom, newInboundAfter } from '@/src/features/chat/followLatest';
 import { getConversation as getMockConv, getMessages as getMockMessages, quickReplies as mockQuickReplies, type Message } from '@/src/mocks/data';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import {
@@ -29,8 +37,10 @@ import {
   releaseConversation,
   sendMediaMessage,
   sendTextMessage,
+  type ApiReplyPreview,
 } from '@/src/shared/api/conversations.api';
 import { mapApiConversation, mapApiMessage } from '@/src/features/inbox/mapConversation';
+import { unreadFromLists } from '@/src/features/inbox/useTeamConversations';
 import { useConversationRoom, useSocketEvents } from '@/src/shared/realtime/socket';
 import * as DocumentPicker from 'expo-document-picker';
 import { ActionsSheet, ConversationAction } from '@/src/features/conversation-actions/ActionsSheet';
@@ -47,20 +57,25 @@ import { ChannelChip, channelName, isMarketplaceChannel, useInboxConnections } f
 import { DEMO_HUB_CONTEXT, getHubConversationContext, type HubConversationContext } from '@/src/shared/api/hub.api';
 import { TransferSheet } from '@/src/features/attendance/TransferSheet';
 import { AiSummaryButton, AiSummarySheet, ReplySuggestions, useAiEnabled } from '@/src/features/attendance/AiAssist';
+import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 
 // Marketplace só recebe texto: anexo, Pix e mensagem ativa não saem pelo canal (agendar não envia nada, fica).
 const HUB_ACTIONS = new Set(['booking']);
 
-type Sheet = 'actions' | 'attach' | 'transfer' | 'quick' | 'pix' | 'booking' | 'summary' | null;
+type Sheet = 'actions' | 'attach' | 'transfer' | 'quick' | 'pix' | 'booking' | 'summary' | 'message' | null;
 
 export default function ConversationScreenGuarded() {
   const { t } = useTranslation(['inbox', 'common']);
+  const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <RequirePermission need="inbox" title={t('inbox.title')}>
-      <ConversationScreen />
+      {/* Outra conversa na mesma tela começa do zero: do fim, sem contagem nem posição herdadas. */}
+      <ConversationScreen key={id} />
     </RequirePermission>
   );
 }
+
+type ViewableInfo = Parameters<NonNullable<FlatListProps<Message>['onViewableItemsChanged']>>[0];
 
 function ConversationScreen() {
   const { t } = useTranslation(['inbox', 'common']);
@@ -83,6 +98,14 @@ function ConversationScreen() {
   const listRef = useRef<FlatList<Message>>(null);
   const voice = useVoiceRecorder();
   const [sheet, setSheet] = useState<Sheet>(null);
+  // Responder citando uma mensagem: a escolhida (barra acima do campo), a do menu de toque longo e a linha destacada ao pular até a citada.
+  const [replyTo, setReplyTo] = useState<ApiReplyPreview | null>(null);
+  const [menuMsg, setMenuMsg] = useState<Message | null>(null);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
+  const highlightTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+  }, []);
   const { toast, show } = useToast(2200);
   const { t: ta } = useTranslation('attendance');
   const aiOn = useAiEnabled();
@@ -106,7 +129,9 @@ function ConversationScreen() {
         getConversationMessages(id, 80),
       ]);
       // Só conta como lida com o app na frente (um evento em segundo plano não pode zerar o que ninguém viu).
-      if (AppState.currentState === 'active') await markConversationRead(id).catch(() => undefined);
+      // Gestor olhando a conversa de outra pessoa também não conta: apagaria o aviso de não lida de quem atende.
+      const deOutraPessoa = !!conv.assigned_user_id && conv.assigned_user_id !== user?.id;
+      if (AppState.currentState === 'active' && !deOutraPessoa) await markConversationRead(id).catch(() => undefined);
       return {
         conversation: mapApiConversation(conv, user?.id),
         messages: (page.messages ?? []).map((m) => mapApiMessage(m, id)),
@@ -139,22 +164,108 @@ function ConversationScreen() {
     mode === 'live' && !!id,
   );
 
+  // Telas estreitas: avatar menor e menos folga, para o nome e o status do contato terem espaço ao lado dos botões.
+  const { width: screenW } = useWindowDimensions();
+  const narrow = screenW < 400;
+
   const conversation = mode === 'live' ? liveQuery.data?.conversation : mockConv;
-  const thread = mode === 'live' ? liveQuery.data?.messages ?? [] : [...mockThread, ...localMsgs];
+  const allMessages = mode === 'live' ? liveQuery.data?.messages ?? [] : [...mockThread, ...localMsgs];
+  // A linha do tempo do contato junta as conversas dele (outros números e canais). Aqui vale a conversa aberta; as outras
+  // aparecem só se pedir, com o selo de onde vieram, para o mesmo aviso de um canal não parecer mensagem repetida.
+  const [showOthers, setShowOthers] = useState(false);
+  const otherCount = allMessages.filter((m) => m.otherConversation).length;
+  const thread = showOthers ? allMessages : allMessages.filter((m) => !m.otherConversation);
+  // Não lidas ao abrir: a conversa aberta sozinha não traz a contagem, então vale a da lista (que o app já tem ao tocar na
+  // conversa), guardada uma vez por conversa (a releitura de 15 s já viria zerada). As não lidas são as últimas mensagens:
+  // chegar ao fim conta como vistas. O botão leva à primeira; depois disso vira a seta para a última mensagem.
+  const [opened, setOpened] = useState<{ id: string; unread: number; seen: boolean } | null>(null);
+  if (conversation && opened?.id !== id) {
+    const fromList = unreadFromLists(qc, id);
+    setOpened({ id, unread: fromList ?? conversation.unread ?? 0, seen: false });
+  }
+  const unreadAtOpen = opened?.id === id ? opened.unread : 0;
+  const firstUnread = useMemo(() => firstUnreadId(thread, unreadAtOpen), [thread, unreadAtOpen]);
+  // A lista diz qual é a última mensagem visível (também depois da rolagem automática, que não gera evento de rolagem).
+  const [lastVisible, setLastVisible] = useState<number | null>(null);
+  const [viewability] = useState(() => ({ itemVisiblePercentThreshold: 30 }));
+  const [onViewable] = useState(() => ({ viewableItems }: ViewableInfo) => {
+    const idx = viewableItems.reduce((max, v) => Math.max(max, v.index ?? -1), -1);
+    if (idx >= 0) setLastVisible(idx);
+  });
+  const atEnd = lastVisible !== null && lastVisible >= thread.length - 1;
+  const markSeen = () => setOpened((o) => (o && !o.seen ? { ...o, seen: true } : o));
+  if (atEnd && opened && !opened.seen) setOpened({ ...opened, seen: true });
+  const pendingUnread = firstUnread && opened && !opened.seen ? unreadAtOpen : 0;
+
+  // Como no WhatsApp: perto do fim, mensagem nova (ou a lista encolher com teclado e sugestões) desce até ela; lendo as
+  // antigas, a tela fica parada e o botão conta o que chegou desde que a pessoa saiu do fim.
+  const nearBottom = useRef(true);
+  /** Envio feito por esta pessoa, neste aparelho: a mensagem dela sempre desce, mesmo lendo as antigas. */
+  const [sentHere, setSentHere] = useState(false);
+  /** Enquanto a própria tela rola até o fim, a posição no meio do caminho não conta como "a pessoa subiu". */
+  const autoScrollUntil = useRef(0);
+  const listHeight = useRef(0);
+  const [lastSeenId, setLastSeenId] = useState<string | null>(null);
+  const armFollow = () => setSentHere(true);
+  const lastId = thread[thread.length - 1]?.id ?? null;
+  const fresh = useMemo(() => newInboundAfter(thread, lastSeenId), [thread, lastSeenId]);
+  const onListScroll = (e: { nativeEvent: Parameters<typeof isNearBottom>[0] }) => {
+    const near = isNearBottom(e.nativeEvent);
+    if (!near && Date.now() < autoScrollUntil.current) return;
+    if (near === nearBottom.current) return;
+    nearBottom.current = near;
+    setLastSeenId(near ? null : lastId);
+  };
+  const followLatest = (animated: boolean) => {
+    const mine = sentHere;
+    if (!nearBottom.current && !mine) return;
+    if (mine) setSentHere(false);
+    if (mine && !nearBottom.current) {
+      nearBottom.current = true;
+      setLastSeenId(null);
+    }
+    autoScrollUntil.current = Date.now() + 800;
+    listRef.current?.scrollToEnd({ animated });
+  };
+  const jumpTo = () => {
+    // Primeiro as não lidas de quando abriu; depois as que chegaram enquanto a pessoa lia as antigas.
+    const target = pendingUnread ? firstUnread : fresh.count ? fresh.firstId : null;
+    const idx = target ? thread.findIndex((m) => m.id === target) : -1;
+    if (idx >= 0) {
+      listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.15, animated: true });
+      // Continua contando o que chegar daqui em diante.
+      setLastSeenId(lastId);
+    } else {
+      autoScrollUntil.current = Date.now() + 800;
+      listRef.current?.scrollToEnd({ animated: true });
+      setLastSeenId(null);
+    }
+    markSeen();
+  };
+  const jumpCount = pendingUnread + fresh.count;
+
   // No modo demo as ações mudam a posse só aqui; no real, a posse vem sempre do servidor.
   const [ownershipOverride, setOwnership] = useState<NonNullable<typeof conversation>['ownership'] | null>(null);
   const ownership = ownershipOverride ?? conversation?.ownership ?? 'queue';
 
   const showToast = (msg: string, tone: 'success' | 'error' = 'success') => show(msg, tone);
 
+  // A citação escolhida sai da barra assim que o envio começa (senão o que for mandado no meio do caminho sai citando
+  // a mesma mensagem, e o fim do envio apagaria uma escolha nova). Se o envio falhar, ela volta.
+  const restoreReply = (sent: ApiReplyPreview | null) => setReplyTo((current) => current ?? sent);
   const sendMut = useMutation({
-    mutationFn: async (text: string) => sendTextMessage(id, text),
+    mutationFn: async ({ text, reply }: { text: string; reply: ApiReplyPreview | null }) => sendTextMessage(id, text, reply?.id),
+    onMutate: () => setReplyTo(null),
     onSuccess: () => {
       setDraft('');
+      armFollow();
       qc.invalidateQueries({ queryKey: ['conversation', id] });
       showToast(t('conversation.sent'));
     },
-    onError: () => showToast(t('conversation.sendFailed'), 'error'),
+    onError: (e, { reply }) => {
+      restoreReply(reply);
+      showToast(quoteRefused(e, reply?.id) ? t('reply.cannotQuote') : t('conversation.sendFailed'), 'error');
+    },
   });
 
   // Marketplace (Hub Comercial): por qual loja a resposta sai, os pedidos da conversa e se o canal ainda deixa responder.
@@ -198,7 +309,9 @@ function ConversationScreen() {
       : ownership === 'queue'
         ? t('conversation.status.queue')
         : ownership === 'other'
-          ? t('conversation.status.other')
+          ? conversation.assigneeName
+            ? t('conversation.status.otherNamed', { name: conversation.assigneeName })
+            : t('conversation.status.other')
           : t('conversation.status.closed');
 
   const runAction = async (action: 'claim' | 'release' | 'close') => {
@@ -228,6 +341,13 @@ function ConversationScreen() {
       showToast(kind === 'document' ? t('conversation.demoDocument') : t('conversation.demoMedia'));
       return;
     }
+    let reply: ApiReplyPreview | null = null;
+    // Só depois de escolher o arquivo: quem desiste no seletor continua respondendo.
+    const takeReply = () => {
+      reply = activeReply;
+      setReplyTo(null);
+      return reply?.id;
+    };
     try {
       if (kind === 'image' || kind === 'camera') {
         if (kind === 'camera') {
@@ -245,25 +365,38 @@ function ConversationScreen() {
             });
         if (res.canceled || !res.assets?.[0]) return;
         const asset = res.assets[0];
-        await sendMediaMessage(id, {
-          uri: asset.uri,
-          name: asset.fileName || `media.${asset.mimeType?.includes('video') ? 'mp4' : 'jpg'}`,
-          type: asset.mimeType || 'image/jpeg',
-        });
+        await sendMediaMessage(
+          id,
+          {
+            uri: asset.uri,
+            name: asset.fileName || `media.${asset.mimeType?.includes('video') ? 'mp4' : 'jpg'}`,
+            type: asset.mimeType || 'image/jpeg',
+          },
+          undefined,
+          takeReply(),
+        );
       } else {
         const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
         if (res.canceled || !res.assets?.[0]) return;
         const asset = res.assets[0];
-        await sendMediaMessage(id, {
-          uri: asset.uri,
-          name: asset.name,
-          type: asset.mimeType || 'application/octet-stream',
-        });
+        await sendMediaMessage(
+          id,
+          {
+            uri: asset.uri,
+            name: asset.name,
+            type: asset.mimeType || 'application/octet-stream',
+          },
+          undefined,
+          takeReply(),
+        );
       }
+      armFollow();
       await liveQuery.refetch();
       showToast(t('conversation.mediaSent'));
-    } catch {
-      showToast(t('conversation.mediaFailed'), 'error');
+    } catch (e) {
+      const sent = reply as ApiReplyPreview | null;
+      restoreReply(sent);
+      showToast(quoteRefused(e, sent?.id) ? t('reply.cannotQuote') : t('conversation.mediaFailed'), 'error');
     }
   };
 
@@ -271,6 +404,48 @@ function ConversationScreen() {
   const canSend = can('sendMessage');
   const hubName = isHub ? channelName(conversation.channel) : '';
   const canCompose = canSend && conversation.within24h && ownership === 'mine' && !hubClosed;
+  // Responder citando uma mensagem (o "responder" do WhatsApp): só onde o campo de mensagem está liberado e o canal aceita citação.
+  const replyEnabled = canReplyNow({ channel: conversation.channel, canCompose, isHub });
+  // Janela fechou ou a conversa mudou de dono com a barra aberta: a resposta escolhida sai de cena.
+  if (replyTo && !replyEnabled) setReplyTo(null);
+  const activeReply = replyEnabled ? replyTo : null;
+  const replyContext: ReplyPreviewContext = {
+    contactName: conversation.contactName,
+    currentUserId: user?.id,
+    teamUserNamesById: conversation.assigneeId && conversation.assigneeName ? new Map([[conversation.assigneeId, conversation.assigneeName]]) : undefined,
+  };
+  const startReply = (m: Message) => {
+    if (!m.quotable || !replyEnabled) return;
+    // Vindo do menu, o teclado só abre depois de a folha fechar (no iPhone o foco pedido durante o fechamento se perde).
+    const fromMenu = sheet === 'message';
+    setSheet(null);
+    setMenuMsg(null);
+    setReplyTo(m.quotable);
+    if (fromMenu) setTimeout(() => focusAtEnd(inputRef.current, draft), 320);
+    else focusAtEnd(inputRef.current, draft);
+  };
+  const openMessageMenu = (m: Message) => {
+    if (!m.quotable || !replyEnabled) return;
+    setMenuMsg(m);
+    setSheet('message');
+  };
+  /** Toque na citação: leva até a mensagem original, se ela está carregada na tela, e a destaca por um instante. */
+  const jumpToMessage = (messageId: string) => {
+    const idx = thread.findIndex((m) => m.id === messageId);
+    if (idx < 0) {
+      show(t('reply.notLoaded'), 'info');
+      return;
+    }
+    // Quem pulou está lendo as antigas: a lista não pode voltar ao fim quando a barra, o teclado ou uma mensagem nova
+    // mudarem o tamanho dela.
+    autoScrollUntil.current = 0;
+    nearBottom.current = false;
+    setLastSeenId(lastId);
+    listRef.current?.scrollToIndex({ index: idx, viewPosition: 0.35, animated: true });
+    setHighlightId(messageId);
+    if (highlightTimer.current) clearTimeout(highlightTimer.current);
+    highlightTimer.current = setTimeout(() => setHighlightId(null), 1600);
+  };
   const composeBlock = hubClosed
     ? t('conversation.hub.closed', { channel: hubName })
     : !conversation.within24h
@@ -293,6 +468,7 @@ function ConversationScreen() {
     try {
       await sendPixMessage(id, pix);
       setSheet(null);
+      armFollow();
       await liveQuery.refetch();
       showToast(t('conversation.pixSent'));
     } catch {
@@ -345,7 +521,8 @@ function ConversationScreen() {
           : t('conversation.hub.orders', { count: hubOrders.length });
   const hubDetail = hubContext ? [hubKindLabel[hubContext.thread_kind], hubOrderText].filter(Boolean).join(' · ') : null;
 
-  const appendLocal = (m: Omit<Message, 'id' | 'conversationId' | 'direction' | 'at' | 'status'>) =>
+  const appendLocal = (m: Omit<Message, 'id' | 'conversationId' | 'direction' | 'at' | 'status'>) => {
+    armFollow();
     setLocalMsgs((prev) => [
       ...prev,
       {
@@ -357,6 +534,7 @@ function ConversationScreen() {
         ...m,
       },
     ]);
+  };
 
   const startVoice = async () => {
     if (!canCompose) return;
@@ -367,48 +545,153 @@ function ConversationScreen() {
   const sendVoice = async () => {
     const audio = await voice.stop();
     if (!audio) return;
+    const reply = activeReply;
+    setReplyTo(null);
     if (mode === 'mock') {
-      appendLocal({ type: 'audio', body: t('conversation.audio'), audioUri: audio.uri, durationS: audio.durationS });
+      appendLocal({ type: 'audio', body: t('conversation.audio'), audioUri: audio.uri, durationS: audio.durationS, ...(reply ? { replyTo: reply } : {}) });
       return;
     }
     try {
-      await sendMediaMessage(id, {
-        uri: audio.uri,
-        name: Platform.OS === 'web' ? 'audio.webm' : 'audio.m4a',
-        type: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4',
-      });
+      await sendMediaMessage(
+        id,
+        {
+          uri: audio.uri,
+          name: Platform.OS === 'web' ? 'audio.webm' : 'audio.m4a',
+          type: Platform.OS === 'web' ? 'audio/webm' : 'audio/mp4',
+        },
+        undefined,
+        reply?.id,
+      );
+      armFollow();
       await liveQuery.refetch();
-    } catch {
-      showToast(t('conversation.audioFailed'), 'error');
+    } catch (e) {
+      restoreReply(reply);
+      showToast(quoteRefused(e, reply?.id) ? t('reply.cannotQuote') : t('conversation.audioFailed'), 'error');
     }
+  };
+
+  // Uma mensagem. As de outro número ou canal do contato (quando mostradas) levam o selo de onde vieram.
+  const renderBubble = ({ item }: { item: Message }) => {
+          const out = item.direction === 'out';
+          // Dá para responder a esta mensagem? Então o toque longo abre o menu (Responder); o arrastar fica no SwipeToReply.
+          const quotable = replyEnabled && !!item.quotable;
+          const onLongPress = quotable ? () => openMessageMenu(item) : undefined;
+          // A mensagem que este balão respondeu, no alto dele.
+          const quote = item.replyTo ? <ReplyQuote reply={item.replyTo} context={replyContext} onDark={out} onPress={jumpToMessage} onLongPress={onLongPress} /> : null;
+          // Leitor de tela: o balão é um item só, então "Responder" e "Ir para a mensagem citada" viram ações dele.
+          const citedId = item.replyTo?.id;
+          const a11y: BubbleA11y | undefined = quotable
+            ? {
+                accessibilityActions: [{ name: 'reply', label: t('reply.action') }, ...(citedId ? [{ name: 'cited', label: t('reply.jumpAction') }] : [])],
+                onAccessibilityAction: (e) => (e.nativeEvent.actionName === 'cited' && citedId ? jumpToMessage(citedId) : startReply(item)),
+              }
+            : undefined;
+          if (item.type === 'image' || item.type === 'video' || item.type === 'document') {
+            return (
+              <View style={{ alignSelf: out ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
+                <RemoteMediaBubble
+                  kind={item.type}
+                  mediaId={item.mediaId}
+                  fileName={item.fileName ?? item.body}
+                  caption={item.caption}
+                  at={item.at}
+                  mine={out}
+                  status={item.status}
+                  quote={quote}
+                  onLongPress={onLongPress}
+                  a11y={a11y}
+                />
+              </View>
+            );
+          }
+          if (item.type === 'pix' && item.pix) {
+            return (
+              <Pressable onLongPress={onLongPress} delayLongPress={380} accessible={false} style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
+                <PixCard pix={item.pix} at={item.at} mine={out} status={item.status} a11y={a11y} />
+              </Pressable>
+            );
+          }
+          if (item.type === 'audio') {
+            return (
+              <Pressable onLongPress={onLongPress} delayLongPress={380} accessible={false} style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
+                <RemoteAudioBubble id={item.id} localUri={item.audioUri} mediaId={item.mediaId} durationS={item.durationS} at={item.at} mine={out} status={item.status} quote={quote} onLongPress={onLongPress} a11y={a11y} />
+              </Pressable>
+            );
+          }
+          return (
+            <Pressable
+              onLongPress={onLongPress}
+              delayLongPress={380}
+              accessible={!!onLongPress}
+              {...a11y}
+              style={[styles.bubble, out ? styles.bubbleOut : styles.bubbleIn]}
+            >
+              {quote}
+              <TextWithMeta at={item.at} mine={out} status={item.status} tone={out ? 'onBubbleMine' : 'onBubbleTheirs'} style={[styles.bubbleText, out && { color: '#fff' }]}>
+                {item.body}
+              </TextWithMeta>
+            </Pressable>
+          );
+  };
+  // Arrastar o balão para o meio da tela responde a ele (só onde dá para responder).
+  const renderBody = ({ item }: { item: Message }) => (
+    <SwipeToReply direction={item.direction === 'out' ? -1 : 1} enabled={replyEnabled && !!item.quotable} onReply={() => startReply(item)} highlighted={highlightId === item.id}>
+      {renderBubble({ item })}
+    </SwipeToReply>
+  );
+  const renderMessage = ({ item }: { item: Message }) => {
+    const body = renderBody({ item });
+    // Linha que marca onde começam as não lidas, para quem chega por aqui saber de onde ler.
+    const el = item.id === firstUnread ? (
+      <View style={{ gap: 8 }}>
+        <View style={styles.unreadDivider} accessibilityRole="header">
+          <View style={styles.unreadLine} />
+          <Text style={styles.unreadDividerText}>{t('conversation.unreadDivider', { count: unreadAtOpen })}</Text>
+          <View style={styles.unreadLine} />
+        </View>
+        {body}
+      </View>
+    ) : body;
+    if (!item.otherConversation) return el;
+    const conn = item.otherConversation.connectionId ? connections.byId.get(item.otherConversation.connectionId) ?? null : null;
+    return (
+      <View style={{ gap: 4, alignItems: item.direction === 'out' ? 'flex-end' : 'flex-start' }}>
+        <ChannelChip connection={conn} channel={item.otherConversation.channel} size="xs" />
+        {el}
+      </View>
+    );
   };
 
   return (
     // O campo de mensagem sobe junto com o teclado do iPhone (sem esconder o texto e o enviar).
-    <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <KeyboardAvoidingView style={styles.root} behavior={KEYBOARD_BEHAVIOR}>
       <Backdrop variant="chat" />
-      <View style={[styles.topBar, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.topBar, { paddingTop: insets.top + 8 }, narrow && { paddingHorizontal: 8, gap: 4 }]}>
         <IconButton icon="chevron-back" accessibilityLabel={t('common:actions.back')} onPress={() => router.back()} />
         <Pressable
-          style={styles.contactBlock}
+          style={[styles.contactBlock, narrow && { gap: 8 }]}
           onPress={() => conversation.contactId && router.push(`/contact/${conversation.contactId}`)}
           accessibilityRole="button"
           accessibilityLabel={t('conversation.viewContact')}
         >
-          <Avatar initials={initialsOf(conversation.contactName)} size={42} />
+          <Avatar initials={initialsOf(conversation.contactName)} size={narrow ? 36 : 42} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={styles.contactName} numberOfLines={1}>{conversation.contactName}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
+            {/* Em tela estreita o status quebra para baixo do canal em vez de se atropelar. */}
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6, rowGap: 3, marginTop: 2 }}>
               {/* Vários números: por qual deles o cliente está falando (a resposta sai por ele). */}
               {isHub ? (
                 <ChannelChip channel={conversation.channel} size="xs" />
               ) : connections.multi && connection ? (
                 <ChannelChip connection={connection} size="xs" />
               ) : null}
-              <View style={[styles.statusDot, ownership === 'mine' ? { backgroundColor: colors.success } : ownership === 'queue' ? { backgroundColor: colors.warn } : null]} />
-              <Muted numberOfLines={1} style={{ fontSize: 12.5 }}>
-                {conversation.queue} · {statusLabel}
-              </Muted>
+              {/* O ponto e o texto andam juntos: nome de atendente comprido corta, não empurra o ponto para outra linha. */}
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%', flexShrink: 1 }}>
+                <View style={[styles.statusDot, ownership === 'mine' ? { backgroundColor: colors.success } : ownership === 'queue' ? { backgroundColor: colors.warn } : null]} />
+                <Muted numberOfLines={1} style={{ fontSize: 12.5, flexShrink: 1 }}>
+                  {conversation.queue} · {statusLabel}
+                </Muted>
+              </View>
             </View>
           </View>
         </Pressable>
@@ -462,46 +745,52 @@ function ConversationScreen() {
         </View>
       ) : null}
 
+      <View style={styles.listWrap}>
       <FlatList
         ref={listRef}
-        onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: true })}
+        onContentSizeChange={() => followLatest(true)}
+        onLayout={(e) => {
+          const h = e.nativeEvent.layout.height;
+          if (h !== listHeight.current) {
+            listHeight.current = h;
+            followLatest(false);
+          }
+        }}
+        onScroll={onListScroll}
+        scrollEventThrottle={16}
+        viewabilityConfig={viewability}
+        onViewableItemsChanged={onViewable}
+        onScrollToIndexFailed={(info) => {
+          // Item ainda não medido: chega perto pela altura média e tenta de novo.
+          listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
+          setTimeout(() => listRef.current?.scrollToIndex({ index: info.index, viewPosition: 0.15, animated: true }), 120);
+        }}
         data={thread}
         keyExtractor={(m) => m.id}
+        ListHeaderComponent={
+          otherCount > 0 ? (
+            <Pressable onPress={() => setShowOthers((v) => !v)} accessibilityRole="button" accessibilityState={{ expanded: showOthers }} style={styles.othersToggle}>
+              <Ionicons name={showOthers ? 'eye-off-outline' : 'git-network-outline'} size={15} color={colors.textSoft} />
+              <Text style={styles.othersText}>{showOthers ? t('conversation.hideOthers') : t('conversation.showOthers', { count: otherCount })}</Text>
+            </Pressable>
+          ) : undefined
+        }
         contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 14, gap: 8, paddingBottom: 16 }}
-        renderItem={({ item }) => {
-          const out = item.direction === 'out';
-          if (item.type === 'image' || item.type === 'video' || item.type === 'document') {
-            const media: ChatMediaData =
-              item.type === 'document' ? { kind: 'document', name: item.fileName ?? item.body } : { kind: item.type };
-            return (
-              <View style={{ alignSelf: out ? 'flex-end' : 'flex-start', maxWidth: '82%' }}>
-                <MediaBubble media={media} caption={item.caption} at={item.at} mine={out} status={item.status} />
-              </View>
-            );
-          }
-          if (item.type === 'pix' && item.pix) {
-            return (
-              <View style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
-                <PixCard pix={item.pix} at={item.at} mine={out} status={item.status} />
-              </View>
-            );
-          }
-          if (item.type === 'audio') {
-            return (
-              <View style={{ alignSelf: out ? 'flex-end' : 'flex-start' }}>
-                <RemoteAudioBubble id={item.id} localUri={item.audioUri} mediaId={item.mediaId} durationS={item.durationS} at={item.at} mine={out} status={item.status} />
-              </View>
-            );
-          }
-          return (
-            <View style={[styles.bubble, out ? styles.bubbleOut : styles.bubbleIn]}>
-              <TextWithMeta at={item.at} mine={out} status={item.status} tone={out ? 'onBubbleMine' : 'onBubbleTheirs'} style={[styles.bubbleText, out && { color: '#fff' }]}>
-                {item.body}
-              </TextWithMeta>
-            </View>
-          );
-        }}
+        renderItem={renderMessage}
       />
+      {(lastVisible !== null && !atEnd) || fresh.count > 0 ? (
+        <Pressable
+          onPress={jumpTo}
+          style={[styles.jump, jumpCount > 0 && styles.jumpUnread]}
+          accessibilityRole="button"
+          accessibilityLabel={jumpCount > 0 ? t('conversation.unreadJump', { count: jumpCount }) : t('conversation.jumpLatest')}
+          hitSlop={8}
+        >
+          {jumpCount > 0 ? <Text style={styles.jumpText}>{t('conversation.unreadJump', { count: jumpCount })}</Text> : null}
+          <Ionicons name="chevron-down" size={18} color={jumpCount > 0 ? '#fff' : colors.primary} />
+        </Pressable>
+      ) : null}
+      </View>
 
       {qrTerm !== null && canCompose && !voice.recording ? (
         <QuickReplySuggestions
@@ -534,11 +823,16 @@ function ConversationScreen() {
           <Text style={styles.readOnlyText}>{t('conversation.readOnly')}</Text>
         </View>
       ) : voice.recording ? (
-        <View style={[styles.composer, { paddingHorizontal: 0, paddingTop: 0 }]}>
+        <>
+        {activeReply ? <ReplyBar reply={activeReply} context={replyContext} onCancel={() => setReplyTo(null)} /> : null}
+        <View style={[styles.composer, { paddingHorizontal: 0, paddingTop: 0 }, activeReply && styles.composerUnderReply]}>
           <RecordingBar elapsedS={voice.elapsedS} levels={voice.levels} onCancel={() => void voice.cancel()} onSend={() => void sendVoice()} bottomInset={Math.max(insets.bottom, 12)} />
         </View>
+        </>
       ) : (
-        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }]}>
+        <>
+        {activeReply ? <ReplyBar reply={activeReply} context={replyContext} onCancel={() => setReplyTo(null)} /> : null}
+        <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }, activeReply && styles.composerUnderReply]}>
           {actions.length ? (
           <Pressable
             onPress={() => setSheet('attach')}
@@ -579,11 +873,12 @@ function ConversationScreen() {
               onPress={() => {
                 if (!draft.trim() || !canCompose) return;
                 if (mode === 'mock') {
-                  appendLocal({ type: 'text', body: draft.trim() });
+                  appendLocal({ type: 'text', body: draft.trim(), ...(activeReply ? { replyTo: activeReply } : {}) });
                   setDraft('');
+                  setReplyTo(null);
                   return;
                 }
-                sendMut.mutate(draft.trim());
+                sendMut.mutate({ text: draft.trim(), reply: activeReply });
               }}
               style={[styles.send, (!canCompose || !draft.trim()) && { opacity: 0.45 }]}
               accessibilityRole="button"
@@ -595,6 +890,7 @@ function ConversationScreen() {
             <MicButton onPress={() => void startVoice()} />
           )}
         </View>
+        </>
       )}
 
       <Toast toast={toast} />
@@ -631,6 +927,11 @@ function ConversationScreen() {
         }}
         onError={(msg) => show(msg, 'error')}
       />
+
+      <BottomSheet visible={sheet === 'message'} onClose={() => setSheet(null)} title={t('reply.menuTitle')}>
+        {menuMsg?.quotable ? <ReplyQuote reply={menuMsg.quotable} context={replyContext} flush /> : null}
+        <Button label={t('reply.action')} onPress={() => menuMsg && startReply(menuMsg)} />
+      </BottomSheet>
 
       <AiSummarySheet visible={sheet === 'summary'} onClose={() => setSheet(null)} conversationId={id} raw={liveQuery.data?.raw} onChanged={() => void liveQuery.refetch()} />
 
@@ -699,6 +1000,8 @@ const styles = StyleSheet.create({
   contactBlock: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10, minWidth: 0 },
   contactName: { ...text.section, color: colors.text },
   statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#9aa6bd' },
+  othersToggle: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 6, paddingHorizontal: 12, borderRadius: 999, backgroundColor: '#eef1f6', marginBottom: 6 },
+  othersText: { fontFamily: typography.fontFamilyMedium, fontSize: 12.5, color: colors.textSoft },
   windowBanner: {
     marginHorizontal: 16,
     marginTop: 12,
@@ -711,6 +1014,27 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   windowText: { flex: 1, fontFamily: typography.fontFamilyMedium, fontSize: 13, lineHeight: 18, color: colors.warnText },
+  listWrap: { flex: 1 },
+  jump: {
+    position: 'absolute',
+    right: 16,
+    bottom: 12,
+    minWidth: 40,
+    height: 40,
+    borderRadius: 20,
+    paddingHorizontal: 11,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    backgroundColor: colors.cardBg,
+    ...shadows.card,
+  },
+  jumpUnread: { backgroundColor: colors.primary, paddingHorizontal: 14 },
+  jumpText: { fontFamily: typography.fontFamilySemiBold, fontSize: 13, color: '#fff' },
+  unreadDivider: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 },
+  unreadLine: { flex: 1, height: StyleSheet.hairlineWidth * 2, backgroundColor: colors.primary, opacity: 0.35 },
+  unreadDividerText: { fontFamily: typography.fontFamilySemiBold, fontSize: 12, color: colors.primary },
   claimBanner: {
     marginHorizontal: 16,
     marginTop: 12,
@@ -762,6 +1086,8 @@ const styles = StyleSheet.create({
     backgroundColor: colors.cardBg,
     ...shadows.nav,
   },
+  /** Com a barra "Respondendo a" em cima, o campo cola nela: sem canto arredondado nem sombra própria. */
+  composerUnderReply: { borderTopLeftRadius: 0, borderTopRightRadius: 0, shadowOpacity: 0, elevation: 0 },
   attachBtn: {
     width: 44,
     height: 44,

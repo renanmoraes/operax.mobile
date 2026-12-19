@@ -81,11 +81,25 @@ export interface FitnessEnduranceStep {
   target?: { type: 'hr_zone' | 'hr_percent' | 'ftp_percent' | 'pace_percent' | 'pace' | 'rpe' | 'cadence'; min: number; max?: number };
 }
 
+/** Alvo já com o número do aluno, calculado pelo servidor. `open`: sem limite do lado rápido (Z5), e `min` é o ritmo mais lento. */
+export type FitnessTargetResolution =
+  | { status: 'resolved'; min: number; max?: number; unit: 'bpm' | 'W' | 's/km' | 's/100m'; open?: true }
+  | { status: 'unavailable'; reason: string; message: string };
+/** Por caminho no treino: `parts.0.steps.2.target`, e `parts.0.steps.2.steps.1.target` dentro das repetições. */
+export interface FitnessTargetResolutions {
+  method: string;
+  targets: Record<string, FitnessTargetResolution>;
+}
+
 export interface FitnessSchedule {
   mode: 'daily' | 'weekly' | 'once';
   starts_on: string;
   ends_on?: string;
   weekdays?: number[];
+  /** Semanas alternadas: 'a' vale na semana de `starts_on` e nas de 2 em 2; 'b' nas outras. */
+  week_parity?: 'a' | 'b';
+  /** Treino que se repete: ocorrências que o aluno passou para outro dia, `{ dia da série: dia novo }`. */
+  moved?: Record<string, string>;
   timezone: string;
 }
 
@@ -102,6 +116,7 @@ export interface FitnessWorkoutView {
   schedule: FitnessSchedule;
   parts: FitnessPart[];
   exercise_snapshots: FitnessExerciseSnapshot[];
+  target_resolutions?: FitnessTargetResolutions;
   contact_name?: string | null;
   created_at: string;
   updated_at: string;
@@ -169,7 +184,7 @@ export interface FitnessResultView {
   created_at: string;
 }
 
-export type FitnessHistoryOrigin = 'portal' | 'equipe' | 'garmin' | 'strava' | 'polar' | 'celular';
+export type FitnessHistoryOrigin = 'portal' | 'equipe' | 'garmin' | 'strava' | 'polar' | 'zepp' | 'coros' | 'celular';
 
 /** Trilha da gravação: segundos desde a largada, metros acumulados e, com GPS, o caminho (latitude, longitude, altitude). */
 export type RecordingTrack = { t: number[]; dist: number[]; lat?: number[]; lon?: number[]; alt?: (number | null)[] };
@@ -199,15 +214,53 @@ export interface FreeActivityBody {
   recording?: { track?: RecordingTrack };
 }
 
-/** GET /history/entry/detail — o caminho, as parciais e o resumo da sessão gravada. */
+/** Séries do gráfico do treino: frequência, ritmo (ou velocidade), altitude, cadência e potência. */
+export type SeriesKey = 'hr' | 'rate' | 'alt' | 'cad' | 'pw';
+/** Ponto do gráfico: segundos desde a largada e o valor. */
+export type ChartPoint = [number, number];
+
+/** GET /history/entry/detail — o caminho, as parciais, os gráficos e o resumo da sessão gravada. */
 export interface ActivityDetail {
   sport: string | null;
   route?: [number, number][];
   rate_unit: 'min_km' | 'min_100m' | 'min_500m' | 'kmh';
   seconds: number;
+  /** Até 240 pontos por série; só vem a série que o aparelho mediu. Ausente em versões antigas da API. */
+  series?: Partial<Record<SeriesKey, ChartPoint[]>>;
+  /** Tempo em cada zona de frequência; null sem frequência ou sem saber a máxima do aluno. */
+  zones?: { zone: 1 | 2 | 3 | 4 | 5; from_bpm: number; to_bpm: number; seconds: number }[] | null;
+  hr_max_used?: number | null;
   summary: { avg_hr: number | null; max_hr: number | null; elevation_gain_m: number | null; avg_cadence: number | null; avg_power: number | null };
   splits: { index: number; seconds: number; distance_m: number | null; rate: number | null; avg_hr: number | null }[];
   split_basis: 'laps' | 'distance' | null;
+  /** Treino prescrito: cada etapa pedida ao lado da volta feita (`extra`: volta depois da última etapa). */
+  planned?: PlannedRow[];
+  /** Treino prescrito: total pedido x feito e o percentual (passa de 100 quando fez a mais). */
+  plan?: PlanSummary;
+}
+
+export interface PlannedRow {
+  index: number;
+  kind: 'warmup' | 'interval' | 'recovery' | 'cooldown' | 'rest' | 'extra';
+  planned_seconds: number | null;
+  planned_meters: number | null;
+  planned_rate: { min: number; max: number | null } | null;
+  done_seconds: number;
+  done_meters: number | null;
+  done_rate: number | null;
+  done_avg_hr: number | null;
+  seconds_diff: number | null;
+  meters_diff: number | null;
+  rate_status: 'within' | 'faster' | 'slower' | null;
+}
+
+export interface PlanSummary {
+  basis: 'distance' | 'time';
+  planned_meters: number | null;
+  planned_seconds: { min: number; max: number } | null;
+  done_meters: number | null;
+  done_seconds: number | null;
+  percent: number | null;
 }
 
 export interface FitnessHistoryEntry {
@@ -220,6 +273,8 @@ export interface FitnessHistoryEntry {
   duration_seconds: number | null;
   distance_meters: number | null;
   avg_hr: number | null;
+  /** Calorias que o relógio ou o Saúde do celular mediram. Ausente em versões antigas da API. */
+  energy_kcal?: number | null;
   effort: number | null;
   volume_kg?: number;
   sets_done?: number;
@@ -268,10 +323,12 @@ export interface ProviderView {
   last_sync_at: string | null;
   last_error: string | null;
   imported: number;
-  /** O provedor recebe treino do Operax (Garmin). Ausente em versões antigas da API. */
+  /** O provedor recebe treino do Operax (Garmin, Zepp). Ausente em versões antigas da API. */
   can_push?: boolean;
   /** Preferências de envio ao relógio do aluno: mandar sozinho e quais tipos de treino. */
   push?: WatchPushPrefs | null;
+  /** O aluno precisa autorizar antes de conectar (Zepp): o app abre a folha de consentimento. */
+  needs_consent?: boolean;
 }
 
 /** Tipos de treino que podem ir para o relógio (corrida, bike, natação e remo são resistência; funcional junta metcon e hyrox). */
@@ -293,6 +350,9 @@ export interface ImportedSessionView {
   status: 'imported' | 'unmatched';
   sources: { provider: string; device: string | null; duration_seconds: number | null; distance_meters: number | null; avg_hr: number | null }[];
 }
+
+/** Avaliação física com a foto do registro corporal (só o demonstrativo tem foto). */
+export type BodyAssessment = import('@/src/features/portal/assessments').AssessmentView & { photo_uri?: string | null };
 
 /** Registros corporais (peso, medidas, fotos de evolução) — visão do app; ainda sem rota no portal. */
 export interface BodyCheckin {

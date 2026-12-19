@@ -9,15 +9,22 @@ import { colors, radii, shadows, text, typography } from '@/src/design-system/to
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AccountSwitcher } from '@/src/features/auth/AccountSwitcher';
 import { useClientCapabilities, useCompanies } from '@/src/features/client/useClientData';
+import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
+import { connectedBrands } from '@/src/features/fitness/integrations';
 import { useProviders } from '@/src/features/fitness/connections';
 import { providerDisplayName } from '@/src/features/fitness/brands';
 import { useFitnessSummary } from '@/src/features/fitness/useFitness';
 import { useAchievementLevel } from '@/src/features/fitness/achievements';
 import { pushTargetFor, usePermissions } from '@/src/features/permissions/permissions';
+import { confirmDialog } from '@/src/design-system/Dialog';
+import { portalLogoutAll } from '@/src/shared/api/portal.api';
 import { appVersionLabel } from '@/src/shared/updates/appVersion';
 
 export default function ClientPerfilScreen() {
   const { t } = useTranslation('client');
+  const { t: tAuth } = useTranslation('auth');
+  const { t: tp } = useTranslation('portal');
   const insets = useSafeAreaInsets();
   const { user, logout, switchTenant, mode } = useAuth();
   const { data: companies } = useCompanies();
@@ -26,12 +33,13 @@ export default function ClientPerfilScreen() {
   // Relógios é do Fitness: empresa sem Fitness não vê a linha nem consulta as conexões.
   const caps = useClientCapabilities();
   const { data: providers } = useProviders(caps.training);
+  const { data: health } = useHealthState();
   const { states, request } = usePermissions(['notifications'], pushTargetFor(mode, 'client')); // aluno com login real: o aparelho recebe push do portal
   const client = user?.kind === 'client' ? user : null;
   const memberships = client?.memberships ?? [];
   const secondaryLine = client?.email || client?.phone || '—';
   const initials = (client?.name ?? 'C').split(' ').map((w) => w[0]).slice(0, 2).join('');
-  const connected = providers?.filter((p) => p.connected).map((p) => providerDisplayName(p.id, p.label)) ?? [];
+  const connected = connectedBrands(providers, health, HEALTH_PLATFORM).map((p) => providerDisplayName(p.id, p.label));
   const notif = states.notifications;
 
   return (
@@ -93,7 +101,7 @@ export default function ClientPerfilScreen() {
           <SettingsGroup>
             <SettingsRow
               icon="notifications-outline"
-              title={t('profile.notifications')}
+              title={t('profile.notifPrivacy')}
               subtitle={notif === 'granted' ? t('profile.notifOn') : notif === 'unavailable' ? t('profile.notifPhoneOnly') : t('profile.notifOff')}
               subtitleTone={notif === 'granted' ? 'success' : undefined}
               right={notif === 'undetermined' || notif === 'denied' ? <Button label={t('onboarding.enable')} compact onPress={() => void request('notifications')} /> : undefined}
@@ -109,7 +117,41 @@ export default function ClientPerfilScreen() {
                 onPress={() => router.push('/cliente/relogios')}
               />
             ) : null}
-            <SettingsRow icon="shield-checkmark-outline" title={t('profile.privacy')} subtitle={t('profile.privacySub')} onPress={() => router.push('/cliente/permissoes')} />
+            {client?.account?.hasIdentity && client.account.email !== undefined ? (
+              <SettingsRow
+                icon="mail-outline"
+                title={tAuth(client.account.email ? 'email.accountTitle' : 'email.addTitle')}
+                subtitle={client.account.email ?? tAuth('email.rowSub')}
+                onPress={client.account.email ? undefined : () => router.push('/cliente/email')}
+              />
+            ) : null}
+            {client?.account?.hasIdentity ? (
+              <SettingsRow
+                icon="key-outline"
+                title={tAuth(client.account.hasPassword ? 'password.changeTitle' : 'password.createTitle')}
+                subtitle={tAuth('password.rowSub')}
+                onPress={() => router.push('/cliente/senha')}
+              />
+            ) : null}
+            {mode === 'live' ? (
+              <SettingsRow icon="person-circle-outline" title={tp('account.title')} subtitle={tp('hub.accountSub')} onPress={() => router.push('/cliente/dados')} />
+            ) : null}
+            {mode === 'live' && client?.account?.hasIdentity ? (
+              <SettingsRow
+                icon="phone-portrait-outline"
+                title={tp('account.logoutAll')}
+                subtitle={tp('account.logoutAllSub')}
+                onPress={() =>
+                  void confirmDialog({ title: tp('account.logoutAllConfirmTitle'), message: tp('account.logoutAllConfirmBody'), confirmLabel: tp('account.logoutAllYes'), tone: 'warn' }).then(async (ok) => {
+                    if (!ok) return;
+                    await portalLogoutAll().catch(() => undefined);
+                    await logout();
+                    router.replace('/');
+                  })
+                }
+              />
+            ) : null}
+            <SettingsRow icon="help-circle-outline" title={tp('help.title')} subtitle={tp('hub.helpSub')} onPress={() => router.push('/cliente/ajuda')} />
             <LanguageRow syncProfile={false} last />
           </SettingsGroup>
         </Rise>

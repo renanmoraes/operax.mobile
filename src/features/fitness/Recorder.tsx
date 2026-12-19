@@ -2,7 +2,7 @@ import { router, Stack } from 'expo-router';
 import { isRejected } from './resultsQueue';
 import { confirmDialog, showDialog } from '@/src/design-system/Dialog';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, BackHandler, Platform, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
+import { AppState, BackHandler, Platform, KeyboardAvoidingView, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, Vibration, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Location from 'expo-location';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -17,6 +17,7 @@ import { formatClock } from '@/src/shared/format';
 import { kvGet, kvSet } from '@/src/shared/db/localDb';
 import { reportError, trackAction } from '@/src/shared/telemetry/errorReporter';
 import { RouteMap } from './RouteMap';
+import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 import { addPoint, averagePace, currentPace, decimateTrack, defaultTitle, emptyRun, formatKm, formatPace, haversine, kmSplits, MAX_ACCURACY_M, resumeAt, type GpsPoint, type RunState, type Track } from './runTracker';
 import { gpsGate, isPoolChoice, liveSummary, NO_GPS_OFFER_MS, parsePoolLength, POOL_PRESETS, restoredBanked, swimDistance, type PoolChoice } from './background/liveLogic';
 import { bufferedSince, clearBuffer, liveMeta, onLiveFixes, startLiveTracking, stopLiveTracking, toGpsPoint, trimBuffer } from './background/liveTracking';
@@ -499,7 +500,7 @@ export function Recorder({
     guideRef.current = next;
     setGuideAt(next);
     Vibration.vibrate(200);
-    say(i < guide.length ? stepCue(guide[i]) : i18n.t('fitness:rec.guideDone'));
+    say(i < guide.length ? stepCue(guide[i], noGpsRef.current) : i18n.t('fitness:rec.guideDone'));
   }
 
   // Aviso a cada quilômetro (bike: a cada 5 km).
@@ -591,7 +592,7 @@ export function Recorder({
       setGuideAt(g0);
       setSets(0);
       go('running');
-      say(guide?.length ? `${t('rec.say.started')} ${stepCue(guide[0])}` : t('rec.say.started'));
+      say(guide?.length ? `${t('rec.say.started')} ${stepCue(guide[0], noGpsRef.current)}` : t('rec.say.started'));
     } finally {
       starting.current = false;
     }
@@ -718,7 +719,7 @@ export function Recorder({
             {gps && sport.rate === 'pace' ? <DoneStat value={formatPace(averagePace(run, elapsed))} unit="/km" /> : null}
           </View>
           <View style={{ alignSelf: 'stretch', gap: 10, marginTop: 'auto' }}>
-            <Button label={t('done.share')} icon="share-outline" onPress={share} />
+            <Button label={t('done.share')} icon="share-outline" variant="impact" onPress={share} />
             {phase === 'saved' ? <Button label={t('rec.seeHistory')} icon="time-outline" variant="secondary" onPress={onHistory} /> : null}
             <Button label={t('rec.finishDone')} variant="ghost" onPress={onClose} />
           </View>
@@ -733,6 +734,7 @@ export function Recorder({
       <Screen>
         <NoSwipeBack phase={phase} />
         <TopBar safe title={t('rec.saveWorkout')} onBack={phase === 'saving' ? undefined : () => go('paused')} />
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
         <ScrollView contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 28, gap: 18 }} keyboardShouldPersistTaps="handled">
           <View style={styles.summary}>
             {gps && route.length > 1 ? <RouteMap route={route} style={styles.summaryMap} /> : null}
@@ -812,13 +814,14 @@ export function Recorder({
           <Field label={t('rec.notes')} value={notes} onChangeText={(v) => setNotes(v.slice(0, 500))} placeholder={t('rec.notesHint')} multiline />
 
           <View style={{ gap: 10 }}>
-            <Button label={t('rec.saveWorkout')} icon="checkmark" loading={phase === 'saving'} onPress={() => void save()} />
+            <Button label={t('rec.saveWorkout')} icon="checkmark" variant="impact" loading={phase === 'saving'} onPress={() => void save()} />
             <Button label={t('rec.keepRecording')} variant="ghost" disabled={phase === 'saving'} onPress={() => go('paused')} />
             <Pressable onPress={discard} disabled={phase === 'saving'} accessibilityRole="button" style={styles.discard}>
               <Text style={styles.discardText}>{t('rec.discard')}</Text>
             </Pressable>
           </View>
         </ScrollView>
+        </KeyboardAvoidingView>
       </Screen>
     );
   }
@@ -827,7 +830,7 @@ export function Recorder({
   const showMap = gps && view === 'map';
   const paused = phase === 'paused';
   const guideCard = guide?.length && active ? (
-    <StepGuideCard steps={guide} index={guideAt.i} doneSeconds={elapsed - guideAt.s0} doneMeters={run.distanceM - guideAt.m0} pace={now} onNext={() => advanceGuide(elapsed, run.distanceM)} compact={showMap} />
+    <StepGuideCard steps={guide} index={guideAt.i} doneSeconds={elapsed - guideAt.s0} doneMeters={run.distanceM - guideAt.m0} pace={now} onNext={() => advanceGuide(elapsed, run.distanceM)} compact={showMap} treadmill={noGps} />
   ) : null;
   const draftFirst = phase === 'ready' && !!draft;
   const customPool = pool?.kind === 'pool' && !(POOL_PRESETS as readonly number[]).includes(pool.m);
@@ -1037,7 +1040,6 @@ export function Recorder({
               <Muted style={{ fontSize: 12.5, lineHeight: 18 }}>{poolOther !== null && !pool ? t('rec.pool.range') : t('rec.pool.hint')}</Muted>
             </View>
           ) : null}
-          {phase === 'ready' && !gps && !draft ? <Muted style={styles.readyHint}>{t('rec.timerHint')}</Muted> : null}
         </ScrollView>
 
         {startNote ? (
@@ -1095,13 +1097,15 @@ export function Recorder({
         <View style={[styles.settings, { paddingBottom: insets.bottom + 20 }]}>
           <View style={styles.handle} />
           <Text style={styles.settingsTitle}>{t('rec.settings')}</Text>
+          {/* Em telas baixas as opções rolam e o OK fica sempre à vista. */}
+          <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
           <PrefRow title={t('rec.pref.awake')} subtitle={t('rec.pref.awakeSub')} value={prefs.keepAwake} onChange={(v) => changePref('keepAwake', v)} />
           <PrefRow title={t('rec.pref.voice')} subtitle={gps ? t('rec.pref.voiceSubGps') : t('rec.pref.voiceSub')} value={prefs.voice} onChange={(v) => changePref('voice', v)} />
           {gps ? <PrefRow title={t('rec.autoPausedLabel')} subtitle={t('rec.pref.autoPauseSub')} value={prefs.autoPause} onChange={(v) => changePref('autoPause', v)} /> : null}
           {gps ? <PrefRow title={t('rec.pref.startMap')} subtitle={t('rec.pref.startMapSub')} value={prefs.showMap} onChange={(v) => { changePref('showMap', v); setView(v ? 'map' : 'numbers'); }} /> : null}
           {gps && sport.rate === 'pace' ? <PrefRow title={t('rec.pref.speed')} subtitle={t('rec.pref.speedSub')} value={prefs.speed} onChange={(v) => changePref('speed', v)} /> : null}
           {Platform.OS !== 'web' ? <PrefRow title={t('rec.pref.lockSummary')} subtitle={t('rec.pref.lockSummarySub')} value={prefs.lockSummary} onChange={(v) => changePref('lockSummary', v)} /> : null}
-          <Muted style={{ marginTop: 6, lineHeight: 18 }}>{t('rec.lockNote')}</Muted>
+          </ScrollView>
           <Button label={t('rec.ok')} onPress={() => setSettingsOpen(false)} style={{ marginTop: 14 }} />
         </View>
       </Modal>
@@ -1112,6 +1116,7 @@ export function Recorder({
           <View style={[styles.settings, { paddingBottom: insets.bottom + 20 }]}>
             <View style={styles.handle} />
             <Text style={styles.settingsTitle}>{t('rec.whichWorkout')}</Text>
+            <ScrollView style={{ flexShrink: 1 }} showsVerticalScrollIndicator={false}>
             <View style={styles.pickGrid}>
               {SPORTS.map((s2) => {
                 const on = s2.id === sport.id;
@@ -1123,6 +1128,7 @@ export function Recorder({
                 );
               })}
             </View>
+            </ScrollView>
           </View>
         </Modal>
       ) : null}
@@ -1139,7 +1145,7 @@ function BigButton({ label, icon, tone = 'primary', onPress, accessibilityLabel,
   return (
     <View style={{ alignItems: 'center', gap: 8 }}>
       <PressableScale onPress={onPress} disabled={disabled} accessibilityRole="button" accessibilityState={{ disabled: !!disabled }} accessibilityLabel={accessibilityLabel ?? label} trackLabel={accessibilityLabel ?? label} scaleTo={0.94} style={[styles.big, disabled ? styles.bigOff : tone === 'dark' ? styles.bigDark : styles.bigPrimary]}>
-        <Ionicons name={icon} size={34} color="#fff" style={icon === 'play' ? { marginLeft: 4 } : undefined} />
+        <Ionicons name={icon} size={34} color={!disabled && tone === 'primary' ? colors.impactFitnessText : '#fff'} style={icon === 'play' ? { marginLeft: 4 } : undefined} />
       </PressableScale>
       {label ? <Text style={[styles.bigLabel, disabled && { color: colors.textMuted }]}>{label}</Text> : null}
     </View>
@@ -1292,10 +1298,10 @@ const styles = StyleSheet.create({
   draftTitle: { ...text.bodyStrong, color: colors.text },
   timerInfo: { flexDirection: 'row', gap: 12, marginTop: 18, paddingVertical: 14, paddingHorizontal: 16, borderRadius: radii.lg, backgroundColor: '#f6f8fc' },
   round: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center', ...shadows.card },
-  readyHint: { marginTop: 18, textAlign: 'center', lineHeight: 20, paddingHorizontal: 10 },
   controls: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-evenly', paddingTop: 12 },
   big: { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center' },
-  bigPrimary: { backgroundColor: colors.primary, ...shadows.button },
+  /** Iniciar, continuar e retomar: o impacto da tela (docs/cor-60-30-10.md), ciano com ícone navy. */
+  bigPrimary: { backgroundColor: colors.impactFitness, ...shadows.button, shadowColor: colors.chromeNavy, shadowOpacity: 0.22 },
   bigDark: { backgroundColor: colors.chromeNavy },
   bigOff: { backgroundColor: colors.textMuted, opacity: 0.45 },
   startNote: { gap: 8, marginTop: 4, paddingVertical: 11, paddingHorizontal: 14, borderRadius: radii.md, backgroundColor: colors.primaryWash },
@@ -1311,7 +1317,7 @@ const styles = StyleSheet.create({
   sideLabel: { fontFamily: typography.fontFamilySemiBold, fontSize: 12, color: colors.textSoft },
   lockSlider: { position: 'absolute', left: 24, right: 24 },
   backdrop: { flex: 1, backgroundColor: colors.overlay },
-  settings: { backgroundColor: '#fff', borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, paddingHorizontal: 22, paddingTop: 10 },
+  settings: { maxHeight: '88%', backgroundColor: '#fff', borderTopLeftRadius: radii.sheet, borderTopRightRadius: radii.sheet, paddingHorizontal: 22, paddingTop: 10 },
   settingsTitle: { ...text.title, color: colors.text, marginBottom: 6 },
   pref: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderBottomWidth: 1, borderColor: colors.borderSoft },
   prefTitle: { ...text.bodyStrong, color: colors.text },

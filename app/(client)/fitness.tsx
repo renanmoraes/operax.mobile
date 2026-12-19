@@ -25,25 +25,35 @@ import {
 } from '@/src/design-system/ui';
 import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { colors, numbers, radii, shadows, text, typography } from '@/src/design-system/tokens';
+import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
+import { connectedBrands } from '@/src/features/fitness/integrations';
 import { useProviders } from '@/src/features/fitness/connections';
 import { ProviderMark, providerDisplayName } from '@/src/features/fitness/brands';
-import { useCheckins, useEvolution, useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
+import { blockedReason, useCheckins, useEvolution, useFitnessSummary, useWeek } from '@/src/features/fitness/useFitness';
 import { useAchievementLevel } from '@/src/features/fitness/achievements';
 import { formatKg, weekdayShort } from '@/src/shared/format';
 import { useActiveCompanySlug , useClientCapabilities, useCompanies } from '@/src/features/client/useClientData';
+import { usePortalHome } from '@/src/features/portal/usePortal';
+import { isDoneOn } from '@/src/features/fitness/derive';
 import { workoutChips } from '@/src/features/fitness/parts';
+import { DayMarks, useMarksA11y, WeekMarksLegend } from '@/src/features/fitness/DayMarks';
+import { trainingMarks } from '@/src/features/fitness/weekMarks';
 
 export default function ClientFitnessScreen() {
   const insets = useSafeAreaInsets();
   const { t } = useTranslation(['fitness', 'common']);
   const slug = useActiveCompanySlug();
-  const { data: week } = useWeek();
+  const { data: week, error: weekError } = useWeek();
+  const { data: portal } = usePortalHome();
   const { data: summary } = useFitnessSummary();
   // Nível e XP vêm das conquistas (curva do backend); sem acesso a elas, o resumo calculado no app.
   const lvl = useAchievementLevel() ?? summary?.level ?? null;
   const { data: providers } = useProviders();
+  const { data: health } = useHealthState();
   const { data: checkins } = useCheckins();
   const [picked, setPicked] = useState<string | null>(null);
+  const marksA11y = useMarksA11y();
 
   const selectedDate = picked ?? week?.today;
   const day = week?.days.find((d) => d.date === selectedDate);
@@ -58,13 +68,36 @@ export default function ClientFitnessScreen() {
   const { data: companies } = useCompanies();
   const companyName = companies?.find((c) => c.slug === slug)?.name ?? t('tab.team');
   const done = week?.summary.done ?? 0;
-  const connected = providers?.filter((p) => p.connected) ?? [];
+  const connected = connectedBrands(providers, health, HEALTH_PLATFORM);
   const firstCheck = checkins?.[0];
   const lastCheck = checkins?.[checkins.length - 1];
   const lost = firstCheck && lastCheck ? firstCheck.weight_kg - lastCheck.weight_kg : 0;
 
-  const status = !day?.planned ? 'rest' : day.done ? 'done' : isToday ? 'today' : isPast ? 'missed' : 'next';
+  // Cada treino do dia tem o próprio estado: fazer um não conclui o outro.
+  const statusOf = (title?: string) =>
+    !day?.planned || title == null ? 'rest' : isDoneOn(week, selectedDate, title) ? 'done' : isToday ? 'today' : isPast ? 'missed' : 'next';
   const badge = { rest: [t('tab.badge.rest'), 'neutral'], done: [t('tab.badge.done'), 'success'], today: [t('tab.badge.today'), 'solid'], missed: [t('tab.badge.missed'), 'warn'], next: [t('tab.badge.next'), 'neutral'] } as const;
+
+  const blocked = blockedReason(weekError);
+  if (blocked !== null) {
+    const due = !!portal?.capabilities.payments && (portal.badges.payments ?? 0) > 0;
+    return (
+      <Screen backdrop="mirror">
+        <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 16, paddingBottom: GLASS_TAB_BAR_SPACE + insets.bottom }]} showsVerticalScrollIndicator={false}>
+          <Display>{t('tab.title')}</Display>
+          <Rise style={{ marginTop: 16 }}>
+            <Card style={{ padding: 20 }}>
+              <IconTile icon="lock-closed-outline" size={46} tone="warm" />
+              <Text style={styles.dayTitle}>{t('tab.blockedTitle')}</Text>
+              <Muted style={styles.daySub}>{blocked || t('tab.blockedBody')}</Muted>
+              {due ? <Button label={t('tab.seeInstallments')} icon="card-outline" onPress={() => router.push('/cliente/pagamentos')} style={{ marginTop: 18 }} /> : null}
+            </Card>
+          </Rise>
+          {caps.chat ? <Button label={t('tab.talkTo', { name: companyName })} variant="ghost" onPress={() => router.push(`/cliente/chat/${slug}`)} style={{ marginTop: 12 }} /> : null}
+        </ScrollView>
+      </Screen>
+    );
+  }
 
   return (
     <Screen backdrop="mirror">
@@ -120,10 +153,11 @@ export default function ClientFitnessScreen() {
         {caps.training ? (
           <Rise index={1} style={{ marginTop: 12 }}>
             <PressableScale onPress={() => router.push('/cliente/treinar')} accessibilityRole="button" accessibilityLabel={t('tab.trainNowA11y')} style={styles.cta}>
-              <LinearGradient colors={['#1e4ed8', '#163db0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-              <Glow size={240} opacity={0.5} style={{ right: -70, top: -110 }} />
+              {/* 60-30-10 (docs/cor-60-30-10.md): o cartão é estrutura (navy) e o play é o impacto (ciano), o único da tela. */}
+              <LinearGradient colors={[colors.chromeNavy, colors.chromeNavySoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+              <Glow size={200} color={colors.primary} opacity={0.35} style={{ left: -60, top: -76 }} />
               <View style={styles.ctaPlay}>
-                <Ionicons name="play" size={22} color={colors.primary} style={{ marginLeft: 3 }} />
+                <Ionicons name="play" size={24} color={colors.impactFitnessText} style={{ marginLeft: 3 }} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.ctaTitle}>{t('tab.trainNow')}</Text>
@@ -151,36 +185,46 @@ export default function ClientFitnessScreen() {
           {week?.days.map((d) => {
             const date = new Date(`${d.date}T12:00:00`);
             const on = d.date === selectedDate;
-            const markColor = d.done ? (on ? '#fff' : colors.primary) : d.date === week.today && d.planned ? (on ? '#bfe9ff' : '#0094c6') : 'transparent';
+            // Uma marca por treino: a cor é o esporte; cheia = feito, anel = planejado, losango = extra.
+            const marks = trainingMarks(week, d.date);
+            const said = marksA11y(marks);
             return (
               <Pressable
                 key={d.date}
                 onPress={() => setPicked(d.date)}
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
-                accessibilityLabel={`${weekdayShort(date)} ${date.getDate()}${d.done ? t('tab.dayDone') : d.planned ? '' : t('tab.dayRest')}`}
+                accessibilityLabel={`${weekdayShort(date)} ${date.getDate()}${said ? `, ${said}` : t('tab.dayRest')}`}
                 style={[styles.day, on ? styles.dayOn : styles.dayOff]}
               >
                 <Text style={[styles.dayWd, on && { color: 'rgba(255,255,255,0.8)' }]}>{weekdayShort(date)}</Text>
                 <Text style={[styles.dayNum, on && { color: '#fff' }]}>{date.getDate()}</Text>
-                <View style={[styles.dayMark, { backgroundColor: markColor }]} />
+                <DayMarks marks={marks} onDark={on} />
               </Pressable>
             );
           })}
         </View>
+        {week ? <WeekMarksLegend marks={week.days.flatMap((d) => trainingMarks(week, d.date))} /> : null}
 
         {items.length === 0 ? (
           <Rise index={2} style={{ marginTop: 12 }}>
             <Card style={{ padding: 20 }}>
-              <Badge label={badge[status][0]} tone={badge[status][1]} />
+              <Badge label={badge.rest[0]} tone={badge.rest[1]} />
               <Text style={styles.dayTitle}>Descanso</Text>
               <Muted style={styles.daySub}>{t('tab.restDay')}</Muted>
             </Card>
           </Rise>
         ) : (
-          items.map((it, i) => (
+          items.map((it, i) => {
+            const status = statusOf(it.title);
+            return (
             <Rise key={it.id} index={2 + i} style={{ marginTop: 12 }}>
-              <Card style={{ padding: 20 }} onPress={() => router.push(`/cliente/treino/${it.id}`)} accessibilityLabel={t('tab.seeSheet', { title: it.title })}>
+              {/* Com botão dentro (hoje e feito), o cartão não é botão: botão dentro de botão quebra no navegador e confunde o leitor de tela. */}
+              <Card
+                style={{ padding: 20 }}
+                onPress={status === 'today' || status === 'done' ? undefined : () => router.push(`/cliente/treino/${it.id}?dia=${selectedDate}`)}
+                accessibilityLabel={status === 'today' || status === 'done' ? undefined : t('tab.seeSheet', { title: it.title })}
+              >
                 <View style={styles.rowBetween}>
                   <Badge label={badge[status][0]} tone={badge[status][1]} />
                   {items.length > 1 ? <Muted>{t('tab.nOf', { n: i + 1, total: items.length })}</Muted> : null}
@@ -193,14 +237,15 @@ export default function ClientFitnessScreen() {
                 </View>
                 {status === 'today' ? (
                   <View style={{ flexDirection: 'row', gap: 10, marginTop: 16 }}>
-                    <Button label={t('tab.startWorkout')} icon="play" onPress={() => router.push(`/cliente/treino/${it.id}`)} style={{ flex: 1 }} />
+                    <Button label={t('tab.startWorkout')} icon="play" variant="soft" onPress={() => router.push(`/cliente/treino/${it.id}?dia=${selectedDate}`)} style={{ flex: 1 }} />
                   </View>
                 ) : status === 'done' ? (
                   <Button label={t('tab.seeWhatYouDid')} variant="soft" onPress={() => router.push('/cliente/historico')} style={{ marginTop: 16 }} />
                 ) : null}
               </Card>
             </Rise>
-          ))
+            );
+          })
         )}
 
         {caps.chat ? (
@@ -258,7 +303,7 @@ const styles = StyleSheet.create({
   heroLine: { marginTop: 3, ...text.section, color: colors.text },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   cta: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, borderRadius: radii.xl, overflow: 'hidden', ...shadows.hero },
-  ctaPlay: { width: 48, height: 48, borderRadius: 24, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
+  ctaPlay: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.impactFitness, alignItems: 'center', justifyContent: 'center' },
   ctaTitle: { ...text.section, color: '#fff' },
   ctaSub: { marginTop: 2, fontFamily: typography.fontFamilyMedium, fontSize: 12.5, color: 'rgba(255,255,255,0.8)' },
   memory: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14, paddingHorizontal: 16, borderRadius: radii.lg },
@@ -270,7 +315,6 @@ const styles = StyleSheet.create({
   dayOff: { backgroundColor: 'rgba(255,255,255,0.88)' },
   dayWd: { fontFamily: typography.fontFamilySemiBold, fontSize: 11.5, color: colors.textMuted },
   dayNum: { ...numbers.sm, color: colors.text },
-  dayMark: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
   dayTitle: { marginTop: 14, ...text.title, color: colors.text },
   daySub: { marginTop: 6, fontSize: 13.5, lineHeight: 20 },
   coach: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16 },

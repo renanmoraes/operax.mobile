@@ -10,6 +10,10 @@ import { colors, numbers, radii, shadows, text, typography } from '@/src/design-
 import { BookingCard, bookingHref } from '@/src/features/client/BookingCard';
 import { useBookings, useCompanies , useActiveCompanySlug, useClientCapabilities } from '@/src/features/client/useClientData';
 import type { ClientBooking } from '@/src/features/client/types';
+import { DayMarks, useMarksA11y, WeekMarksLegend } from '@/src/features/fitness/DayMarks';
+import { bookingMarks, trainingMarks, type DayMark } from '@/src/features/fitness/weekMarks';
+import { useWeek } from '@/src/features/fitness/useFitness';
+import type { WeekView } from '@/src/features/fitness/types';
 import { addDays, formatHour, isoDate, monthFull, sameDay, startOfDay, startOfWeek, weekdayFull, weekdayShort } from '@/src/shared/format';
 
 type View_ = 'planilha' | 'semana' | 'mes' | 'proximos';
@@ -29,8 +33,9 @@ const EDGE_SLOW = { duration: 580, easing: Easing.bezier(0.45, 0, 0.2, 1), reduc
  * frente corre primeiro e a de trás alcança depois, então a pílula estica, sai do dia antigo e
  * preenche o novo. Os números ficam brancos exatamente onde o azul passa (camada recortada).
  */
-function DayStrip({ selected, onSelect, items }: { selected: Date; onSelect: (d: Date) => void; items: ClientBooking[] }) {
+function DayStrip({ selected, onSelect, items, week }: { selected: Date; onSelect: (d: Date) => void; items: ClientBooking[]; week?: WeekView }) {
   const { t } = useTranslation('client');
+  const marksA11y = useMarksA11y();
   const start = startOfWeek(new Date());
   const today = startOfDay(new Date());
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -58,7 +63,8 @@ function DayStrip({ selected, onSelect, items }: { selected: Date; onSelect: (d:
   const pill = useAnimatedStyle(() => ({ transform: [{ translateX: left.value }], width: Math.max(0, right.value - left.value) }));
   const counter = useAnimatedStyle(() => ({ transform: [{ translateX: -left.value }] }));
 
-  const hasOn = (d: Date) => items.some((b) => dayKey(b.starts_at) === isoDate(d));
+  // Uma marca por compromisso (quadradinho) e por treino (cor do esporte; cheia = feito, anel = planejado, losango = extra).
+  const marksOn = (d: Date): DayMark[] => [...bookingMarks(items, isoDate(d), dayKey), ...trainingMarks(week, isoDate(d))];
 
   return (
     <View
@@ -77,19 +83,20 @@ function DayStrip({ selected, onSelect, items }: { selected: Date; onSelect: (d:
     >
       {days.map((d, i) => {
         const on = i === index;
-        const has = hasOn(d);
+        const marks = marksOn(d);
+        const said = marksA11y(marks);
         return (
           <Pressable
             key={i}
             onPress={() => onSelect(d)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${weekdayFull(d)} ${d.getDate()}${has ? t('agenda.withAppointmentSuffix') : t('agenda.freeSuffix')}`}
+            accessibilityLabel={`${weekdayFull(d)} ${d.getDate()}${said ? `, ${said}` : t('agenda.freeSuffix')}`}
             style={[styles.stripDay, styles.stripOff]}
           >
             <Text style={styles.stripWd}>{weekdayShort(d)}</Text>
             <Text style={[styles.stripNum, sameDay(d, today) && { color: colors.primary }]}>{d.getDate()}</Text>
-            <View style={[styles.stripDot, { backgroundColor: has ? colors.primary : 'transparent' }]} />
+            <DayMarks marks={marks} />
           </Pressable>
         );
       })}
@@ -101,7 +108,7 @@ function DayStrip({ selected, onSelect, items }: { selected: Date; onSelect: (d:
                 <View key={i} style={[styles.stripLabel, { width: cell }]}>
                   <Text style={[styles.stripWd, { color: 'rgba(255,255,255,0.8)' }]}>{weekdayShort(d)}</Text>
                   <Text style={[styles.stripNum, { color: '#fff' }]}>{d.getDate()}</Text>
-                  <View style={[styles.stripDot, { backgroundColor: hasOn(d) ? '#fff' : 'transparent' }]} />
+                  <DayMarks marks={marksOn(d)} onDark />
                 </View>
               ))}
             </Animated.View>
@@ -129,6 +136,9 @@ export default function ClientAgendaScreen() {
   };
 
   const items = useMemo(() => (all ?? []).filter((b) => company === 'all' || b.tenant_slug === company), [all, company]);
+  // Treinos da semana são da empresa aberta: aparecem com "Todas" ou com ela escolhida.
+  const { data: week } = useWeek({ enabled: caps.training });
+  const stripWeek = caps.training && (company === 'all' || company === slug) ? week : undefined;
   const dayItems = items.filter((b) => dayKey(b.starts_at) === isoDate(selected));
   const today = startOfDay(new Date());
 
@@ -161,7 +171,8 @@ export default function ClientAgendaScreen() {
         <View style={{ paddingHorizontal: 20 }}>
           {view === 'planilha' ? (
             <Rise>
-              <DayStrip selected={selected} onSelect={setSelected} items={items} />
+              <DayStrip selected={selected} onSelect={setSelected} items={items} week={stripWeek} />
+              <WeekMarksLegend marks={Array.from({ length: 7 }, (_, i) => addDays(startOfWeek(new Date()), i)).flatMap((d) => [...bookingMarks(items, isoDate(d), dayKey), ...trainingMarks(stripWeek, isoDate(d))])} />
               <Animated.View
                 key={isoDate(selected)}
                 entering={(dir > 0 ? FadeInRight : FadeInLeft).duration(360).reduceMotion(ReduceMotion.Never)}
@@ -333,7 +344,6 @@ const styles = StyleSheet.create({
   stripOff: { backgroundColor: 'rgba(255,255,255,0.88)' },
   stripWd: { fontFamily: typography.fontFamilySemiBold, fontSize: 11.5, color: colors.textMuted },
   stripNum: { ...numbers.sm, color: colors.text },
-  stripDot: { width: 6, height: 6, borderRadius: 3, marginTop: 3 },
   dayTitle: { marginTop: 18, marginBottom: 10, fontFamily: typography.fontFamilyBold, fontSize: 15, color: colors.text },
   emptyTitle: { fontFamily: typography.fontFamilySemiBold, fontSize: 14.5, color: colors.text },
   weekRow: { flexDirection: 'row', gap: 12, paddingVertical: 12 },

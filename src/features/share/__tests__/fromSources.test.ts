@@ -38,7 +38,7 @@ describe('fromHistoryDetail', () => {
     const a = fromHistoryDetail(entry(), detail(), 'Academia Demo');
     expect(a.kind).toBe('gps');
     expect(a.strength).toBeUndefined();
-    expect(a.seconds).toBe(1795);
+    expect(a.seconds).toBe(1800); // o tempo em movimento do histórico, igual ao da tela do treino
     expect(a.date).toBe('2026-11-15T07:00:00Z');
     expect(a.gps?.rateLabel).toBe(a.gps?.paceLabel);
     expect(a.gps?.paceLabel).toMatch(/\/km$/);
@@ -46,9 +46,36 @@ describe('fromHistoryDetail', () => {
     expect(a.gps?.maxHr).toBe(171);
     expect(a.gps?.elevationGainM).toBe(40);
     expect(a.gps?.splits).toEqual([
-      { index: 1, seconds: 360 },
-      { index: 2, seconds: 355 },
+      { index: 1, seconds: 360, distanceM: 1000 },
+      { index: 2, seconds: 355, distanceM: 1000 },
     ]);
+  });
+
+  it('natação parada na borda: ritmo por 100 m com o tempo em movimento, e o título diz que são voltas', () => {
+    // 680 m em 11:27 em movimento; as amostras do relógio somam 41:44 com as pausas.
+    const a = fromHistoryDetail(
+      entry({ modality: 'swim', duration_seconds: 687, distance_meters: 680 }),
+      detail({ sport: 'swim', route: [], rate_unit: 'min_100m', seconds: 2504, split_basis: 'laps' }),
+      'X',
+    );
+    expect(a.seconds).toBe(687);
+    expect(a.gps?.paceLabel).toBe('1\'41" /100 m');
+    expect(a.gps?.splitsKind).toBe('laps');
+  });
+
+  it('uma volta só (o treino inteiro) não vira parcial na arte', () => {
+    const a = fromHistoryDetail(entry(), detail({ splits: [{ index: 1, seconds: 1800, distance_m: 5000, rate: 360, avg_hr: null }], split_basis: 'laps' }), 'X');
+    expect(a.gps?.splits).toEqual([]);
+  });
+
+  it('remo sai em ritmo por 500 m', () => {
+    const a = fromHistoryDetail(entry({ modality: 'row', duration_seconds: 1200, distance_meters: 5000 }), detail({ sport: 'row', rate_unit: 'min_500m' }), 'X');
+    expect(a.gps?.paceLabel).toBe('2\'00" /500 m');
+  });
+
+  it('calorias do treino vão para a arte, depois dos outros números', () => {
+    const a = fromHistoryDetail(entry({ modality: 'strength', distance_meters: null, energy_kcal: 236 }), null, 'X');
+    expect(a.energyKcal).toBe(236);
   });
 
   it('pedal usa velocidade como número principal', () => {

@@ -19,8 +19,12 @@ export type ShareGps = {
   avgHr: number | null;
   maxHr: number | null;
   elevationGainM: number | null;
+  /** Potência média do medidor (pedal), em watts. */
+  avgPowerW?: number | null;
   route: [number, number][];
-  splits: { index: number; seconds: number }[];
+  splits: { index: number; seconds: number; distanceM?: number | null }[];
+  /** De onde vêm as parciais: volta do relógio, quilômetro ou 100 m (natação). Muda o título do modelo. */
+  splitsKind?: 'laps' | 'km' | '100m';
 };
 
 /** Tudo que a tela de compartilhar precisa; quem abre a tela monta este objeto. */
@@ -30,6 +34,10 @@ export type ShareActivity = {
   company: string;
   date: string;
   seconds: number;
+  /** Calorias medidas pelo relógio ou pelo Saúde do celular. */
+  energyKcal?: number | null;
+  /** Treino prescrito: percentual e total planejado x feito (modelo "treino cumprido"). */
+  plan?: { percent: number | null; plannedMeters: number | null; plannedSeconds: { min: number; max: number } | null; doneMeters: number | null; doneSeconds: number | null };
   strength?: ShareStrength;
   gps?: ShareGps;
 };

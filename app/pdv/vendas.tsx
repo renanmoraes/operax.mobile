@@ -1,9 +1,10 @@
+import { LoadError } from '@/src/design-system/OfflineState';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/src/design-system/BottomSheet';
 import { SkeletonList } from '@/src/design-system/Skeleton';
@@ -56,7 +57,7 @@ function PosSalesScreen() {
 
   return (
     <Screen>
-      <TopBar safe title={t('salesOfDay')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/pdv' as never))} />
+      <TopBar safe title={t('salesOfDay')} onBack={() => (router.canGoBack() ? router.back() : router.replace('/pdv' as never))} right={<IconButton icon="cash-outline" onPress={() => router.push('/pdv/caixa' as never)} accessibilityLabel={t('shift.manage')} />} />
       <View style={styles.dayBar}>
         <IconButton icon="chevron-back" onPress={() => setDay((d) => addDays(d, -1))} accessibilityLabel={t('sales.prev')} />
         <View style={{ flex: 1, alignItems: 'center' }}>
@@ -77,7 +78,7 @@ function PosSalesScreen() {
       {sales.isPending ? (
         <SkeletonList variant="contact" />
       ) : sales.isError ? (
-        <EmptyState icon="cloud-offline-outline" title={t('sales.failed')} />
+        <LoadError error={sales.error} title={t('sales.failed')} onRetry={() => void sales.refetch()} />
       ) : rows.length === 0 ? (
         <EmptyState icon="receipt-outline" title={t('sales.empty')} subtitle={t('sales.emptyHint')} />
       ) : (
@@ -153,7 +154,7 @@ function SaleDetail({ client, sale, onClose, onMessage }: { client: PosClient; s
   return (
     <BottomSheet visible onClose={onClose} title={t('sales.detail', { number })}>
       {panel === 'main' ? (
-        <ScrollView style={{ maxHeight: 560 }} contentContainerStyle={{ gap: 14 }}>
+        <View style={{ gap: 14 }}>
           {receipt.isPending ? (
             <Loading />
           ) : r ? (
@@ -185,15 +186,13 @@ function SaleDetail({ client, sale, onClose, onMessage }: { client: PosClient; s
             </>
           ) : null}
 
-          <View style={{ flexDirection: 'row', gap: 10 }}>
-            {can('posPaymentEdit') && sale.status === 'completed' ? (
-              <Button label={t('sales.fixPayment')} icon="swap-horizontal-outline" variant="secondary" compact style={{ flex: 1 }} onPress={() => setPanel('fix')} />
-            ) : null}
-            {can('posVoid') && sale.status === 'completed' ? (
-              <Button label={t('sales.void')} icon="close-circle-outline" variant="danger" compact style={{ flex: 1 }} onPress={() => setPanel('void')} />
-            ) : null}
-          </View>
-        </ScrollView>
+          {(can('posPaymentEdit') || can('posVoid')) && sale.status === 'completed' ? (
+            <View style={{ gap: 10 }}>
+              {can('posPaymentEdit') ? <Button label={t('sales.fixPayment')} icon="swap-horizontal-outline" variant="secondary" onPress={() => setPanel('fix')} /> : null}
+              {can('posVoid') ? <Button label={t('sales.void')} icon="close-circle-outline" variant="danger" onPress={() => setPanel('void')} /> : null}
+            </View>
+          ) : null}
+        </View>
       ) : panel === 'fix' ? (
         // O formulário só monta com a forma atual em mãos: os campos nascem dela e não se sincronizam depois.
         payment.isPending ? (

@@ -2,6 +2,7 @@ import { isMarketplaceChannel } from '@/src/features/attendance/channels';
 import i18n, { locale } from '@/src/i18n';
 import type { ApiConversation, ApiMessage } from '@/src/shared/api/conversations.api';
 import type { Conversation, Message } from '@/src/mocks/data';
+import { quotableFrom } from '@/src/features/chat/replyTarget';
 
 function formatTime(iso?: string | null): string {
   if (!iso) return '';
@@ -30,6 +31,9 @@ export function mapApiConversation(c: ApiConversation, currentUserId?: string): 
     updatedAt: formatTime(c.last_customer_message_at) || '—',
     unread: c.unread_count ?? 0,
     queue: c.current_queue_name || i18n.t('inbox:mapper.queue'),
+    queueId: c.current_queue_id ?? null,
+    assigneeId: assigned ?? null,
+    assigneeName: c.assigned_user_name ?? null,
     channel: (c.channel as Conversation['channel']) || 'whatsapp',
     segment: closed ? 'history' : mine ? 'active' : inQueue ? 'queue' : 'active',
     ownership: closed ? 'closed' : mine ? 'mine' : inQueue ? 'queue' : 'other',
@@ -51,6 +55,17 @@ export function mediaIdFrom(m: Pick<ApiMessage, 'media_id' | 'media_url'>): stri
 const STATUS: Record<string, Message['status']> = { accepted: 'sent', sent: 'sent', delivered: 'delivered', read: 'read' };
 
 export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
+  const quotable = quotableFrom(m, conversationId);
+  const base: Message = {
+    ...mapApiMessageBase(m, conversationId),
+    // Citação que esta mensagem carrega (o "responder" do WhatsApp) e como ela aparece se alguém a citar.
+    ...(m.reply_to ? { replyTo: m.reply_to } : {}),
+    ...(quotable ? { quotable } : {}),
+  };
+  return m.conversation_id && m.conversation_id !== conversationId ? { ...base, otherConversation: { channel: m.source_channel ?? null, connectionId: m.source_connection_id ?? null } } : base;
+}
+
+function mapApiMessageBase(m: ApiMessage, conversationId: string): Message {
   const inbound = m.direction === 'inbound' || m.direction === 'in';
   const rawType = (m.message_type || m.type || 'text').toLowerCase();
   const type = (rawType === 'sticker' ? 'image' : rawType) as Message['type'];

@@ -34,12 +34,35 @@ export const SPORTS: SportInfo[] = [
 
 export const sportInfo = (id: string | null | undefined): SportInfo => SPORTS.find((s) => s.id === id) ?? SPORTS[SPORTS.length - 1];
 
-/** Esporte do histórico (o backend guarda run/bike/swim/row/other) para o rótulo do app. */
+/** Esporte do histórico (o backend guarda run/bike/swim/row/strength/other) para o rótulo do app. */
 export function historySportLabel(modality: string | null | undefined): string | null {
   if (!modality) return null;
   const known = SPORTS.find((s) => s.id === modality);
   if (known) return known.label;
   return modality === 'row' ? i18n.t('fitness:free.row') : null;
+}
+
+/**
+ * Esporte de qualquer origem (servidor, relógio, Strava): a chave em português do app e o ícone certo. O servidor manda
+ * `run`, `bike`, `swim`, `row`, `strength` (musculação do relógio) ou `other`, e o celular grava também `walk`. Chave que não conhecemos vira
+ * "Atividade" com o ícone genérico, nunca o nome em inglês cru.
+ */
+const SPORT_ICON: Record<string, McIcon> = {
+  run: 'run-fast',
+  walk: 'walk',
+  bike: 'bike',
+  swim: 'swim',
+  row: 'rowing',
+  strength: 'weight-lifter',
+  other: 'heart-pulse',
+};
+
+export function sportIconFor(sport: string | null | undefined): McIcon {
+  return SPORT_ICON[sport ?? ''] ?? 'heart-pulse';
+}
+
+export function sportLabelFor(sport: string | null | undefined): string {
+  return historySportLabel(sport) ?? i18n.t('fitness:watch.activity');
 }
 
 const feeling = (id: FitnessFeeling, icon: McIcon) => ({ id, icon, get label() { return i18n.t(`fitness:feeling.${id}`); } });

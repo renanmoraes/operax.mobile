@@ -1,8 +1,9 @@
 import type { ActivityDetail, FitnessHistoryEntry } from '@/src/features/fitness/types';
+import { rateUnitOfSport } from '@/src/features/fitness/rateUnit';
 import { paceLabel, speedLabel } from './format';
 import type { ShareActivity, ShareGps, ShareStrength } from './types';
 
-type Base = { title: string; company: string; date: string; seconds: number };
+type Base = { title: string; company: string; date: string; seconds: number; energyKcal?: number | null; plan?: ShareActivity['plan'] };
 
 function gpsBlock(p: {
   sport: string;
@@ -12,10 +13,12 @@ function gpsBlock(p: {
   avgHr?: number | null;
   maxHr?: number | null;
   elevationGainM?: number | null;
+  avgPowerW?: number | null;
   route?: [number, number][];
   splits?: { index: number; seconds: number }[];
+  splitsKind?: ShareGps['splitsKind'];
 }): ShareGps {
-  const pace = paceLabel(p.distanceM, p.seconds);
+  const pace = paceLabel(p.distanceM, p.seconds, rateUnitOfSport(p.sport));
   const speed = speedLabel(p.distanceM, p.seconds);
   return {
     sport: p.sport,
@@ -26,8 +29,10 @@ function gpsBlock(p: {
     avgHr: p.avgHr ?? null,
     maxHr: p.maxHr ?? null,
     elevationGainM: p.elevationGainM ?? null,
+    avgPowerW: p.avgPowerW ?? null,
     route: p.route ?? [],
     splits: p.splits ?? [],
+    splitsKind: p.splitsKind ?? (p.sport === 'swim' ? '100m' : 'km'),
   };
 }
 
@@ -60,8 +65,14 @@ export function fromRecording(
 
 /** Item do histórico, com o detalhe da gravação quando existir. */
 export function fromHistoryDetail(entry: FitnessHistoryEntry, detail: ActivityDetail | null, company: string): ShareActivity {
-  const seconds = detail?.seconds ?? entry.duration_seconds ?? 0;
-  const base: Base = { title: entry.title, company, date: entry.started_at ?? entry.date, seconds };
+  // O tempo do histórico é o em movimento (o mesmo da tela do treino). O das amostras conta as pausas: numa natação de 11 min
+  // parado na borda vira 41 min e o ritmo sai vazio.
+  const seconds = entry.duration_seconds ?? detail?.seconds ?? 0;
+  const p = detail?.plan;
+  const base: Base = {
+    title: entry.title, company, date: entry.started_at ?? entry.date, seconds, energyKcal: entry.energy_kcal ?? null,
+    ...(p ? { plan: { percent: p.percent, plannedMeters: p.planned_meters, plannedSeconds: p.planned_seconds, doneMeters: p.done_meters, doneSeconds: p.done_seconds } } : {}),
+  };
   const route = detail?.route ?? [];
   const distanceM = entry.distance_meters ?? 0;
   if (route.length > 1 || distanceM > 0) {
@@ -76,8 +87,11 @@ export function fromHistoryDetail(entry: FitnessHistoryEntry, detail: ActivityDe
         avgHr: detail?.summary.avg_hr ?? entry.avg_hr ?? null,
         maxHr: detail?.summary.max_hr ?? null,
         elevationGainM: detail?.summary.elevation_gain_m ?? null,
+        avgPowerW: detail?.summary.avg_power ?? null,
         route,
-        splits: (detail?.splits ?? []).map((s) => ({ index: s.index, seconds: s.seconds })),
+        // Uma volta só (o treino inteiro) não é parcial; musculação já chega do servidor sem nenhuma.
+        splits: (detail?.splits.length ?? 0) > 1 ? detail!.splits.map((s) => ({ index: s.index, seconds: s.seconds, distanceM: s.distance_m })) : [],
+        splitsKind: detail?.split_basis === 'laps' ? 'laps' : undefined,
       }),
     };
   }

@@ -19,6 +19,8 @@ export function hasPermission(permissions: readonly string[] | undefined, requir
 export const PERMS = {
   // Abas e menu
   inbox: ['conversations:read_own', 'conversations:read_all'],
+  /** Ver as conversas de toda a equipe (gestor e supervisor). */
+  inboxTeam: 'conversations:read_all',
   agenda: ['scheduling:read_own', 'scheduling:read_all'],
   contacts: 'contacts:read',
   kanban: 'kanban:read',
@@ -51,6 +53,11 @@ export const PERMS = {
   posVoid: 'pos:void',
   posPaymentEdit: 'pos:payment_edit',
   posShiftsOpen: 'pos:shifts_open',
+  posShiftsClose: 'pos:shifts_close',
+  posCashMovement: 'pos:cash_movement',
+  /** Cadastrar produto (catálogo) e, com o Estoque, lançar o saldo inicial. */
+  productsManage: 'products:manage',
+  inventoryManage: 'inventory:manage',
   contactsCreate: 'contacts:create',
   contactsUpdate: 'contacts:update',
   complianceWrite: 'compliance:write',

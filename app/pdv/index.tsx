@@ -1,3 +1,4 @@
+import { LoadError } from '@/src/design-system/OfflineState';
 import { Ionicons } from '@expo/vector-icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -7,7 +8,7 @@ import { ActivityIndicator, FlatList, Keyboard, Pressable, StyleSheet, Text, Tex
 import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/src/design-system/BottomSheet';
-import { confirmDialog } from '@/src/design-system/Dialog';
+import { confirmDialog, showDialog } from '@/src/design-system/Dialog';
 import { Toast, useToast } from '@/src/design-system/Toast';
 import { Avatar, Button, EmptyState, IconButton, Loading, PressableScale, Screen, TopBar } from '@/src/design-system/ui';
 import { colors, radii, shadows, typography } from '@/src/design-system/tokens';
@@ -35,6 +36,7 @@ import { LineDiscountSheet, OrderDiscountSheet } from '@/src/features/pos/Discou
 import { Keypad, OfferTag, PriceFromTo } from '@/src/features/pos/parts';
 import { usePosClient, type PosClient } from '@/src/features/pos/posClient';
 import { ReceiptActions } from '@/src/features/pos/ReceiptActions';
+import { resolveWithVariants } from '@/src/features/pos/barcodeVariants';
 import { ScannerModal, type ScanFeedback } from '@/src/features/pos/ScannerModal';
 import { WeighSheet } from '@/src/features/pos/WeighSheet';
 import { getActiveApps } from '@/src/shared/api/attendance.api';
@@ -162,7 +164,15 @@ function PosSaleScreen() {
     [flash],
   );
 
+  /** Produto sem preço o PDV acha, mas o fechamento da venda recusa: avisa na hora, em vez de levar ao carrinho. */
+  const refuseNoPrice = (p: PosProduct): boolean => {
+    if (p.unit_price > 0) return false;
+    void showDialog({ title: t('search.noPriceTitle', { name: p.name }), message: t('search.noPriceBody'), tone: 'warn' });
+    return true;
+  };
+
   const addFromSearch = (p: PosProduct) => {
+    if (refuseNoPrice(p)) return;
     const line = push(p, p.is_weighed ? null : 1);
     setQ('');
     Keyboard.dismiss();
@@ -177,7 +187,9 @@ function PosSaleScreen() {
         if (!p) throw Object.assign(new Error('not found'), { response: { status: 404 } });
         return { ...p, quantity: p.is_weighed ? null : 1 };
       }
-      return client.resolveBarcode(code);
+      // A câmera pode entregar o mesmo código em outra forma (UPC-A de 12 dígitos × EAN-13 com zero na frente):
+      // se a primeira não achar, tenta as outras antes de dizer que não existe.
+      return resolveWithVariants(code, client.resolveBarcode, apiStatus);
     },
   });
 
@@ -186,6 +198,14 @@ function PosSaleScreen() {
     setLookups(lookupsRef.current);
     try {
       const p = await resolve.mutateAsync(code);
+      if (p.unit_price <= 0) {
+        if (fromScanner) setScanFeedback({ text: t('search.noPriceTitle', { name: p.name }), tone: 'error' });
+        else {
+          setQ('');
+          refuseNoPrice(p);
+        }
+        return;
+      }
       const line = push(p, p.quantity ?? (p.is_weighed ? null : 1));
       if (fromScanner) {
         setScanCount((n) => n + 1);
@@ -330,7 +350,7 @@ function PosSaleScreen() {
     return (
       <Screen>
         <TopBar safe title={t('title')} onBack={() => router.back()} />
-        <EmptyState icon="cloud-offline-outline" title={t('search.failed')} actionLabel={tc('actions.retry')} onAction={() => void boot.refetch()} />
+        <LoadError error={boot.error} title={t('search.failed')} onRetry={() => void boot.refetch()} />
       </Screen>
     );
   }
@@ -347,6 +367,7 @@ function PosSaleScreen() {
             </Text>
           ) : null}
         </View>
+        {can('posRead') && usesShift ? <IconButton icon="cash-outline" onPress={() => router.push('/pdv/caixa' as never)} accessibilityLabel={t('shift.manage')} /> : null}
         {can('posRead') ? <IconButton icon="receipt-outline" onPress={() => router.push('/pdv/vendas' as never)} accessibilityLabel={t('salesOfDay')} /> : null}
       </View>
     </View>
@@ -603,7 +624,7 @@ function SearchResults({ loading, items, term, onPick }: { loading: boolean; ite
             </View>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
-            <PriceFromTo from={p.offer && p.list_price != null && p.list_price > p.unit_price ? formatMoney(p.list_price) : null} to={formatMoney(p.unit_price)} />
+            {p.unit_price > 0 ? <PriceFromTo from={p.offer && p.list_price != null && p.list_price > p.unit_price ? formatMoney(p.list_price) : null} to={formatMoney(p.unit_price)} /> : <Text style={[styles.lineMeta, { color: colors.dangerText, fontFamily: typography.fontFamilySemiBold }]}>{t('search.noPrice')}</Text>}
             {p.is_weighed ? <Text style={styles.lineMeta}>{t('search.perUnit', { unit: p.unit_code })}</Text> : null}
           </View>
         </PressableScale>

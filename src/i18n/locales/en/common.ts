@@ -4,6 +4,8 @@ import type pt from '../pt/common';
 const common: Shape<typeof pt> = {
   actions: {
     back: 'Back',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
     close: 'Close',
     cancel: 'Cancel',
     save: 'Save',
@@ -42,18 +44,31 @@ const common: Shape<typeof pt> = {
     agendaLocked: 'The schedule isn\'t included in this company\'s plan.',
     agendaLoad: "Couldn't load the schedule.",
   },
+  offline: {
+    title: "You're offline",
+    body: 'This screen needs a connection. Check your Wi-Fi or mobile data: it loads by itself when the internet is back.',
+    retry: 'Try again',
+    banner: 'No internet',
+    bannerHint: "You're seeing what already loaded. The rest returns with the connection.",
+    back: 'Back online',
+    serverTitle: "Couldn't load",
+    serverBody: 'Something failed on our side. Try again in a moment.',
+  },
   greeting: {
     morning: 'Good morning',
     afternoon: 'Good afternoon',
     evening: 'Good evening',
   },
   ui: {
-    openQueue: 'Open queue',
-    openQueueCount: 'Open queue, {{count}} waiting',
   },
   update: {
     ready: 'A new version of Operax is ready',
     apply: 'Update',
+  },
+  pushChannels: {
+    fila: 'New conversation in queue',
+    assumido: 'Message in a claimed chat',
+    alerta: 'Chat cooling down or lost',
   },
 };
 

@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useId } from 'react';
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg';
 import i18n from '@/src/i18n';
 import { colors, typography } from '@/src/design-system/tokens';
@@ -26,7 +27,19 @@ export function statsOf(a: ShareActivity): Stat[] {
     if (s?.volumeKg != null && s.volumeKg > 0) out.push({ label: i18n.t('fitness:share.stat.volume'), value: `${formatKg(s.volumeKg)} kg` });
     if (s?.setsDone != null) out.push({ label: i18n.t('fitness:share.stat.sets'), value: s.setsTotal != null ? `${s.setsDone}/${s.setsTotal}` : String(s.setsDone) });
   }
+  // Por último, para não tirar do lugar os números que os modelos já mostram.
+  if (a.energyKcal != null && a.energyKcal > 0) out.push({ label: i18n.t('fitness:share.stat.calories'), value: `${intLabel(a.energyKcal)} kcal` });
   return out;
+}
+
+/** Números do modelo "percurso por trás", na ordem da referência: distância, subida, tempo, potência (ou FC), velocidade/ritmo e calorias. */
+export function routeBehindStats(a: ShareActivity): Stat[] {
+  const all = statsOf(a);
+  const pick = (...keys: string[]) => all.find((s) => keys.some((k) => s.label === i18n.t(`fitness:share.stat.${k}` as never)));
+  const g = a.gps!;
+  const power = g.avgPowerW != null && g.avgPowerW > 0 ? { label: i18n.t('fitness:share.stat.avgPower'), value: `${intLabel(g.avgPowerW)} W` } : null;
+  const rate = pick('speed', 'pace');
+  return [pick('distance'), pick('climb'), pick('time'), power ?? pick('avgHr'), rate?.value === '–' ? undefined : rate, pick('calories')].filter((s): s is Stat => !!s);
 }
 
 export const shadow: TextStyle = { textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 2 }, textShadowRadius: 10 };
@@ -73,17 +86,19 @@ export function StatRow({ stats, color = '#fff' }: { stats: Stat[]; color?: stri
 }
 
 /** Traçado da rota com contorno branco, largada e chegada; fundo transparente, a menos que `grid`. */
-export function RouteLine({ route, w, h, stroke = 18, grid = false }: { route: [number, number][]; w: number; h: number; stroke?: number; grid?: boolean }) {
+export function RouteLine({ route, w, h, stroke = 18, grid = false, plain = false }: { route: [number, number][]; w: number; h: number; stroke?: number; grid?: boolean; plain?: boolean }) {
   const pad = stroke * 2 + 10;
   const xy = projectRoute(route, w, h, { side: pad, top: pad, bottom: pad });
   const d = pathOf(xy);
   const start = xy[0];
   const end = xy.length > 1 ? xy[xy.length - 1] : null;
   const cell = 72;
+  // Id próprio por desenho: na grade vários modelos têm rota, e no web o id do degradê vale para a página toda.
+  const gid = `shareRoute${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   return (
     <Svg width={w} height={h}>
       <Defs>
-        <LinearGradient id="shareRoute" x1="0" y1="0" x2="1" y2="1">
+        <LinearGradient id={gid} x1="0" y1="0" x2="1" y2="1">
           <Stop offset="0" stopColor={colors.cyan} />
           <Stop offset="1" stopColor={colors.primary} />
         </LinearGradient>
@@ -94,21 +109,21 @@ export function RouteLine({ route, w, h, stroke = 18, grid = false }: { route: [
             ...Array.from({ length: Math.ceil(h / cell) }, (_, i) => <Line key={`h${i}`} x1={0} y1={i * cell} x2={w} y2={i * cell} stroke="#dfe7f5" strokeWidth={2} />),
           ]
         : null}
-      {d ? <Path d={d} stroke="#ffffff" strokeWidth={stroke * 1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
-      {d ? <Path d={d} stroke="url(#shareRoute)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
-      {start ? <Circle cx={start.x} cy={start.y} r={stroke * 0.9} fill="#ffffff" stroke={colors.success} strokeWidth={stroke * 0.5} /> : null}
-      {end ? <Circle cx={end.x} cy={end.y} r={stroke * 0.9} fill={colors.chromeNavy} stroke="#ffffff" strokeWidth={stroke * 0.4} /> : null}
+      {d && !plain ? <Path d={d} stroke="#ffffff" strokeWidth={stroke * 1.7} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+      {d ? <Path d={d} stroke={`url(#${gid})`} strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" fill="none" /> : null}
+      {start && !plain ? <Circle cx={start.x} cy={start.y} r={stroke * 0.9} fill="#ffffff" stroke={colors.success} strokeWidth={stroke * 0.5} /> : null}
+      {end && !plain ? <Circle cx={end.x} cy={end.y} r={stroke * 0.9} fill={colors.chromeNavy} stroke="#ffffff" strokeWidth={stroke * 0.4} /> : null}
     </Svg>
   );
 }
 
-export function SplitBars({ splits, color = '#fff' }: { splits: { index: number; seconds: number }[]; color?: string }) {
+export function SplitBars({ splits, kind = 'km', color = '#fff' }: { splits: { index: number; seconds: number }[]; kind?: 'laps' | 'km' | '100m'; color?: string }) {
   const shown = splits.slice(0, 12);
   const fastest = Math.min(...shown.map((s) => s.seconds));
   const slowest = Math.max(...shown.map((s) => s.seconds));
   return (
     <View style={{ width: 860, gap: 18 }}>
-      <Text style={[styles.statLabel, { color, fontSize: 44, marginBottom: 10 }, color === '#fff' && shadow]}>{i18n.t('fitness:share.splitsTitle')}</Text>
+      <Text style={[styles.statLabel, { color, fontSize: 44, marginBottom: 10 }, color === '#fff' && shadow]}>{i18n.t(kind === 'laps' ? 'fitness:share.splitsLaps' : kind === '100m' ? 'fitness:share.splits100m' : 'fitness:share.splitsTitle')}</Text>
       {shown.map((s) => {
         const ratio = slowest === fastest ? 1 : 0.45 + 0.55 * ((slowest - s.seconds) / (slowest - fastest));
         return (

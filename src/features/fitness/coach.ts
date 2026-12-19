@@ -1,4 +1,5 @@
-import type { FitnessEnduranceStep, FitnessPart } from './types';
+import { goalAt, goalText, treadmillText, zoneText, type Goal } from './targets';
+import type { FitnessEnduranceStep, FitnessPart, FitnessTargetResolutions } from './types';
 import i18n, { locale } from '@/src/i18n';
 
 /**
@@ -13,6 +14,8 @@ export type GuideStep = {
   seconds?: number;
   meters?: number;
   target?: StepTarget;
+  /** O alvo com o número do aluno, quando o servidor calculou. */
+  goal?: Goal;
   /** Dentro de um bloco "5 vezes": qual volta é esta. */
   round?: { n: number; of: number };
 };
@@ -21,17 +24,18 @@ export type GuideStep = {
 const kind = (k: GuideStep['kind']) => i18n.t(`fitness:step.${k}`);
 
 /** Etapas da parte de resistência, com os blocos repetidos já abertos ("Tiro 2 de 5"). */
-export function guideSteps(part: FitnessPart | undefined): GuideStep[] {
+export function guideSteps(part: FitnessPart | undefined, partIndex = 0, resolutions?: FitnessTargetResolutions): GuideStep[] {
   if (!part || part.type !== 'endurance') return [];
-  const one = (s: FitnessEnduranceStep, round?: GuideStep['round']): GuideStep => ({
+  const one = (s: FitnessEnduranceStep, path: string, round?: GuideStep['round']): GuideStep => ({
     kind: s.kind,
     ...(s.duration_seconds ? { seconds: s.duration_seconds } : {}),
     ...(s.distance_meters ? { meters: s.distance_meters } : {}),
     ...(s.target ? { target: s.target } : {}),
+    ...(goalAt(resolutions, partIndex, path) ? { goal: goalAt(resolutions, partIndex, path) } : {}),
     ...(round ? { round } : {}),
   });
-  return part.steps.flatMap((s) =>
-    s.kind === 'repeat' ? Array.from({ length: s.repeats }, (_, i) => s.steps.map((c) => one(c, { n: i + 1, of: s.repeats }))).flat() : [one(s)],
+  return part.steps.flatMap((s, at) =>
+    s.kind === 'repeat' ? Array.from({ length: s.repeats }, (_, i) => s.steps.map((c, j) => one(c, `${at}.steps.${j}`, { n: i + 1, of: s.repeats }))).flat() : [one(s, String(at))],
   );
 }
 
@@ -58,18 +62,26 @@ export function stepTitle(step: GuideStep): string {
   return `${kind(step.kind)} ${size}`;
 }
 
-/** Alvo do professor em texto curto. */
-export function targetText(t: StepTarget | undefined): string | null {
+/** Alvo do professor em texto curto, com o número do aluno quando existe; na esteira, a velocidade. */
+export function targetText(t: StepTarget | undefined, goal?: Goal, treadmill = false): string | null {
   if (!t) return null;
+  if (goal) return [zoneText(t), (treadmill ? treadmillText(goal) : null) ?? goalText(goal)].filter(Boolean).join(' · ');
   const range = (f: (n: number) => string) => (t.max != null && t.max !== t.min ? i18n.t('fitness:coach.range', { a: f(t.min), b: f(t.max) }) : f(t.min));
   return i18n.t(`fitness:coach.target.${t.type}`, { range: range(t.type === 'pace' ? pace : String) });
 }
 
-/** Ritmo atual contra o alvo de ritmo do professor (só alvo em min/km). */
-export function paceVsTarget(secPerKm: number | null, t: StepTarget | undefined): 'fast' | 'ok' | 'slow' | null {
-  if (secPerKm == null || !t || t.type !== 'pace') return null;
-  const lo = Math.min(t.min, t.max ?? t.min);
-  const hi = Math.max(t.min, t.max ?? t.min);
+/** Limites de ritmo da etapa, em s/km: o fixo do professor ou o que saiu da zona do aluno. Na Z5 não há ritmo rápido demais. */
+function paceLimits(t: StepTarget | undefined, goal?: Goal): { lo: number; hi: number } | null {
+  if (goal?.unit === 's/km') return { lo: goal.open ? 0 : goal.min, hi: goal.max ?? goal.min };
+  if (t?.type !== 'pace') return null;
+  return { lo: Math.min(t.min, t.max ?? t.min), hi: Math.max(t.min, t.max ?? t.min) };
+}
+
+/** Ritmo atual contra o alvo de ritmo (só alvo em min/km). */
+export function paceVsTarget(secPerKm: number | null, t: StepTarget | undefined, goal?: Goal): 'fast' | 'ok' | 'slow' | null {
+  const limits = paceLimits(t, goal);
+  if (secPerKm == null || !limits) return null;
+  const { lo, hi } = limits;
   // Folga de 3 s/km: o GPS oscila e ninguém corre no segundo exato.
   if (secPerKm < lo - 3) return 'fast';
   if (secPerKm > hi + 3) return 'slow';
@@ -100,11 +112,12 @@ export function kmCue(km: number, splitSeconds: number, avgSecPerKm: number | nu
 }
 
 /** Aviso ao entrar numa etapa do treino do professor. */
-export function stepCue(step: GuideStep): string {
+export function stepCue(step: GuideStep, treadmill = false): string {
   const size = step.meters ? spokenMeters(step.meters) : step.seconds ? spokenDuration(step.seconds) : i18n.t('fitness:coach.say.untimed');
   const round = step.round && step.kind === 'interval' ? i18n.t('fitness:coach.say.round', { n: step.round.n, of: step.round.of }) : '';
-  const t = step.target?.type === 'pace'
-    ? i18n.t('fitness:coach.say.paceRange', { a: spokenDuration(Math.min(step.target.min, step.target.max ?? step.target.min)), b: spokenDuration(Math.max(step.target.min, step.target.max ?? step.target.min)) })
-    : '';
+  const limits = paceLimits(step.target, step.goal);
+  const zone = step.target?.type === 'hr_zone' ? i18n.t('fitness:coach.say.zone', { zone: step.target.max != null && step.target.max > step.target.min ? i18n.t('fitness:coach.range', { a: step.target.min, b: step.target.max }) : step.target.min }) : '';
+  // Na esteira a pessoa regula a velocidade, que aparece na tela; ritmo falado só confunde.
+  const t = zone + (limits && limits.lo > 0 && !treadmill ? i18n.t('fitness:coach.say.paceRange', { a: spokenDuration(limits.lo), b: spokenDuration(limits.hi) }) : '');
   return i18n.t('fitness:coach.say.now', { step: kind(step.kind).toLowerCase(), round, size, target: t });
 }

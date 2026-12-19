@@ -92,7 +92,7 @@
     "eas:build:prod": "eas-cli build --platform all --profile production",
     "eas:login": "eas-cli login",
     "lint": "expo lint",
-    "wiki:mapa": "node scripts/mapa-de-telas.mjs"
+    "wiki:mapa": "node scripts/mapa-de-telas.mjs --estrito"
   },
   "private": true
 }

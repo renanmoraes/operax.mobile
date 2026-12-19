@@ -6,7 +6,8 @@ import { GlassTabBar } from '@/src/design-system/GlassTabBar';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { useBookingReminders, useClientCapabilities, useClientUnread } from '@/src/features/client/useClientData';
 import { hasSeenClientOnboarding } from '@/src/features/permissions/permissions';
-import { useFlushResultsQueue } from '@/src/features/fitness/useFitness';
+import { OfflineBar } from '@/src/features/fitness/OfflineBar';
+import { useAutoSyncHealth } from '@/src/features/fitness/health/useHealth';
 import { useTranslation } from 'react-i18next';
 
 export default function ClientLayout() {
@@ -17,7 +18,7 @@ export default function ClientLayout() {
   const caps = useClientCapabilities();
   // Lembretes de agenda e aula agendados no aparelho (tocam com o app fechado).
   useBookingReminders();
-  useFlushResultsQueue();
+  useAutoSyncHealth(user?.kind === 'client' ? `${user.id}:${user.active_tenant_id ?? ''}` : '');
   const [onboarded, setOnboarded] = useState<boolean | null>(null);
   useEffect(() => {
     void hasSeenClientOnboarding().then(setOnboarded);
@@ -28,9 +29,10 @@ export default function ClientLayout() {
   if (!isAuthenticated || user?.kind !== 'client') return <Redirect href="/" />;
   if (user.active_tenant_id == null) return <Redirect href="/(auth)/client-tenant-select" />;
   if (onboarded === null) return null;
-  if (!onboarded) return <Redirect href="/cliente/permissoes" />;
+  if (!onboarded) return <Redirect href="/cliente/permissoes?inicio=1" />;
 
   return (
+    <>
     <Tabs
       tabBar={(props) => <GlassTabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' }, ...TAB_TRANSITION }}
@@ -83,5 +85,7 @@ export default function ClientLayout() {
         }}
       />
     </Tabs>
+    <OfflineBar />
+    </>
   );
 }

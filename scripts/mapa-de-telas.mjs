@@ -29,6 +29,18 @@ const opcao = (nome) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 
+// Alguns textos usam a palavra do vocabulário (`$t(vocab:agenda)`): o mapa leva a palavra padrão, a que o app mostra
+// para a empresa que não instalou app de terminologia.
+const { varsFor } = await import(pathToFileURL(join(raiz, 'src/i18n/vocabulary.ts')).href);
+const vocabulario = varsFor('pt');
+function porExtenso(texto) {
+  return texto.replace(/\$t\(vocab:(\w+)\)|\{\{(\w+)\}\}/g, (todo, a, b) => {
+    const palavra = vocabulario[a ?? b];
+    if (!palavra) throw new Error(`Sem palavra padrão no vocabulário para ${todo}`);
+    return palavra;
+  });
+}
+
 async function textos(arquivo) {
   return (await import(pathToFileURL(join(raiz, 'src/i18n/locales/pt', arquivo)).href)).default;
 }
@@ -40,11 +52,13 @@ function abas(layout, nav) {
     .split('<Tabs.Screen')
     .slice(1)
     .map((trecho) => {
-      const m = /title: t\('(\w+)\.(\w+)'\)/.exec(trecho);
-      if (!m || /HIDDEN_ITEM/.test(trecho)) return null;
+      const m = /title: t\('([\w-]+)\.([\w-]+)'\)/.exec(trecho);
+      // Fora do menu é só quem está sempre escondido. A terceira aba alterna (`third === 'pdv' ? undefined : HIDDEN_ITEM`)
+      // e precisa estar no mapa: cada pessoa vê uma delas.
+      if (!m || /tabBarItemStyle:\s*HIDDEN_ITEM/.test(trecho)) return null;
       const titulo = nav[m[1]]?.[m[2]];
       if (!titulo) throw new Error(`Sem texto em nav.ts para ${m[1]}.${m[2]} (${layout})`);
-      return { titulo, condicional: /href:\s*[^,}]*\?\s*undefined\s*:\s*null/.test(trecho) };
+      return { titulo: porExtenso(titulo), alternante: /third === /.test(trecho), condicional: /href:\s*[^,}]*\?\s*undefined\s*:\s*null/.test(trecho) };
     })
     .filter(Boolean);
 }
@@ -54,10 +68,10 @@ function itensDoMais(staff) {
   const codigo = readFileSync(join(raiz, 'app/(app)/more.tsx'), 'utf8');
   const grupo = (nome) => {
     const bloco = new RegExp(`const ${nome}[^=]*=\\s*\\[([\\s\\S]*?)\\];`).exec(codigo)?.[1] ?? '';
-    return [...bloco.matchAll(/\{\s*id:\s*'(\w+)'[^}]*\}/g)].map((m) => {
+    return [...bloco.matchAll(/\{\s*id:\s*'([\w-]+)'[^}]*\}/g)].map((m) => {
       const item = staff.more.items[m[1]];
       if (!item) throw new Error(`Sem texto em staff.ts para more.items.${m[1]}`);
-      return { titulo: item.title, dica: item.hint, porApp: /app:\s*'(\w+)'/.exec(m[0])?.[1] ?? null };
+      return { titulo: porExtenso(item.title), dica: porExtenso(item.hint), porApp: /app:\s*'(\w+)'/.exec(m[0])?.[1] ?? null };
     });
   };
   return { trabalho: grupo('WORK'), conta: grupo('ACCOUNT') };
@@ -83,13 +97,25 @@ const nomesObrigatorios = [
   ...mapa.mais.conta.map((i) => i.titulo),
 ];
 
+/** As abas alternantes viram uma frase só, no lugar onde a primeira delas aparece. */
+function abasDaEquipe() {
+  const alternantes = mapa.equipe.filter((a) => a.alternante).map((a) => negrito(a.titulo));
+  return mapa.equipe
+    .map((a) => {
+      if (!a.alternante) return negrito(a.titulo);
+      return negrito(a.titulo) === alternantes[0] ? `uma terceira que muda de pessoa para pessoa (${alternantes.join(', ')})` : null;
+    })
+    .filter(Boolean)
+    .join(', ');
+}
+
 if (args.includes('--imprimir')) {
   const linhas = [
     '## Mapa do app',
     '',
     `É o que aparece no app, com os nomes exatos. Item que não está aqui não existe no app: a pessoa faz pelo site, no navegador do celular ou do computador.`,
     '',
-    `**Equipe da empresa.** Abas embaixo: ${mapa.equipe.map((a) => negrito(a.titulo)).join(', ')}.`,
+    `**Equipe da empresa.** Abas embaixo: ${abasDaEquipe()}.`,
     '',
     `Em ${negrito(mapa.grupos.title)}, os itens vêm em grupos (o nome do grupo é só um título, não se toca nele):`,
     '',

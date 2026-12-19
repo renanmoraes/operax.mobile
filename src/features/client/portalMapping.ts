@@ -44,6 +44,7 @@ export function portalUser(home: PortalHome, companies: PortalCompany[]): Client
     email: home.contact.email ?? undefined,
     active_tenant_id: active?.access_id ?? null,
     memberships: companies.map((c) => ({ tenant_id: c.access_id, tenant_name: c.brand_name || c.tenant_slug, tenant_slug: c.tenant_slug, logo_url: c.logo_url })),
+    ...(home.account ? { account: { hasIdentity: home.account.has_identity, hasPassword: home.account.has_password, email: home.account.email } } : {}),
   };
 }
 
@@ -88,6 +89,7 @@ export function mapPortalChat(chat: PortalChat, home: Pick<PortalHome, 'tenant_s
       from: m.from,
       text: m.text,
       at: m.at,
+      ...(m.status ? { status: m.status } : {}),
       // Anexos vêm sem link: o link assinado é pedido ao abrir (me/chat/media/:id).
       attachment: m.attachment ? (m.attachment.kind === 'document' ? { kind: 'document', uri: '', name: i18n.t('client:viewer.document'), size_bytes: 0 } : m.attachment.kind === 'image' ? { kind: 'image', uri: '' } : m.attachment.kind === 'audio' ? { kind: 'audio', uri: '', duration_s: 0 } : { kind: 'video', uri: '', duration_s: 0 }) : null,
     })),

@@ -11,8 +11,7 @@ import {
   TextInput,
   TextStyle,
   View,
-  ViewStyle,
-} from 'react-native';
+  ViewStyle, useWindowDimensions } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -233,9 +232,14 @@ export function HeroCard({
   return body;
 }
 
-export function Display({ children, style }: { children: ReactNode; style?: StyleProp<TextStyle> }) {
+export function Display({ children, style, oneLine }: { children: ReactNode; style?: StyleProp<TextStyle>; oneLine?: boolean }) {
   return (
-    <Text style={[styles.display, style]} accessibilityRole="header">
+    <Text
+      style={[styles.display, style]}
+      accessibilityRole="header"
+      // Título de cabeçalho nunca parte a palavra no meio: numa tela estreita ele encolhe um pouco e fica em uma linha.
+      {...(oneLine ? { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: 0.78 } : null)}
+    >
       {children}
     </Text>
   );
@@ -370,7 +374,7 @@ export function SectionHeader({
   );
 }
 
-type BtnVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'soft';
+type BtnVariant = 'primary' | 'secondary' | 'danger' | 'ghost' | 'soft' | 'impact';
 
 export function Button({
   label,
@@ -396,7 +400,9 @@ export function Button({
   const fg =
     variant === 'primary'
       ? '#fff'
-      : variant === 'danger'
+      : variant === 'impact'
+        ? colors.impactFitnessText
+        : variant === 'danger'
         ? colors.dangerText
         : variant === 'soft'
           ? colors.primary
@@ -413,6 +419,7 @@ export function Button({
         styles.btn,
         compact && styles.btnCompact,
         variant === 'primary' && styles.btnPrimary,
+        variant === 'impact' && styles.btnImpact,
         variant === 'secondary' && styles.btnSecondary,
         variant === 'danger' && styles.btnDanger,
         variant === 'soft' && styles.btnSoft,
@@ -485,6 +492,9 @@ export function Field({
   icon,
   autoCapitalize,
   autoComplete,
+  maxLength,
+  mono,
+  editable = true,
 }: {
   label: string;
   value: string;
@@ -494,10 +504,17 @@ export function Field({
   keyboardType?: 'default' | 'email-address' | 'number-pad' | 'decimal-pad' | 'phone-pad';
   multiline?: boolean;
   icon?: IconName;
-  autoCapitalize?: 'none' | 'sentences' | 'words';
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
   autoComplete?: ComponentProps<typeof TextInput>['autoComplete'];
+  maxLength?: number;
+  /** Código curto (empresa): fonte monoespaçada, centralizado e com as letras espaçadas. */
+  mono?: boolean;
+  /** Falso: o campo só mostra o valor (ex.: nome já confirmado pela empresa). */
+  editable?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  // Campo de senha: o olhinho mostra o que está sendo digitado.
+  const [revealed, setRevealed] = useState(false);
   return (
     <View style={{ gap: spacing.sm }}>
       <Text style={styles.fieldLabel}>{label}</Text>
@@ -508,17 +525,30 @@ export function Field({
           onChangeText={onChangeText}
           placeholder={placeholder}
           placeholderTextColor="#6b7486"
-          secureTextEntry={secureTextEntry}
+          secureTextEntry={secureTextEntry && !revealed}
           keyboardType={keyboardType}
           multiline={multiline}
           autoCapitalize={autoCapitalize}
           autoComplete={autoComplete}
+          maxLength={maxLength}
+          editable={editable}
+          autoCorrect={mono ? false : undefined}
           accessibilityLabel={label}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           // Multilinha: o campo ocupa a caixa inteira, para o toque em qualquer ponto abrir o teclado.
-          style={[styles.input, multiline && { textAlignVertical: 'top', minHeight: 68, alignSelf: 'stretch' }]}
+          style={[styles.input, mono && styles.inputMono, !editable && { opacity: 0.6 }, multiline && { textAlignVertical: 'top', minHeight: 68, alignSelf: 'stretch' }]}
         />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setRevealed((v) => !v)}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel={i18n.t(revealed ? 'actions.hidePassword' : 'actions.showPassword')}
+          >
+            <Ionicons name={revealed ? 'eye-off-outline' : 'eye-outline'} size={20} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
       </View>
     </View>
   );
@@ -667,6 +697,7 @@ const ACTION_TONE = {
  * Cada botão vive numa célula `flex: 1` própria, então não depende do estilo do botão para crescer.
  */
 export function ActionRow({ items, style }: { items: ActionItem[]; style?: StyleProp<ViewStyle> }) {
+  const narrow = useWindowDimensions().width < 360;
   return (
     <View style={[styles.actionRow, style]}>
       {items.map((it) => {
@@ -680,10 +711,10 @@ export function ActionRow({ items, style }: { items: ActionItem[]; style?: Style
               accessibilityRole="button"
               accessibilityLabel={it.accessibilityLabel ?? it.label}
               accessibilityState={{ disabled: !!it.disabled, selected: !!it.active }}
-              style={[styles.actionBtn, { backgroundColor: it.active ? t.activeBg : t.bg }, it.disabled && { opacity: 0.45 }]}
+              style={[styles.actionBtn, narrow && { gap: 5, paddingHorizontal: 4 }, { backgroundColor: it.active ? t.activeBg : t.bg }, it.disabled && { opacity: 0.45 }]}
             >
-              <Ionicons name={it.icon} size={18} color={fg} />
-              <Text style={[styles.actionText, { color: fg }]} numberOfLines={1}>
+              <Ionicons name={it.icon} size={narrow ? 16 : 18} color={fg} />
+              <Text style={[styles.actionText, narrow && { fontSize: 12.5 }, { color: fg }]} numberOfLines={1}>
                 {it.label}
               </Text>
             </PressableScale>
@@ -706,17 +737,18 @@ export function StatStrip({
   align?: 'start' | 'center';
   style?: StyleProp<ViewStyle>;
 }) {
+  const narrow = useWindowDimensions().width < 360;
   return (
     <View style={[styles.statStrip, style]}>
       {items.map((it) => (
         <View
           key={it.label}
-          style={[styles.statCell, align === 'center' && { alignItems: 'center' }]}
+          style={[styles.statCell, narrow && { paddingHorizontal: 6 }, align === 'center' && { alignItems: 'center' }]}
           accessible
           accessibilityLabel={`${it.value} ${it.label}`}
         >
           <Num size="md" style={it.accent && { color: colors.primary }}>{it.value}</Num>
-          <Muted style={{ marginTop: 2 }}>{it.label}</Muted>
+          <Muted style={[{ marginTop: 2 }, narrow && { fontSize: 11.5 }]}>{it.label}</Muted>
         </View>
       ))}
     </View>
@@ -784,16 +816,19 @@ export function EmptyState({
   actionLabel,
   onAction,
   icon,
+  illustration,
 }: {
   title: string;
   subtitle?: string;
   actionLabel?: string;
   onAction?: () => void;
   icon?: IconName;
+  /** Desenho no lugar do ícone (ver `Illustration`). */
+  illustration?: ReactNode;
 }) {
   return (
     <View style={styles.empty}>
-      {icon ? <IconTile icon={icon} size={56} /> : null}
+      {illustration ?? (icon ? <IconTile icon={icon} size={56} /> : null)}
       <Text style={[styles.title, { textAlign: 'center' }]}>{title}</Text>
       {subtitle ? <T role="callout" tone="muted" style={{ textAlign: 'center' }}>{subtitle}</T> : null}
       {actionLabel && onAction ? (
@@ -815,46 +850,24 @@ export function Loading({ label }: { label?: string } = {}) {
 export function ScreenHeader({
   title,
   subtitle,
-  onMenuPress,
-  menuBadge = 0,
   right,
   onBack,
   safe,
 }: {
   title: string;
   subtitle?: string;
-  onMenuPress?: () => void;
-  menuBadge?: number;
   right?: ReactNode;
   onBack?: () => void;
   /** Soma a área segura do topo (notch). Use quando o cabeçalho é o primeiro item da tela. */
   safe?: boolean;
 }) {
-  const badgeLabel = menuBadge > 9 ? '9+' : String(menuBadge);
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.header, safe && { paddingTop: insets.top + styles.header.paddingTop }]}>
       <View style={styles.headerLeft}>
         {onBack ? <IconButton icon="chevron-back" onPress={onBack} accessibilityLabel={i18n.t('actions.back')} /> : null}
-        {onMenuPress ? (
-          <PressableScale
-            onPress={onMenuPress}
-            accessibilityRole="button"
-            accessibilityLabel={menuBadge > 0 ? i18n.t('ui.openQueueCount', { count: menuBadge }) : i18n.t('ui.openQueue')}
-            hitSlop={8}
-            scaleTo={0.92}
-            style={styles.menuBtn}
-          >
-            <Ionicons name="menu" size={22} color={colors.text} />
-            {menuBadge > 0 ? (
-              <View style={styles.menuBadge}>
-                <Text style={styles.menuBadgeText}>{badgeLabel}</Text>
-              </View>
-            ) : null}
-          </PressableScale>
-        ) : null}
         <View style={{ flexShrink: 1 }}>
-          <Display style={styles.headerTitle}>{title}</Display>
+          <Display style={styles.headerTitle} oneLine>{title}</Display>
           {subtitle ? <T role="callout" tone="muted" style={{ marginTop: 2 }}>{subtitle}</T> : null}
         </View>
       </View>
@@ -1136,6 +1149,8 @@ const styles = StyleSheet.create({
   },
   btnCompact: { minHeight: 40, paddingHorizontal: spacing.lg },
   btnPrimary: { backgroundColor: colors.primary, ...shadows.button },
+  /** Impacto do fitness (docs/cor-60-30-10.md): ciano com texto navy, uma vez por tela. Sombra navy para não sumir no cinza gelo. */
+  btnImpact: { backgroundColor: colors.impactFitness, ...shadows.button, shadowColor: colors.chromeNavy, shadowOpacity: 0.22 },
   btnSecondary: { backgroundColor: colors.cardBg, ...shadows.card },
   btnDanger: { backgroundColor: colors.dangerSoft },
   btnSoft: { backgroundColor: colors.primaryWash },
@@ -1176,6 +1191,12 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     borderColor: '#c9d3e6',
   },
+  inputMono: {
+    textAlign: 'center',
+    letterSpacing: 6,
+    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace', default: 'monospace' }),
+    fontSize: 18,
+  },
   input: {
     flex: 1,
     fontFamily: typography.fontFamily,
@@ -1201,12 +1222,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: radii.pill,
     backgroundColor: colors.cardBg,
+    // Contorno suave: sobre um cartão branco o chip sumia.
+    borderWidth: 1.5,
+    borderColor: colors.track,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chipSelected: {
     backgroundColor: colors.primarySoft,
-    borderWidth: 1.5,
     borderColor: colors.primary,
   },
   chipText: {
@@ -1241,31 +1264,6 @@ const styles = StyleSheet.create({
   headerLeft: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flex: 1 },
   headerRight: { marginLeft: spacing.sm, flexDirection: 'row', gap: spacing.sm },
   headerTitle: { flexShrink: 1 },
-  menuBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: colors.cardBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  menuBadge: {
-    position: 'absolute',
-    top: 2,
-    right: 0,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-  },
-  menuBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontFamily: typography.fontFamilySemiBold,
-  },
   group: { borderRadius: radii.xl, backgroundColor: colors.cardBg, overflow: 'hidden', ...shadows.card },
   settingsRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16, minHeight: 64 },
   settingsBorder: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.borderSoft },
@@ -1323,7 +1321,7 @@ const styles = StyleSheet.create({
     borderRadius: radii.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 6,
+    paddingHorizontal: 2,
   },
   segmentPill: {
     position: 'absolute',
@@ -1335,7 +1333,7 @@ const styles = StyleSheet.create({
     ...shadows.button,
   },
   segmentClip: { flex: 1, borderRadius: radii.pill, overflow: 'hidden' },
-  segmentLabel: { height: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segmentLabel: { height: 42, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 2 },
   segmentText: {
     fontFamily: typography.fontFamilyMedium,
     fontSize: 13.5,

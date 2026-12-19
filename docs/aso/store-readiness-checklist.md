@@ -7,7 +7,14 @@ Skills: `app-launch`, `app-rejection-recovery`, `aso-audit`, `android-aso`.
 ### Contas & build
 
 - [ ] Conta Apple Developer + App Store Connect app criado (`digital.operax.mobile`)
-- [ ] Conta Google Play Console + app criado
+- [x] Conta Google Play Console + app criado (16/11/2026, conta Operax, app `Operax: Atendimento e Fila`)
+- [x] `eas submit` Android: chave da conta `firebase-adminsdk-fbsvc@operax-d3f71` (arquivo `fcm-service-account.json`,
+  fora do git) convidada no Play Console com permissão de lançamento. A política da organização no Google Cloud
+  bloqueia chave nova de conta de serviço, por isso reaproveita a do Firebase.
+- [x] Play produção: 1.1.0 (versionCode 10) no teste interno e enviada para revisão em produção (Brasil) em
+  16/11/2026. App marcado como **grátis** (o Play Console criou como pago; corrigido antes do envio).
+- [ ] iOS: inscrição no Apple Developer Program travada ("maximum number of attempts"), chamado aberto na Apple.
+- [x] Push Android: `google-services.json` do Firebase `operax-d3f71` ligado no `app.json` (a partir do versionCode 8)
 - [x] EAS project real — `projectId` `5dcb948b-9371-4830-8324-29ef9a87e4e3` (conta `operaxdigitals-team`)
 - [x] `eas.json` com profiles `preview` e `production`
 - [x] Build Android AAB production — ver links abaixo
@@ -19,6 +26,10 @@ Skills: `app-launch`, `app-rejection-recovery`, `aso-audit`, `android-aso`.
 
 ### Privacidade & permissões
 
+- [x] **Botão antes do pedido de permissão diz "Continuar"** (App Store 5.1.1(iv)). Em 12/12/2026 a Apple recusou a 1.2.0
+  (build 9) porque a tela de permissões mostrava "Permitir" antes do pedido de câmera e de localização. Não usar
+  Permitir, Ativar, Liberar nem "Agora não" em tela que vem antes do pedido do sistema, e não mandar a pessoa permitir.
+  Explicar para que serve pode. Quem já negou vai para os ajustes do celular.
 - [ ] Privacy Policy URL **pública** (HTTPS) específica do mobile
 - [ ] Terms of Use URL (recomendado)
 - [ ] App Privacy (ASC) preenchido: fotos, tokens push, identificadores, etc.

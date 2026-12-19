@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
+import { isAxiosError } from 'axios';
+import i18n from '@/src/i18n';
 import { api } from '@/src/shared/api/client';
 import { clientDataMode } from '@/src/features/client/dataMode';
 import type { ImportedSessionView, ProviderView, WatchPushPrefs } from './types';
@@ -21,20 +23,21 @@ let providers: ProviderView[] = [
   { id: 'strava', label: 'Strava', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
   { id: 'polar', label: 'Polar', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
   { id: 'apple', label: 'Apple Watch', state: 'soon', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
-  { id: 'coros', label: 'Coros', state: 'soon', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
+  { id: 'coros', label: 'COROS', state: 'available', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
   { id: 'zepp', label: 'Amazfit (Zepp)', state: 'soon', connected: false, status: null, last_sync_at: null, last_error: null, imported: 0 },
 ];
 
 const imported: ImportedSessionView[] = [
-  { id: 'i1', provider: 'garmin', started_at: hoursAgo(26), sport: 'Corrida', duration_seconds: 1860, distance_meters: 5120, avg_hr: 152, status: 'imported', sources: [{ provider: 'garmin', device: 'Forerunner 265', duration_seconds: 1860, distance_meters: 5120, avg_hr: 152 }] },
-  { id: 'i2', provider: 'garmin', started_at: hoursAgo(74), sport: 'Musculação', duration_seconds: 3120, distance_meters: null, avg_hr: 118, status: 'imported', sources: [{ provider: 'garmin', device: 'Forerunner 265', duration_seconds: 3120, distance_meters: null, avg_hr: 118 }] },
-  { id: 'i3', provider: 'garmin', started_at: hoursAgo(120), sport: 'Caminhada', duration_seconds: 2400, distance_meters: 3300, avg_hr: 104, status: 'unmatched', sources: [{ provider: 'garmin', device: 'Forerunner 265', duration_seconds: 2400, distance_meters: 3300, avg_hr: 104 }] },
+  { id: 'i1', provider: 'garmin', started_at: hoursAgo(26), sport: 'run', duration_seconds: 1860, distance_meters: 5120, avg_hr: 152, status: 'imported', sources: [{ provider: 'garmin', device: 'Forerunner 265', duration_seconds: 1860, distance_meters: 5120, avg_hr: 152 }] },
+  { id: 'i2', provider: 'garmin', started_at: hoursAgo(74), sport: 'strength', duration_seconds: 3120, distance_meters: null, avg_hr: 118, status: 'imported', sources: [{ provider: 'garmin', device: 'Forerunner 265', duration_seconds: 3120, distance_meters: null, avg_hr: 118 }] },
+  { id: 'i3', provider: 'garmin', started_at: hoursAgo(120), sport: 'walk', duration_seconds: 2400, distance_meters: 3300, avg_hr: 104, status: 'unmatched', sources: [{ provider: 'garmin', device: 'Forerunner 265', duration_seconds: 2400, distance_meters: 3300, avg_hr: 104 }] },
 ];
 
 const tick = () => new Promise((r) => setTimeout(r, 160));
 
-async function fetchProviders() {
-  if (live()) return ((await api.get(C)).data ?? []) as ProviderView[];
+export async function fetchProviders() {
+  // `consent_sheet`: este app tem a folha de consentimento; sem o aviso, o servidor mostra a Zepp como "Em breve".
+  if (live()) return ((await api.get(C, { params: { consent_sheet: 1 } })).data ?? []) as ProviderView[];
   await tick();
   return providers;
 }
@@ -52,10 +55,10 @@ function patch(id: ProviderView['id'], p: Partial<ProviderView>) {
   providers = providers.map((x) => (x.id === id ? { ...x, ...p } : x));
 }
 
-async function connect(id: ProviderView['id']) {
+export async function connectProvider(id: ProviderView['id'], consent?: string) {
   if (live()) {
     // O backend devolve a página de autorização do relógio; volta para o app pelo deep link operax://.
-    const { data } = await api.post(`${C}/${id}/start`, {});
+    const { data } = await api.post(`${C}/${id}/start`, consent ? { consent } : {});
     const url = (data as { url?: string } | undefined)?.url;
     if (url) await WebBrowser.openAuthSessionAsync(url, 'operax://relogios');
     return;
@@ -89,7 +92,8 @@ async function savePush(id: ProviderView['id'], prefs: WatchPushPrefs) {
   patch(id, { push: prefs });
 }
 
-const key = ['fitness', 'connections'] as const;
+export const connectionsKey = ['fitness', 'connections'] as const;
+const key = connectionsKey;
 
 /** `enabled` falso para empresa sem Fitness: as rotas de relógio são do Fitness e responderiam 403. */
 export function useProviders(enabled = true) {
@@ -105,7 +109,27 @@ function useProviderMutation(fn: (id: ProviderView['id']) => Promise<unknown>) {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries({ queryKey: key }) });
 }
 
-export const useConnectProvider = () => useProviderMutation(connect);
+export const useConnectProvider = () => useProviderMutation((id) => connectProvider(id));
+
+/** Conectar com o aceite da folha de consentimento (Zepp). A recusa do servidor vira texto para a folha mostrar. */
+export function useConnectWithConsent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ id, consent }: { id: ProviderView['id']; consent: string }) => {
+      try {
+        await connectProvider(id, consent);
+      } catch (e) {
+        const status = isAxiosError(e) ? (e.response?.status ?? 0) : 0;
+        const m = isAxiosError(e) ? (e.response?.data as { message?: unknown } | undefined)?.message : undefined;
+        if (!isAxiosError(e) || !e.response) throw new Error(i18n.t('fitness:consent.failed'));
+        // Versão do texto recusada: o app instalado é antigo, e o servidor fala em "atualizar a página".
+        if (status === 400 && typeof m === 'string' && /autoriza[cç][aã]o mudou/i.test(m)) throw new Error(i18n.t('fitness:consent.outdated'));
+        throw new Error(status >= 400 && status < 500 && typeof m === 'string' && m ? m : i18n.t('fitness:consent.failed'));
+      }
+    },
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+  });
+}
 export const useSyncProvider = () => useProviderMutation(sync);
 export const useDisconnectProvider = () => useProviderMutation(disconnect);
 

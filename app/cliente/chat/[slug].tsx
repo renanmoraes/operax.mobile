@@ -20,6 +20,7 @@ import { UserFacingError } from '@/src/features/client/userFacingError';
 import type { OutgoingAttachment } from '@/src/features/client/types';
 import { openSystemSettings } from '@/src/features/permissions/permissions';
 import { formatHour, weekdayShort } from '@/src/shared/format';
+import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 
 function AttachOption({ icon, label, tone, onPress }: { icon: IconName; label: string; tone: 'primary' | 'soft' | 'neutral'; onPress: () => void }) {
   return (
@@ -129,7 +130,7 @@ export default function ClientChatScreen() {
 
   return (
     <Screen backdrop="chat">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
         <View style={[styles.header, { paddingTop: insets.top + 10 }]}>
           <IconButton icon="chevron-back" tone="soft" accessibilityLabel={t('common:actions.back')} onPress={() => router.back()} />
           <IconTile initials={company?.initials ?? (chat?.tenant_name ?? '').slice(0, 2).toUpperCase()} size={44} tone="brand" />
@@ -216,7 +217,6 @@ export default function ClientChatScreen() {
             <AttachOption icon="images-outline" label={t('chat.photosVideos')} tone="soft" onPress={() => void pickGallery()} />
             <AttachOption icon="document-text-outline" label={t('chat.document')} tone="neutral" onPress={() => void pickDocument()} />
           </View>
-          <Muted style={{ textAlign: 'center', marginTop: 16 }}>{t('chat.attachHint')}</Muted>
         </BottomSheet>
 
         {draft ? (
@@ -272,7 +272,7 @@ const styles = StyleSheet.create({
   plus: { width: 44, height: 44, borderRadius: 22, backgroundColor: '#f0f2f5', alignItems: 'center', justifyContent: 'center' },
   attachRow: { flexDirection: 'row', justifyContent: 'space-around', marginTop: 18 },
   attachOpt: { alignItems: 'center', gap: 8, width: 96 },
-  attachLabel: { fontFamily: typography.fontFamilySemiBold, fontSize: 12.5, color: colors.text, textAlign: 'center' },
+  attachLabel: { ...text.tile, color: colors.text, textAlign: 'center' },
   previewTop: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingBottom: 12 },
   previewBody: { flex: 1, paddingHorizontal: 16, justifyContent: 'center' },
   previewMedia: { width: '100%', height: '100%', maxHeight: 520, borderRadius: radii.hero, overflow: 'hidden', backgroundColor: colors.primaryTint },

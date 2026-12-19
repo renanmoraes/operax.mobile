@@ -3,7 +3,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { gradients } from '@/src/design-system/tokens';
 import { longDate } from '@/src/shared/format';
 import type { ShareActivity, ShareTemplate, TemplateProps } from '../types';
-import { Brand, Records, RouteLine, shadow, SplitBars, StatRow, StatStack, statsOf, styles, VolumeBars } from './parts';
+import { BibDark, BibLight, hasPlan, PlanDone, Receipt } from './extra';
+import { Brand, Records, RouteLine, routeBehindStats, shadow, SplitBars, StatRow, StatStack, statsOf, styles, VolumeBars } from './parts';
 
 const hasRoute = (a: ShareActivity) => (a.gps?.route.length ?? 0) > 1;
 const always = () => true;
@@ -29,6 +30,29 @@ function RouteStats({ activity }: TemplateProps) {
   );
 }
 
+/** O percurso inteiro ocupa a arte e os números ficam empilhados por cima, no centro. */
+function RouteBehind({ activity }: TemplateProps) {
+  const stats = routeBehindStats(activity);
+  return (
+    <View style={styles.canvas}>
+      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center' }]}>
+        <RouteLine route={activity.gps!.route} w={1000} h={1840} stroke={22} plain />
+      </View>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'space-evenly', paddingVertical: 90 }}>
+        <Brand company={activity.company} />
+        {stats.map((st) => (
+          <View key={st.label} style={{ alignItems: 'center' }}>
+            <Text style={[styles.statLabel, { color: '#fff', fontSize: 46 }, shadow]}>{st.label}</Text>
+            <Text style={[styles.statValue, { color: '#fff', fontSize: 112 }, shadow]} numberOfLines={1} adjustsFontSizeToFit>
+              {st.value}
+            </Text>
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 function Stats({ activity }: TemplateProps) {
   return (
     <View style={[styles.canvas, { alignItems: 'center', justifyContent: 'center', gap: 80 }]}>
@@ -50,7 +74,7 @@ function Row({ activity }: TemplateProps) {
 function Splits({ activity }: TemplateProps) {
   return (
     <View style={[styles.canvas, { alignItems: 'center', justifyContent: 'center', gap: 80 }]}>
-      <SplitBars splits={activity.gps!.splits} />
+      <SplitBars splits={activity.gps!.splits} kind={activity.gps!.splitsKind} />
       <Brand company={activity.company} />
     </View>
   );
@@ -146,13 +170,18 @@ function Photo({ activity, photoUri, onReady }: TemplateProps) {
 /** Ordem da grade. Transparentes primeiro, como no Strava. */
 export const TEMPLATES: ShareTemplate[] = [
   { id: 'route', labelKey: 'route', transparent: true, supports: hasRoute, Render: RouteOnly },
+  { id: 'routeBehind', labelKey: 'routeBehind', transparent: true, supports: hasRoute, Render: RouteBehind },
   { id: 'routeStats', labelKey: 'routeStats', transparent: true, supports: hasRoute, Render: RouteStats },
   { id: 'stats', labelKey: 'stats', transparent: true, supports: always, Render: Stats },
   { id: 'row', labelKey: 'row', transparent: true, supports: always, Render: Row },
+  { id: 'receipt', labelKey: 'receipt', transparent: true, supports: always, Render: Receipt },
+  { id: 'bib', labelKey: 'bib', transparent: true, supports: always, Render: BibLight },
+  { id: 'bibDark', labelKey: 'bibDark', transparent: true, supports: always, Render: BibDark },
   { id: 'splits', labelKey: 'splits', transparent: true, supports: (a) => (a.gps?.splits.length ?? 0) >= 2, Render: Splits },
   { id: 'volume', labelKey: 'volume', transparent: true, supports: (a) => (a.strength?.volumeHistory.length ?? 0) >= 2, Render: Volume },
   { id: 'records', labelKey: 'records', transparent: true, supports: (a) => (a.strength?.records.length ?? 0) > 0, Render: RecordsT },
   { id: 'map', labelKey: 'map', transparent: false, usesMap: true, supports: hasRoute, Render: MapT },
+  { id: 'plan', labelKey: 'plan', transparent: false, supports: hasPlan, Render: PlanDone },
   { id: 'card', labelKey: 'card', transparent: false, supports: always, Render: Card },
   { id: 'photo', labelKey: 'photo', transparent: false, needsPhoto: true, supports: always, Render: Photo },
 ];

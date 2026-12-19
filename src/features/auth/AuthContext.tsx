@@ -3,16 +3,18 @@ import { AppState } from 'react-native';
 import { isAxiosError } from 'axios';
 import { onlineManager, useQueryClient } from '@tanstack/react-query';
 import { suspendFitnessOwner } from '@/src/features/fitness/owner';
-import { AuthUser, ClientUser, StaffUser, getMeApi, loginApi, logoutApi, registerDevicePushToken, verifyMfaApi } from '@/src/shared/api/auth.api';
+import { AuthUser, ClientUser, StaffUser, getMeApi, loginApi, logoutApi, registerDevicePushToken, sendMfaChallengeApi, verifyMfaApi, verifyMfaMethodApi, type MfaMethod } from '@/src/shared/api/auth.api';
 import {
   PortalLoginResult,
   portalHome,
+  portalIdentityCompanies,
   portalLogout,
   portalMyCompanies,
   portalPasswordLogin,
   portalRequestCode,
   portalSelectCompany,
   portalSetPassword,
+  portalChangePassword,
   portalSwitch,
   portalVerifyCode,
 } from '@/src/shared/api/portal.api';
@@ -35,6 +37,8 @@ import {
   SavedRole,
 } from '@/src/shared/api/token-store';
 import { isTransientError, renewSession } from '@/src/shared/api/client';
+import { loadLastUser, saveLastUser } from '@/src/shared/offline/lastUser';
+import { onReconnect } from '@/src/shared/network/network';
 import i18n from '@/src/i18n';
 import { connectSocket, disconnectSocket } from '@/src/shared/realtime/socket';
 import { registerForPushNotificationsAsync } from '@/src/features/notifications/push';
@@ -55,6 +59,8 @@ type AuthState = {
   isAuthenticated: boolean;
   needsMfa: boolean;
   mfaToken: string | null;
+  /** Métodos do segundo fator que o login ofereceu e o preferido. Sem informação, só o autenticador. */
+  mfaMethods: { primary: MfaMethod; enabled: MfaMethod[] };
   user: AuthUser | null;
   error: string | null;
   clearError: () => void;
@@ -62,14 +68,29 @@ type AuthState = {
   clearRole: () => Promise<void>;
   login: (email: string, password: string, companyCode: string) => Promise<'mfa' | 'ok'>;
   enterDemo: () => void;
-  verifyMfa: (code: string) => Promise<void>;
+  verifyMfa: (code: string, via?: { method: 'email' | 'whatsapp'; challengeId: string }) => Promise<void>;
+  /** Manda o código por e-mail ou WhatsApp. Devolve o desafio a responder e o texto para mostrar. */
+  sendMfaCode: (method: 'email' | 'whatsapp') => Promise<{ challengeId: string; message: string }>;
   clientLogin: (identifier: string, password?: string) => Promise<'blocked' | 'ok'>;
   requestClientOtp: (identifier: string) => Promise<void>;
   /** Código certo: entra (ok), ou no primeiro acesso pede para criar a senha (set_password). */
   verifyClientOtp: (identifier: string, code: string) => Promise<'blocked' | 'ok' | 'set_password'>;
   /** Primeiro acesso pelo código: cria a senha e entra. */
   setClientPassword: (password: string) => Promise<'blocked' | 'ok'>;
+  /**
+   * Logado: cria (sem `current`) ou troca a senha da pessoa, que vale em todas as empresas dela.
+   * Guarda a sessão nova que o servidor devolve (os outros aparelhos saem). `null` = deu certo;
+   * texto = o motivo para mostrar na tela.
+   */
+  changeClientPassword: (next: string, current?: string) => Promise<string | null>;
+  /** Recarrega a conta do cliente (e-mail e senha da conta, empresas) depois de uma mudança feita no próprio app. */
+  refreshClientUser: () => Promise<void>;
   switchTenant: (tenantId: string) => Promise<void>;
+  /**
+   * Procura de novo as empresas da pessoa (quem entrou antes de a empresa liberar o acesso). `entered`: havia uma só e ela já
+   * abriu; `list`: há empresas para escolher; `empty`: ainda nenhuma.
+   */
+  refreshCompanies: () => Promise<'entered' | 'list' | 'empty'>;
   enterClientDemo: () => void;
   logout: () => Promise<void>;
   /** Contas guardadas no aparelho (no máximo uma de equipe e uma de cliente). */
@@ -152,6 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAuthenticated, setAuthenticated] = useState(false);
   const [needsMfa, setNeedsMfa] = useState(false);
   const [mfaToken, setMfaToken] = useState<string | null>(null);
+  const [mfaMethods, setMfaMethods] = useState<{ primary: MfaMethod; enabled: MfaMethod[] }>({ primary: 'totp', enabled: ['totp'] });
   const [user, setUser] = useState<AuthUser | null>(null);
   const qc = useQueryClient();
   // Troca de conta/empresa: o que ficou pausado (consultas, fila de treino) só volta depois que a conta
@@ -215,10 +237,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await setSavedRole('staff');
         }
 
-        if (savedRole == null || !(await hasSession(savedRole))) {
+        // Entrou, mas ainda sem empresa aberta (nenhuma, ou várias para escolher): volta para a escolha, sem pedir a senha de novo.
+        const identity = savedRole === 'client' && !(await hasSession('client')) ? await getRefreshToken('client') : null;
+        if (!identity && (savedRole == null || !(await hasSession(savedRole)))) {
           if (alive) setRole(savedRole);
           return;
         }
+        const restoreRole: Role = savedRole!;
 
         // Sessão restaurada sem resumo (veio de instalação antiga): registra na troca de contas.
         const registerIfMissing = (r: Role, u: AuthUser) => {
@@ -227,28 +252,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           void saveAccountSummary(summary);
           setAccounts((prev) => ({ ...prev, [r]: summary }));
         };
+        const install = (u: AuthUser) => {
+          if (identity) portalIdentity.current = identity;
+          setMode('live');
+          setRole(restoreRole);
+          setUser(u);
+          setAuthenticated(true);
+        };
 
-        if (savedRole === 'staff') {
-          const me = await getMeApi();
-          if (!alive) return;
-          registerIfMissing('staff', me);
-          setMode('live');
-          setRole('staff');
-          setUser(me);
-          setAuthenticated(true);
-          await connectSocket();
-          void registerDevicePushToken();
-        } else {
-          // Cliente: sessão da empresa no portal (me/home + empresas).
-          const me = await loadPortalUser();
-          if (!alive) return;
-          registerIfMissing('client', me);
-          setMode('live');
-          setRole('client');
-          setUser(me);
-          setAuthenticated(true);
-          // Push do aluno: só registra se a permissão já foi dada (o pedido fica na tela de permissões).
-          void registerClientPush({ prompt: false }).catch(() => undefined);
+        // Abre já com o último perfil confirmado: sem internet (ou com sinal fraco) a pessoa entra e vê o que o
+        // aparelho guardou, sem esperar o servidor. A conferência abaixo segue em segundo plano.
+        const cached = await loadLastUser(restoreRole);
+        if (cached && alive) {
+          install(cached);
+          if (restoreRole === 'staff') void connectSocket();
+          setReady(true);
+        }
+
+        try {
+          let fresh: AuthUser;
+          if (identity) fresh = portalUserWithoutSession(await portalIdentityCompanies(identity));
+          else if (restoreRole === 'staff') fresh = await getMeApi();
+          else fresh = await loadPortalUser();
+          // Trocou de conta ou saiu enquanto conferia: o resultado é da conta antiga e não abre nada.
+          if (!alive || (await getSavedRole()) !== restoreRole) return;
+          if (identity ? (await getRefreshToken('client')) !== identity : !(await hasSession(restoreRole))) return;
+          if (!identity) registerIfMissing(restoreRole, fresh);
+          install(fresh);
+          if (identity) return;
+          if (restoreRole === 'staff') {
+            if (!cached) await connectSocket();
+            void registerDevicePushToken();
+          } else {
+            // Push do aluno: só registra se a permissão já foi dada (o pedido fica na tela de permissões).
+            void registerClientPush({ prompt: false }).catch(() => undefined);
+          }
+        } catch (e) {
+          if (!cached) throw e;
+          // Já entrou com o perfil guardado. Sem internet ou servidor fora: segue assim, e a volta da internet (ou do app
+          // para a frente) confere de novo. Só a recusa do servidor tira da conta.
+          if (isTransientError(e) || !isAxiosError(e) || !e.response || ![401, 403].includes(e.response.status)) {
+            return;
+          }
+          if (!alive || (await getSavedRole()) !== restoreRole) return;
+          await clearTokens(restoreRole).catch(() => undefined);
+          if (restoreRole === 'staff') disconnectSocket();
+          portalIdentity.current = null;
+          setAccounts((prev) => {
+            const next = { ...prev };
+            delete next[restoreRole];
+            return next;
+          });
+          setAuthenticated(false);
+          setUser(null);
         }
       } catch (e) {
         // Sem internet ao abrir: a sessão guardada continua valendo. O app tenta de novo quando a conexão voltar ou quando
@@ -327,6 +383,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(null);
       };
       try {
+        // Cliente ainda sem empresa aberta não tem sessão para renovar: só confere se alguma empresa apareceu.
+        const identity = role === 'client' && !(await hasSession('client')) ? await getRefreshToken('client') : null;
+        if (identity) {
+          const companies = await portalIdentityCompanies(identity);
+          if (alive && (await getSavedRole()) === role && !(await hasSession('client'))) setUser(portalUserWithoutSession(companies));
+          return;
+        }
         const result = await renewSession(role);
         // Trocou de conta ou saiu enquanto renovava: o resultado é da conta antiga e não mexe na tela.
         if (!alive || (await getSavedRole()) !== role) return;
@@ -363,11 +426,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
     const sub = AppState.addEventListener('change', (state) => state === 'active' && void renew());
+    // A internet voltou (o app pode ter aberto sem ela, com o perfil guardado): confere a sessão na hora.
+    const offReconnect = onReconnect(() => {
+      lastRenew.current = 0;
+      void renew();
+    });
     return () => {
       alive = false;
       sub.remove();
+      offReconnect();
     };
   }, [mode, isAuthenticated, role]);
+
+  // Perfil confirmado fica guardado: o próximo abrir do app entra com ele na hora, mesmo sem internet.
+  useEffect(() => {
+    if (mode !== 'live' || !isAuthenticated || !role || !user || user.kind !== role) return;
+    void saveLastUser(role, user).catch(() => undefined);
+  }, [mode, isAuthenticated, role, user]);
 
   // A tela da conta nova já está no lugar (a antiga desmontou): as consultas podem voltar.
   useEffect(() => {
@@ -450,7 +525,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
 
     async function enterPortalNow(result: PortalLoginResult): Promise<'blocked' | 'ok'> {
-      if (!result.session && result.companies.length === 0) return 'blocked';
+      // Entrou, mas nenhuma empresa liberou o acesso ainda: segue logado para a tela que avisa, atualiza e deixa sair.
+      if (!result.session && result.companies.length === 0 && !result.identity_token) return 'blocked';
       // Antes de qualquer chamada `me/*`: o token de cliente é o que vai no cabeçalho.
       await setSavedRole('client');
       setMode('live');
@@ -573,6 +649,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated,
       needsMfa,
       mfaToken,
+      mfaMethods,
       user,
       error,
       clearError: () => setError(null),
@@ -607,6 +684,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if ('status' in result && result.status === 'mfa_required') {
             setNeedsMfa(true);
             setMfaToken(result.mfa_token);
+            const known = (result.enabled_methods ?? []).filter((m): m is MfaMethod => m === 'totp' || m === 'email' || m === 'whatsapp');
+            const primary = result.method === 'email' || result.method === 'whatsapp' ? result.method : 'totp';
+            setMfaMethods({ primary, enabled: known.length ? known : ['totp'] });
             setAuthenticated(false);
             return 'mfa';
           }
@@ -650,7 +730,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         void registerForPushNotificationsAsync();
       },
 
-      verifyMfa: async (code) => {
+      verifyMfa: async (code, via) => {
         if (mode === 'mock' || !mfaToken) {
           setNeedsMfa(false);
           setAuthenticated(true);
@@ -658,7 +738,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         setError(null);
         try {
-          const result = await verifyMfaApi({ mfa_token: mfaToken, totp_code: code });
+          const result = via
+            ? await verifyMfaMethodApi({ mfa_token: mfaToken, code, method: via.method, challenge_id: via.challengeId })
+            : await verifyMfaApi({ mfa_token: mfaToken, totp_code: code });
           setUser(result.user);
           setNeedsMfa(false);
           setMfaToken(null);
@@ -670,7 +752,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await connectSocket();
           void registerDevicePushToken();
         } catch (err) {
-          setError(i18n.t('auth:errors.mfaInvalid'));
+          const status = (err as { response?: { status?: number } })?.response?.status;
+          setError(status === 401 || status === 400 ? i18n.t('auth:errors.mfaInvalid') : messageFromError(err, i18n.t('auth:errors.mfaInvalid')));
+          throw err;
+        }
+      },
+
+      sendMfaCode: async (method) => {
+        if (!mfaToken) throw new Error('no_mfa_token');
+        setError(null);
+        try {
+          const r = await sendMfaChallengeApi({ mfa_token: mfaToken, method });
+          return { challengeId: r.challenge_id, message: r.message };
+        } catch (err) {
+          setError(messageFromError(err, i18n.t('auth:errors.mfaSendFailed')));
           throw err;
         }
       },
@@ -725,6 +820,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
 
+      changeClientPassword: async (next, current) => {
+        try {
+          await enterPortal(await portalChangePassword(next, current));
+          return null;
+        } catch (err) {
+          // Aqui o 401 é "A senha atual não confere": vale a frase do servidor, não a de login errado.
+          const res = (err as { response?: { status?: number; data?: { message?: unknown } } })?.response;
+          if (res?.status === 401 && typeof res.data?.message === 'string' && res.data.message.trim()) return res.data.message;
+          return messageFromError(err, i18n.t('auth:errors.createPassword'));
+        }
+      },
+
+      refreshClientUser: async () => {
+        if (mode !== 'live' || role !== 'client') return;
+        try {
+          const next = await loadPortalUser();
+          setUser(next);
+          remember('client', next, false);
+        } catch {
+          /* sem rede agora: segue com o que já tinha na tela */
+        }
+      },
+
       switchTenant: async (tenantId) => {
         if (mode === 'mock') {
           // Modo demo: não existe backend real pra escopar o token, só troca
@@ -747,6 +865,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const identity = portalIdentity.current ?? (await getRefreshToken('client'));
         if (!identity) throw new Error(i18n.t('auth:errors.sessionExpired'));
         await enterPortal(await portalSelectCompany(identity, tenantId));
+      },
+
+      refreshCompanies: async () => {
+        const current = user?.kind === 'client' ? user.memberships.length : 0;
+        if (mode === 'mock') return current ? 'list' : 'empty';
+        const identity = portalIdentity.current ?? (await getRefreshToken('client'));
+        if (await hasSession('client')) {
+          const next = await loadPortalUser(identity ? await portalIdentityCompanies(identity) : []);
+          setUser(next);
+          return next.active_tenant_id ? 'entered' : next.memberships.length ? 'list' : 'empty';
+        }
+        if (!identity) throw new Error(i18n.t('auth:errors.sessionExpired'));
+        const companies = await portalIdentityCompanies(identity);
+        if (companies.length === 1) {
+          await enterPortal(await portalSelectCompany(identity, companies[0].access_id));
+          return 'entered';
+        }
+        setUser(portalUserWithoutSession(companies));
+        return companies.length ? 'list' : 'empty';
       },
 
       enterClientDemo: () => {
@@ -825,7 +962,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       cancelAddAccount: async () => (returnRole ? switchTo(returnRole, accounts) : false),
     };
-  }, [ready, mode, role, isAuthenticated, needsMfa, mfaToken, user, error, accounts, returnRole, qc]);
+  }, [ready, mode, role, isAuthenticated, needsMfa, mfaToken, mfaMethods, user, error, accounts, returnRole, qc]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

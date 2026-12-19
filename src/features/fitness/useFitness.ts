@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as api from './fitnessApi';
 import { isAxiosError } from 'axios';
 import { flushAll } from './resultsQueue';
+import { syncOfflineWorkouts } from './offlineSync';
 import type { BodyCheckin, FreeActivityBody, RecordResultBody } from './types';
 
 /** Status HTTP para a fila: recusa de verdade (4xx, menos 401/408/425/429) descarta; o resto tenta depois. */
@@ -35,6 +36,8 @@ export function useFlushResultsQueue() {
     const run = async () => {
       const changed = await flushAll({ result: sender(api.recordResult), activity: sender(api.recordFreeActivity) });
       if (changed) void qc.invalidateQueries({ queryKey: root });
+      // Com internet: mantém baixados os treinos dos próximos dias (e limpa o que já foi feito e enviado).
+      void syncOfflineWorkouts({ force: changed }).then((did) => { if (did) void qc.invalidateQueries({ queryKey: root }); });
     };
     void run();
     const sub = AppState.addEventListener('change', (s) => {
@@ -64,7 +67,21 @@ export function useFlushResultsQueue() {
 const root = ['fitness'] as const;
 
 /** `enabled: false` quando a empresa não liberou o treino (nem pede a rota, que responderia sem acesso). */
-export const useWeek = (opts?: { enabled?: boolean }) => useQuery({ queryKey: [...root, 'week'], queryFn: api.fetchWeek, enabled: opts?.enabled ?? true });
+/** Plano com pagamento pendente: o servidor recusa os treinos (403) e manda o motivo pronto para mostrar. */
+export function blockedReason(e: unknown): string | null {
+  if (!isAxiosError(e) || e.response?.status !== 403) return null;
+  const message = (e.response.data as { message?: unknown } | undefined)?.message;
+  return typeof message === 'string' ? message : '';
+}
+
+export const useWeek = (opts?: { enabled?: boolean }) =>
+  useQuery({
+    queryKey: [...root, 'week'],
+    queryFn: api.fetchWeek,
+    enabled: opts?.enabled ?? true,
+    // Recusa não muda tentando de novo: mostra o motivo na hora.
+    retry: (count, e) => blockedReason(e) === null && count < 3,
+  });
 export const useFitnessSummary = (opts?: { enabled?: boolean }) => useQuery({ queryKey: [...root, 'summary'], queryFn: api.fetchSummary, enabled: opts?.enabled ?? true });
 export const useHistory = () => useQuery({ queryKey: [...root, 'history'], queryFn: api.fetchHistory });
 export const useEvolution = () => useQuery({ queryKey: [...root, 'evolution'], queryFn: api.fetchEvolution });
@@ -81,6 +98,8 @@ export function useRecordFreeActivity() {
 }
 
 export const useCheckins = () => useQuery({ queryKey: [...root, 'checkins'], queryFn: api.fetchCheckins });
+/** Mesma chave-raiz dos registros: adicionar um registro atualiza as duas. */
+export const useBodyAssessments = () => useQuery({ queryKey: [...root, 'checkins', 'full'], queryFn: api.fetchBodyAssessments });
 
 /** Cargas por exercício (mais antiga → mais recente), da Evolução: alimenta "última vez" e recordes. */
 export function useLoadHistory(): Record<string, number[]> {
@@ -106,6 +125,18 @@ export function usePlannedWeekdays() {
 
 export function useWorkout(id: string | undefined) {
   return useQuery({ queryKey: [...root, 'workout', id], queryFn: () => api.fetchWorkout(id!), enabled: !!id });
+}
+
+/** Muda o dia do treino avulso e baixa de novo os próximos dias para o modo sem internet. */
+export function useMoveWorkout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, date, from }: { id: string; date: string; from?: string }) => api.moveWorkout(id, date, from),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: root });
+      void syncOfflineWorkouts({ force: true }).then((did) => { if (did) void qc.invalidateQueries({ queryKey: root }); });
+    },
+  });
 }
 
 export function useRecordResult() {

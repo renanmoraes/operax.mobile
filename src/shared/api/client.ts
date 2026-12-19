@@ -3,6 +3,8 @@ import { API_URL, MOBILE_CLIENT_HEADER } from '@/src/shared/config';
 import { clearTokens, getAccessToken, getRefreshToken, getSavedRole, SavedRole, setTokens } from './token-store';
 import { refreshSocketAuth } from '@/src/shared/realtime/socket';
 import { reportError, trackAction } from '@/src/shared/telemetry/errorReporter';
+import { appVersionHeader } from '@/src/shared/updates/versionInfo';
+import { markServerReached } from '@/src/shared/network/network';
 
 // `axios.create` é o uso documentado da biblioteca; o aviso de import nomeado não se aplica.
 // eslint-disable-next-line import/no-named-as-default-member
@@ -11,6 +13,7 @@ export const api = axios.create({
   timeout: 30_000,
   headers: {
     'X-Client': MOBILE_CLIENT_HEADER,
+    'X-App-Version': appVersionHeader(),
     Accept: 'application/json',
   },
 });
@@ -34,6 +37,7 @@ async function refreshAccessToken(role: SavedRole): Promise<string | null> {
         {
           headers: {
             'X-Client': MOBILE_CLIENT_HEADER,
+            'X-App-Version': appVersionHeader(),
             Authorization: `Bearer ${refresh}`,
             Accept: 'application/json',
           },
@@ -72,7 +76,7 @@ export async function renewSession(role: SavedRole): Promise<'ok' | 'gone' | 'sk
     const { data } = await axios.post(
       `${API_URL}/api/public/portal/me/renew`,
       {},
-      { headers: { 'X-Client': MOBILE_CLIENT_HEADER, Authorization: `Bearer ${access}`, Accept: 'application/json' }, timeout: 30_000 },
+      { headers: { 'X-Client': MOBILE_CLIENT_HEADER, 'X-App-Version': appVersionHeader(), Authorization: `Bearer ${access}`, Accept: 'application/json' }, timeout: 30_000 },
     );
     const next = data?.access_token as string | undefined;
     if (!next) return 'skip';
@@ -107,6 +111,7 @@ api.interceptors.request.use(async (config) => {
     config.headers.Authorization = `Bearer ${token}`;
   }
   config.headers['X-Client'] = MOBILE_CLIENT_HEADER;
+  config.headers['X-App-Version'] = appVersionHeader();
   (config as RetriableConfig & { _t0?: number })._t0 = Date.now();
   return config;
 });
@@ -127,19 +132,34 @@ const AUTH_ROUTE_PATTERNS = [
   '/api/auth/mfa/',
   '/api/auth/client/login',
   '/api/auth/client/otp/',
+  // Trocar a senha logado: 401 é "a senha atual não confere", não sessão encerrada. Sem isto, errar a
+  // senha atual apagava a sessão do cliente.
+  '/api/public/portal/me/password',
+  // Confirmar o e-mail da conta: 401 é "código inválido ou vencido", não sessão encerrada.
+  '/api/public/portal/me/email/',
 ];
 
 export function isAuthRoute(url: string): boolean {
   return AUTH_ROUTE_PATTERNS.some((pattern) => url.includes(pattern));
 }
 
+/** A página de login de um Wi-Fi também responde, em HTML; o nosso servidor responde em JSON. */
+function fromOurServer(headers: unknown): boolean {
+  const h = headers as { get?: (k: string) => unknown; [k: string]: unknown } | undefined;
+  const type = String((typeof h?.get === 'function' ? h.get('content-type') : h?.['content-type']) ?? '');
+  return type.includes('json');
+}
+
 api.interceptors.response.use(
   (res) => {
     trackApi(res.config, res.status);
+    if (fromOurServer(res.headers)) markServerReached();
     return res;
   },
   async (error: AxiosError) => {
     trackApi(error.config, error.response?.status ?? error.code ?? 'sem resposta');
+    // Resposta de erro (401, 500...) também prova que o servidor foi alcançado.
+    if (error.response && fromOurServer(error.response.headers)) markServerReached();
     const original = error.config as RetriableConfig | undefined;
     const url = String(original?.url ?? '');
 

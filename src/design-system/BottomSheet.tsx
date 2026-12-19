@@ -1,9 +1,10 @@
 import { ReactNode, useEffect } from 'react';
 import i18n from '@/src/i18n';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, motion, radii, shadows, text, zIndex } from './tokens';
+import { KEYBOARD_BEHAVIOR } from './keyboard';
 
 const easeOut = Easing.bezier(...motion.easeOut);
 
@@ -19,6 +20,7 @@ export function BottomSheet({
   closeLabel = i18n.t('actions.close'),
   children,
   contentStyle,
+  footer,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -26,6 +28,8 @@ export function BottomSheet({
   closeLabel?: string;
   children: ReactNode;
   contentStyle?: StyleProp<ViewStyle>;
+  /** Ações fixas embaixo (ex.: Receber, Agendar): ficam sempre à vista, e só o conteúdo de cima rola. */
+  footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const progress = useSharedValue(0);
@@ -42,7 +46,7 @@ export function BottomSheet({
       <Animated.View style={[StyleSheet.absoluteFill, styles.scrim, scrim]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityRole="button" accessibilityLabel={closeLabel} />
       </Animated.View>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.dock} pointerEvents="box-none">
+      <KeyboardAvoidingView behavior={KEYBOARD_BEHAVIOR} style={styles.dock} pointerEvents="box-none">
         <Animated.View style={[styles.sheet, { paddingBottom: insets.bottom + 20 }, panel]} accessibilityViewIsModal>
           <View style={styles.grabber} />
           {title ? (
@@ -50,9 +54,10 @@ export function BottomSheet({
               {title}
             </Text>
           ) : null}
-          <ScrollView style={styles.body} contentContainerStyle={[{ gap: 10 }, contentStyle]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false}>
+          <ScrollView style={styles.body} contentContainerStyle={[{ gap: 10 }, contentStyle]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false} bounces={false} nestedScrollEnabled>
             {children}
           </ScrollView>
+          {footer ? <View style={styles.footer}>{footer}</View> : null}
         </Animated.View>
       </KeyboardAvoidingView>
     </Modal>
@@ -73,6 +78,7 @@ const styles = StyleSheet.create({
     ...shadows.hero,
   },
   body: { flexGrow: 0, flexShrink: 1 },
+  footer: { paddingTop: 12, gap: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: colors.track, marginBottom: 14 },
   title: { ...text.title, color: colors.text, marginBottom: 12 },
 });

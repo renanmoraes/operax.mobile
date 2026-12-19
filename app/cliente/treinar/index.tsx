@@ -7,6 +7,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { Badge, EmptyState, Glow, Loading, Muted, PressableScale, Rise, Screen, SectionHeader, TopBar } from '@/src/design-system/ui';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { useClientCapabilities } from '@/src/features/client/useClientData';
+import { isDoneOn } from '@/src/features/fitness/derive';
 import { workoutChips } from '@/src/features/fitness/parts';
 import { SPORTS } from '@/src/features/fitness/sports';
 import { useWeek } from '@/src/features/fitness/useFitness';
@@ -47,7 +48,6 @@ export default function TrainHubScreen() {
 
   const today = week.data?.days.find((d) => d.date === week.data?.today);
   const items = today?.items ?? [];
-  const doneToday = (today?.done ?? 0) >= (today?.planned ?? 0) && (today?.planned ?? 0) > 0;
 
   return (
     <Screen>
@@ -56,20 +56,27 @@ export default function TrainHubScreen() {
         <SectionHeader title={t('hub.today')} />
         {items.length ? (
           <View style={{ gap: 10 }}>
-            {items.map((it, i) => (
+            {items.map((it, i) => {
+              const doneToday = isDoneOn(week.data, today?.date, it.title);
+              return (
               <Rise key={it.id} index={i}>
                 <PressableScale onPress={() => router.push(`/cliente/treino/${it.id}`)} accessibilityRole="button" accessibilityLabel={t('hub.openWorkout', { title: it.title })} style={styles.plan}>
-                  <LinearGradient colors={['#1e4ed8', '#163db0']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                  <Glow size={260} opacity={0.5} style={{ right: -90, top: -110 }} />
+                  {/* 60-30-10: o cartão do treino de hoje é estrutura (navy) e a seta ciano é o impacto da tela. */}
+                  <LinearGradient colors={[colors.chromeNavy, colors.chromeNavySoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+                  <Glow size={220} color={colors.primary} opacity={0.3} style={{ right: -80, top: -100 }} />
                   <View style={styles.rowBetween}>
                     <Badge label={doneToday ? t('hub.doneToday') : t('hub.todayBadge')} tone={doneToday ? 'success' : 'primary'} />
-                    <Ionicons name="arrow-forward" size={20} color="#fff" />
+                    {/* Só o primeiro treino do dia leva o ciano: uma ação de impacto por tela. */}
+                    <View style={[styles.planGo, i > 0 && styles.planGoQuiet]}>
+                      <Ionicons name="arrow-forward" size={20} color={i > 0 ? '#fff' : colors.impactFitnessText} />
+                    </View>
                   </View>
                   <Text style={styles.planTitle} numberOfLines={2}>{it.title}</Text>
                   <Text style={styles.planChips} numberOfLines={1}>{workoutChips(it).join('  ·  ')}</Text>
                 </PressableScale>
               </Rise>
-            ))}
+              );
+            })}
           </View>
         ) : (
           <View style={styles.noPlan}>
@@ -105,6 +112,8 @@ export default function TrainHubScreen() {
 const styles = StyleSheet.create({
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   plan: { borderRadius: radii.xl, padding: 20, overflow: 'hidden', minHeight: 132, ...shadows.hero },
+  planGo: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.impactFitness, alignItems: 'center', justifyContent: 'center' },
+  planGoQuiet: { backgroundColor: 'rgba(255,255,255,0.16)' },
   planTitle: { marginTop: 14, ...text.title, color: '#fff' },
   planChips: { marginTop: 6, fontFamily: typography.fontFamilyMedium, fontSize: 13, color: 'rgba(255,255,255,0.82)' },
   noPlan: { flexDirection: 'row', gap: 10, padding: 16, borderRadius: radii.lg, backgroundColor: '#fff', ...shadows.card },

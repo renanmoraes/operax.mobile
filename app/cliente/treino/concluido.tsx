@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { useActiveCompanyName } from '@/src/features/client/useClientData';
 import i18n, { locale } from '@/src/i18n';
 import { useTranslation } from 'react-i18next';
 import { showDialog } from '@/src/design-system/Dialog';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,7 +22,7 @@ import { fitnessOwner } from '@/src/features/fitness/owner';
 import { clearFinishedSession, FinishedSession, getFinishedSession, loadFinishedSession, resultKeyOf } from '@/src/features/fitness/sessionStore';
 import type { FitnessFeeling, FitnessWorkoutView } from '@/src/features/fitness/types';
 import { useHistory, useLoadHistory, useRecordResult } from '@/src/features/fitness/useFitness';
-import { formatClock, formatKg, isoDate } from '@/src/shared/format';
+import { formatClock, formatDuration, formatKg, isoDate } from '@/src/shared/format';
 
 const feel = (key: FitnessFeeling, icon: IconName) => ({ key, icon, get label() { return i18n.t(`fitness:done.feeling.${key}`); } });
 const FEELINGS: { key: FitnessFeeling; label: string; icon: IconName }[] = [
@@ -49,6 +51,7 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
   const LOAD_HISTORY = useLoadHistory();
   const rows = useMemo(() => flattenWorkout(workout), [workout]);
   const { data: history } = useHistory();
+  const qc = useQueryClient();
   const record = useRecordResult();
   const [feeling, setFeeling] = useState<FitnessFeeling | null>(null);
   const [effort, setEffort] = useState<number | null>(null);
@@ -62,10 +65,14 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
   // Por exercício: num superset cada série é do exercício do seu estágio.
   const records = personalRecords(rows, logs, LOAD_HISTORY);
 
-  const past = (history ?? []).filter((e) => e.title === workout.title).slice(0, 5).reverse();
+  // Só o próprio treino da ficha: sessão do relógio chamada "Musculação" não tem volume e não é este treino.
+  const past = (history ?? []).filter((e) => e.kind === 'prescribed' && e.title === workout.title).slice(0, 5).reverse();
   const bars = [...past.map((e) => ({ label: e.date.slice(8, 10) + '/' + e.date.slice(5, 7), v: e.volume_kg ?? 0 })), { label: t('sheet.today'), v: volume }];
   const maxV = Math.max(1, ...bars.map((b) => b.v));
   const elapsed = session?.elapsed ?? 0;
+  const activeTotal = session?.activeSeconds?.reduce((n, v) => n + v, 0) ?? 0;
+  const restTotal = session?.restSeconds?.reduce((n, v) => n + v, 0) ?? 0;
+  const showActiveRest = Math.round(activeTotal / 60) > 0 || Math.round(restTotal / 60) > 0;
 
   function share() {
     setShareActivity(
@@ -129,12 +136,14 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
     }
     // Já está guardado na fila para enviar depois: pode liberar o rascunho e não envia de novo daqui.
     await clearFinishedSession(workout.id, who);
+    void qc.invalidateQueries({ queryKey: ['fitness'] });
     setQueued(true);
   }
 
   return (
     <Screen backdrop="none">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 120 }} keyboardShouldPersistTaps="handled">
         <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
           <LinearGradient colors={['#ffffff', '#eaf1ff', '#dff3ff']} start={{ x: 0, y: 0 }} end={{ x: 0.4, y: 1 }} style={StyleSheet.absoluteFill} />
           <Glow size={320} opacity={0.4} style={{ alignSelf: 'center', top: -120 }} />
@@ -162,6 +171,9 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
                 { value: `${setsDone}/${totalSets(rows)}`, label: t('sheet.setsUnit') },
               ]}
             />
+            {showActiveRest ? (
+              <Muted style={{ marginTop: 10, textAlign: 'center' }}>{t('done.activeRestSummary', { active: formatDuration(activeTotal), rest: formatDuration(restTotal) })}</Muted>
+            ) : null}
           </Rise>
         </View>
 
@@ -244,6 +256,7 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
           {queued ? <Body style={styles.queued}>{t('done.queued')}</Body> : null}
         </View>
       </ScrollView>
+      </KeyboardAvoidingView>
 
       {/* Nada passa por baixo da barra de status ao rolar. */}
       <View style={[styles.statusScrim, { height: insets.top }]} pointerEvents="none" />
@@ -251,9 +264,9 @@ function WorkoutDone({ workout, session }: { workout: FitnessWorkoutView; sessio
       <View style={[styles.footer, { paddingBottom: insets.bottom + 12 }]}>
         <Button label={t('done.share')} icon="share-outline" variant="secondary" onPress={share} style={{ flex: 1 }} />
         {queued ? (
-          <Button label={t('log.backToWorkout')} onPress={() => router.replace('/(client)/fitness')} style={{ flex: 1 }} />
+          <Button label={t('log.backToWorkout')} variant="impact" onPress={() => router.replace('/(client)/fitness')} style={{ flex: 1 }} />
         ) : (
-          <Button label={t('done.save')} loading={record.isPending} onPress={() => void save()} style={{ flex: 1 }} />
+          <Button label={t('done.save')} variant="impact" loading={record.isPending} onPress={() => void save()} style={{ flex: 1 }} />
         )}
       </View>
     </Screen>

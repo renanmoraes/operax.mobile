@@ -3,7 +3,7 @@
 **Última atualização:** 25 de julho de 2026  
 **Controlador:** Operax Digital  
 **Contato:** suporte@operax.digital  
-**URL sugerida para as lojas:** https://operax.digital/privacidade-mobile
+**Rascunho antigo, não usar.** A política oficial é https://operax.digital/politica-de-privacidade (seção 12 cobre o app). O texto vem de `operax-backend/src/modules/platform-legal/content/privacy_policy.md` no repositório operax.
 
 > Publique este texto (ou equivalente jurídico revisado) na URL acima antes do submit. Este rascunho cobre o app mobile; alinhe com o jurídico da Operax.
 

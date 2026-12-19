@@ -2,13 +2,18 @@ import { router } from 'expo-router';
 import i18n from '@/src/i18n';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Badge, Card, HeroCard, IconTile, Muted, Num, Rise, Screen, SectionHeader, T, TopBar } from '@/src/design-system/ui';
+import { Badge, Card, HeroCard, Muted, Num, Rise, Screen, SectionHeader, T, TopBar } from '@/src/design-system/ui';
 import { colors, text } from '@/src/design-system/tokens';
 import { useImportedSessions, useProviders } from '@/src/features/fitness/connections';
+import { SportTile } from '@/src/features/fitness/SportTile';
+import { sportLabelFor } from '@/src/features/fitness/sports';
 import { HealthRow } from '@/src/features/fitness/health/HealthCard';
+import { useHealthState } from '@/src/features/fitness/health/useHealth';
 import { DataSourceAttribution, GarminAttribution } from '@/src/features/fitness/brands';
 import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
 import { phoneHealthCards, watchGroups } from '@/src/features/fitness/integrations';
+import { StudentWatchRow } from '@/src/features/fitness/StudentWatchRow';
+import { useStudentWatches } from '@/src/features/fitness/studentWatches';
 import { BlockHeader, GalaxyRow, IntegrationList } from '@/src/features/fitness/watchParts';
 import { formatDistance, formatDuration, timeAgo } from '@/src/shared/format';
 
@@ -21,10 +26,12 @@ export default function WatchConnectionsScreen() {
   const insets = useSafeAreaInsets();
   const { data: providers } = useProviders();
   const { data: sessions } = useImportedSessions();
+  const { data: studentWatches } = useStudentWatches();
   const totalImported = providers?.reduce((n, p) => n + p.imported, 0) ?? 0;
   const garminDevice = sessions?.flatMap((s) => s.sources).find((src) => src.provider === 'garmin')?.device;
   const garminConnected = providers?.some((p) => p.id === 'garmin' && p.connected);
-  const groups = watchGroups(providers);
+  const { data: health } = useHealthState();
+  const groups = watchGroups(providers, HEALTH_PLATFORM === 'ios' ? { connected: !!health?.connected } : null);
   const cards = phoneHealthCards(HEALTH_PLATFORM);
   const healthName = HEALTH_PLATFORM === 'ios' ? i18n.t('fitness:health.ios.title') : 'Health Connect';
 
@@ -45,7 +52,12 @@ export default function WatchConnectionsScreen() {
 
         <BlockHeader title={i18n.t('fitness:watch.sectionWatches')} mode="both" />
         <Rise index={1}>
-          <IntegrationList items={groups.watches} kind="watch" healthName={healthName} extra={cards.includes('galaxy') ? (first) => <GalaxyRow first={first} /> : undefined} />
+          <IntegrationList items={groups.watches} kind="watch" healthName={healthName} extra={(first) => (
+            <>
+              {cards.includes('galaxy') ? <GalaxyRow first={first} /> : null}
+              {studentWatches?.map((w, i) => <StudentWatchRow key={w.brand} watch={w} first={first && i === 0 && !cards.includes('galaxy')} />)}
+            </>
+          )} />
         </Rise>
 
         <BlockHeader title={i18n.t('fitness:watch.sectionApps')} mode="in" />
@@ -59,9 +71,9 @@ export default function WatchConnectionsScreen() {
             <Card style={{ padding: 0, overflow: 'hidden' }}>
               {sessions.map((s, i) => (
                 <View key={s.id} style={[styles.session, i < sessions.length - 1 && styles.sessionBorder]}>
-                  <IconTile icon={s.distance_meters ? 'walk-outline' : 'barbell-outline'} size={40} />
+                  <SportTile sport={s.sport} size={40} />
                   <View style={{ flex: 1, minWidth: 0 }}>
-                    <Text style={styles.sessionTitle}>{s.sport ?? i18n.t('fitness:watch.activity')}</Text>
+                    <Text style={styles.sessionTitle}>{sportLabelFor(s.sport)}</Text>
                     <DataSourceAttribution provider={s.provider} sources={s.sources} style={{ marginTop: 3 }} />
                     <Muted style={{ marginTop: 3 }}>
                       {[timeAgo(s.started_at), formatDuration(s.duration_seconds), s.distance_meters ? formatDistance(s.distance_meters) : null, s.avg_hr ? `${s.avg_hr} bpm` : null]

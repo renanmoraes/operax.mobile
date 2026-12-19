@@ -11,7 +11,8 @@ import type { PermissionState } from '@/src/features/permissions/permissionState
 
 /**
  * Permissões do aparelho da equipe. Aparece na primeira entrada (`?inicio=1`) e fica no Perfil:
- * quem negou antes volta aqui e libera (ou abre os ajustes do sistema).
+ * quem negou antes volta aqui e libera (ou abre os ajustes do sistema). O botão antes do pedido do sistema diz
+ * Continuar: a App Store recusa Permitir, Ativar e Agora não (5.1.1(iv)).
  */
 export default function StaffPermissionsScreen() {
   const { t } = useTranslation(['staff', 'common']);
@@ -71,8 +72,7 @@ export default function StaffPermissionsScreen() {
         </View>
         {onboarding ? (
           <View style={{ marginTop: 26, gap: 8 }}>
-            <Button label={t('common:actions.continue')} icon="arrow-forward" onPress={() => void finish()} />
-            <Button label={t('permissions.notNow')} variant="ghost" onPress={() => void finish()} />
+            <Button label={t('common:actions.done')} icon="arrow-forward" onPress={() => void finish()} />
           </View>
         ) : null}
       </ScrollView>

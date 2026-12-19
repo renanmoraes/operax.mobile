@@ -1,9 +1,11 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { isAxiosError } from 'axios';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { Badge, Card, HeroCard, IconTile, Muted } from '@/src/design-system/ui';
+import { Toast, useToast } from '@/src/design-system/Toast';
+import { Badge, Button, Card, HeroCard, IconTile, Muted } from '@/src/design-system/ui';
 import { colors, text, typography } from '@/src/design-system/tokens';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AuthShell } from '@/src/features/auth/AuthShell';
@@ -21,10 +23,15 @@ function initialsOf(name: string) {
 
 export default function ClientTenantSelectScreen() {
   const { t } = useTranslation('auth');
-  const { user, switchTenant } = useAuth();
+  const { user, switchTenant, refreshCompanies, logout } = useAuth();
   // Login real: ainda não há sessão de empresa aqui (me/companies daria 401); o nome e a marca vêm da lista do login.
   const { data: companies } = useCompanies({ enabled: clientDataMode() !== 'live' });
   const [loadingId, setLoadingId] = useState<string | null>(null);
+  const { toast, show } = useToast();
+  const [refreshing, setRefreshing] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  // Veio do Início para trocar de empresa: dá para voltar. Logo depois do login não há para onde voltar, então a saída é sair da conta.
+  const canGoBack = user?.kind === 'client' && user.active_tenant_id != null;
   const memberships = user?.kind === 'client' ? user.memberships : [];
   const firstName = user?.kind === 'client' ? user.name?.split(' ')[0] : undefined;
 
@@ -40,11 +47,52 @@ export default function ClientTenantSelectScreen() {
     }
   };
 
+  const leave = async () => {
+    setLeaving(true);
+    await logout().catch(() => undefined);
+    router.replace('/');
+  };
+
+  const refresh = async () => {
+    setRefreshing(true);
+    try {
+      if ((await refreshCompanies()) === 'entered') router.replace('/');
+    } catch (e) {
+      // Sessão vencida: só entrando de novo.
+      if (isAxiosError(e) && e.response?.status === 401) return void leave();
+      show(t('tenantSelect.refreshFailed'), 'error');
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const out = canGoBack ? null : <Button label={t('tenantSelect.logout')} variant="ghost" icon="log-out-outline" loading={leaving} onPress={() => void leave()} />;
+
+  if (!memberships.length) {
+    return (
+      <>
+      <AuthShell title={t('tenantSelect.emptyTitle')} subtitle={t('tenantSelect.emptyBody')} refreshing={refreshing} onRefresh={() => void refresh()} footer={out}>
+        <Button label={t('tenantSelect.refresh')} icon="refresh" loading={refreshing} onPress={() => void refresh()} />
+      </AuthShell>
+      <Toast toast={toast} bottom={140} />
+      </>
+    );
+  }
+
   return (
+    <>
     <AuthShell
+      onBack={canGoBack ? () => router.back() : undefined}
+      refreshing={refreshing}
+      onRefresh={() => void refresh()}
       title={firstName ? t('tenantSelect.titleNamed', { name: firstName }) : t('tenantSelect.title')}
       subtitle={t('tenantSelect.subtitle', { count: memberships.length })}
-      footer={<Muted style={{ textAlign: 'center', lineHeight: 19 }}>{t('tenantSelect.notFound')}</Muted>}
+      footer={
+        <>
+          <Muted style={{ textAlign: 'center', lineHeight: 19 }}>{t('tenantSelect.notFound')}</Muted>
+          {out}
+        </>
+      }
     >
       {memberships.map((m, i) => {
         const info = companies?.find((c) => c.name === m.tenant_name);
@@ -84,6 +132,8 @@ export default function ClientTenantSelectScreen() {
         );
       })}
     </AuthShell>
+    <Toast toast={toast} bottom={140} />
+    </>
   );
 }
 

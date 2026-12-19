@@ -30,6 +30,23 @@ Esportes sem GPS (musculação, natação, outro) gravam só o tempo e o "como f
 
 A trilha leva `t` (s desde a largada), `dist` (m) e, com GPS, `lat`, `lon` e `alt` (até 1500 pontos). O backend guarda nas amostras da atividade, e o detalhe do histórico (`history/entry/detail`) devolve o `route` para o mapa, para o aluno e para o professor.
 
+## Zona com o número do aluno
+
+Etapa por zona (Z1 a Z5) usa `target_resolutions` do treino, calculado pelo servidor: com o teste de 3 km lançado no perfil, a ficha mostra ritmo e velocidade na esteira; sem o teste, os batimentos. Na gravação com GPS o alvo é o ritmo, com o aviso de rápido ou lento; gravando sem GPS (esteira), o alvo aparece em km/h. A Z5 não tem limite do lado rápido.
+
+## Enviar para o relógio
+
+Na ficha, **Enviar para o relógio** manda o treino do dia para a Garmin. Sem conexão, o botão vira **Conectar Garmin e enviar**: abre a autorização e envia quando o aluno volta.
+
+### Apple Watch
+
+No iPhone com iOS 17 ou mais novo (relógio com watchOS 10), a ficha mostra também **Enviar para o Apple Watch**. O treino vai direto do iPhone para o app Exercício do relógio, pelo WorkoutKit, sem passar pelo servidor e sem conta para conectar: na primeira vez o iPhone pergunta se o Operax pode enviar treinos.
+
+- **O que vai:** corrida, bike e remo, com aquecimento, repetições, recuperação e desaquecimento, e o alvo da etapa (ritmo, batimentos ou potência). Força, WOD, Hyrox, natação, multiesporte e texto livre ainda não vão, e nesses o botão não aparece.
+- **Quando aparece no relógio:** no dia do treino. Enviar de novo troca o treino que ainda não foi feito.
+- **Onde mora:** `src/features/fitness/appleWatch.ts` monta as etapas; `modules/operax-watch` (Swift) agenda. Só existe no app gerado pelo EAS, não no Expo Go.
+- **Falta provar:** compilar no EAS e testar num iPhone com Apple Watch. Aqui só rodaram os testes da montagem e a tela com o módulo simulado.
+
 ## Sem internet e sem bateria
 
 - Sem conexão ao salvar: vai para a fila do aparelho e sobe sozinho quando a internet volta (mesma chave, não duplica).

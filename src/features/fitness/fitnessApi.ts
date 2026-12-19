@@ -4,10 +4,13 @@ import i18n from '@/src/i18n';
 import { api } from '@/src/shared/api/client';
 import { addDays, isoDate, startOfDay, startOfWeek } from '@/src/shared/format';
 import { clientDataMode } from '@/src/features/client/dataMode';
-import { adherenceStreak, bestAdherenceStreak, DayState, levelFromXp, mergeResultIntoHistory, xpFrom } from './derive';
-import { buildCheckins, buildHistory, LOAD_HISTORY, WORKOUTS, workoutForWeekday } from './mockData';
+import { adherenceStreak, bestAdherenceStreak, DayState, levelFromXp, mergeDuplicateEntries, mergeResultIntoHistory, xpFrom } from './derive';
+import { buildCheckins, buildHistory, demoRunDetail, demoSwimDetail, LOAD_HISTORY, WORKOUTS, workoutForWeekday } from './mockData';
+import { confirmDone, isNetworkFailure, keepIds, missesNewWorkout, readStore, updateStore, weekFromStore, withCache, withLocalDone } from './offlineStore';
+import { pendingDone } from './resultsQueue';
 import type { HealthWorkout } from './health/mapWorkouts';
-import type { ActivityDetail, BodyCheckin, FitnessEvolution, FitnessHistoryEntry, FitnessResultView, FitnessWorkoutView, FreeActivityBody, RecordResultBody, WeekView } from './types';
+import type { AssessmentView } from '@/src/features/portal/assessments';
+import type { ActivityDetail, BodyAssessment, BodyCheckin, FitnessEvolution, FitnessHistoryEntry, FitnessResultView, FitnessWorkoutView, FreeActivityBody, RecordResultBody, WeekView } from './types';
 
 /**
  * Treino do cliente: `/api/public/portal/fitness/*` com o login real; no modo demonstração,
@@ -38,9 +41,17 @@ function doneToday(workoutId: string) {
 export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | null> {
   if (live()) {
     try {
-      return (await api.get(`${F}/workouts/${id}`)).data as FitnessWorkoutView;
+      const w = (await api.get(`${F}/workouts/${id}`)).data as FitnessWorkoutView;
+      // Ficha que já está baixada: renova a cópia do celular com a versão mais nova do professor.
+      void updateStore((st) => (st.workouts[id] ? { ...st, workouts: { ...st.workouts, [id]: w } } : st)).catch(() => undefined);
+      return w;
     } catch (e) {
       if (isAxiosError(e) && e.response?.status === 404) return null;
+      // Sem internet: usa a ficha baixada antes (se não houver, o erro aparece como antes).
+      if (isNetworkFailure(e)) {
+        const saved = (await readStore()).workouts[id];
+        if (saved) return saved;
+      }
       throw e;
     }
   }
@@ -48,11 +59,57 @@ export async function fetchWorkout(id: string): Promise<FitnessWorkoutView | nul
   return WORKOUTS.find((w) => w.id === id) ?? null;
 }
 
+/** POST /workouts/:id/move: o aluno passa o treino avulso para outro dia (de hoje até 90 dias). */
+/** As trocas depois de mudar `from` para `to`, como o servidor grava: conta da origem, e voltar a ela desfaz. */
+export function movedAfter(moved: Record<string, string> | undefined, from: string, to: string): Record<string, string> {
+  const next = { ...(moved ?? {}) };
+  const origin = Object.keys(next).find((k) => next[k] === from) ?? from;
+  if (origin === to) delete next[origin];
+  else next[origin] = to;
+  return next;
+}
+
+/** Muda o dia do treino. `from`: no treino que se repete, o dia da ocorrência que muda (só ela). */
+export async function moveWorkout(id: string, date: string, from?: string): Promise<{ from: string; to: string }> {
+  if (!live()) throw new UserFacingError(i18n.t('fitness:moveDay.demo'));
+  let moved: { from: string; to: string };
+  try {
+    moved = (await api.post(`${F}/workouts/${id}/move`, from ? { date, from } : { date })).data as { from: string; to: string };
+  } catch (e) {
+    // Só a recusa de regra (400/422) vem escrita para o aluno; o resto (sessão, rota, limite) vira o aviso do app.
+    const status = isAxiosError(e) ? (e.response?.status ?? 0) : 0;
+    const m = isAxiosError(e) ? (e.response?.data as { message?: unknown } | undefined)?.message : undefined;
+    if ((status === 400 || status === 422) && typeof m === 'string' && m) throw new UserFacingError(m);
+    throw new UserFacingError(i18n.t('fitness:moveDay.failed'));
+  }
+  // A cópia sem internet já fica no dia novo, sem esperar a próxima sincronia.
+  await updateStore((st) => {
+    const w = st.workouts[id];
+    if (!w) return st;
+    // Treino de um dia: sai de todos os dias; o que se repete sai só do dia da ocorrência.
+    const days = Object.fromEntries(Object.entries(st.days).map(([d, ids]) => [d, from && d !== moved.from ? ids : ids.filter((x) => x !== id)]));
+    days[date] = [...(days[date] ?? []).filter((x) => x !== id), id];
+    const schedule = from ? { ...w.schedule, moved: movedAfter(w.schedule.moved, moved.from, date) } : { ...w.schedule, starts_on: date, ...(w.schedule.ends_on ? { ends_on: date } : {}) };
+    return { ...st, days, workouts: { ...st.workouts, [id]: { ...w, schedule } } };
+  }).catch(() => undefined);
+  return moved;
+}
+
 /** GET /workouts?date= */
+export async function fetchWorkoutsRaw(date: string): Promise<FitnessWorkoutView[]> {
+  const { data } = await api.get(`${F}/workouts`, { params: { date } });
+  return Array.isArray(data) ? (data as FitnessWorkoutView[]) : [];
+}
+
 export async function fetchWorkoutsFor(date: Date): Promise<FitnessWorkoutView[]> {
   if (live()) {
-    const { data } = await api.get(`${F}/workouts`, { params: { date: isoDate(date) } });
-    return Array.isArray(data) ? (data as FitnessWorkoutView[]) : [];
+    try {
+      return await fetchWorkoutsRaw(isoDate(date));
+    } catch (e) {
+      if (!isNetworkFailure(e)) throw e;
+      const st = await readStore();
+      return (st.days[isoDate(date)] ?? []).map((id) => st.workouts[id]).filter(Boolean);
+    }
   }
   await tick();
   const w = workoutForWeekday(date.getDay());
@@ -61,7 +118,21 @@ export async function fetchWorkoutsFor(date: Date): Promise<FitnessWorkoutView[]
 
 /** GET /week */
 export async function fetchWeek(): Promise<WeekView> {
-  if (live()) return (await api.get(`${F}/week`, { params: { date: todayIso() } })).data as WeekView;
+  if (live()) {
+    try {
+      const week = (await api.get(`${F}/week`, { params: { date: todayIso() } })).data as WeekView;
+      void updateStore((st) => ({ ...st, week, syncedAt: missesNewWorkout(st, week) ? null : st.syncedAt })).catch(() => undefined);
+      // Resultado ainda na fila (servidor fora, muitas tentativas) também conta como feito.
+      return withLocalDone(week, await pendingDone().catch(() => []));
+    } catch (e) {
+      if (!isNetworkFailure(e)) throw e;
+      // Sem internet: a última semana vista (se for desta semana) ou uma montada com as fichas baixadas.
+      const st = await readStore();
+      const today = todayIso();
+      const covers = st.week && st.week.days.some((d) => d.date === today);
+      return withLocalDone(covers ? { ...st.week!, today } : weekFromStore(st, today), [...st.done, ...(await pendingDone())]);
+    }
+  }
   await tick();
   const today = startOfDay(new Date());
   const start = startOfWeek(today);
@@ -105,12 +176,10 @@ async function liveHistory(months: number): Promise<FitnessHistoryEntry[]> {
     const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
   });
-  const pages = await Promise.all(keys.map(async (month) => ((await api.get(`${F}/history`, { params: { month } })).data as { entries?: FitnessHistoryEntry[] }).entries ?? []));
+  const pages = await withCache('history', () => Promise.all(keys.map(async (month) => ((await api.get(`${F}/history`, { params: { month } })).data as { entries?: FitnessHistoryEntry[] }).entries ?? [])));
   const seen = new Set<string>();
-  return pages
-    .flat()
-    .filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)))
-    .sort((a, b) => b.date.localeCompare(a.date));
+  const unique = pages.flat().filter((e) => (seen.has(e.id) ? false : (seen.add(e.id), true)));
+  return mergeDuplicateEntries(unique).sort((a, b) => b.date.localeCompare(a.date));
 }
 
 export async function fetchHistory(): Promise<FitnessHistoryEntry[]> {
@@ -121,7 +190,7 @@ export async function fetchHistory(): Promise<FitnessHistoryEntry[]> {
 
 /** GET /evolution */
 export async function fetchEvolution(): Promise<FitnessEvolution> {
-  if (live()) return (await api.get(`${F}/evolution`)).data as FitnessEvolution;
+  if (live()) return withCache('evolution', async () => (await api.get(`${F}/evolution`)).data as FitnessEvolution);
   await tick();
   const start = startOfWeek(new Date());
   const h = getHistory();
@@ -188,12 +257,18 @@ export async function fetchActivityDetail(id: string): Promise<ActivityDetail | 
     return 'empty' in data ? null : data;
   }
   await tick();
-  return demoDetails.get(id) ?? null;
+  const entry = getHistory().find((e) => e.id === id);
+  return demoDetails.get(id) ?? (entry ? (demoRunDetail(entry) ?? demoSwimDetail(entry)) : null);
 }
 
 /** POST /results — idempotente por `idempotency_key`. */
 export async function recordResult(body: RecordResultBody): Promise<{ result: FitnessResultView; duplicate: boolean }> {
-  if (live()) return (await api.post(`${F}/results`, body)).data as { result: FitnessResultView; duplicate: boolean };
+  if (live()) {
+    const res = (await api.post(`${F}/results`, body)).data as { result: FitnessResultView; duplicate: boolean };
+    // Confirmado no servidor: o treino feito sai do celular e não é baixado de novo.
+    void confirmDone(body.workout_id, body.executed_on, keepIds).catch(() => undefined);
+    return res;
+  }
   await tick();
   const existing = results.get(body.idempotency_key);
   if (existing) return { result: existing, duplicate: true };
@@ -289,7 +364,7 @@ type PortalAssessment = { id: string; assessed_on: string; measures: Record<stri
 /** Login real: as avaliações físicas feitas pela academia viram os pontos da evolução corporal. */
 export async function fetchCheckins(): Promise<BodyCheckin[]> {
   if (live()) {
-    const { data } = await api.get(`${F}/assessments`);
+    const data = await withCache('assessments', async () => (await api.get(`${F}/assessments`)).data);
     return ((Array.isArray(data) ? data : []) as PortalAssessment[])
       .filter((a) => typeof a.measures?.weight_kg === 'number')
       .map((a) => ({
@@ -305,6 +380,30 @@ export async function fetchCheckins(): Promise<BodyCheckin[]> {
   }
   await tick();
   return getCheckins();
+}
+
+/** Avaliação inteira (todas as medidas), para a tela de evolução corporal. Demonstrativo: os registros corporais viram avaliações. */
+export async function fetchBodyAssessments(): Promise<BodyAssessment[]> {
+  if (live()) {
+    const { data } = await api.get(`${F}/assessments`);
+    return ((Array.isArray(data) ? data : []) as AssessmentView[])
+      .map((a) => ({ ...a, measures: a.measures ?? {}, derived: a.derived ?? {}, photo_uri: null }))
+      .sort((x, y) => x.assessed_on.localeCompare(y.assessed_on));
+  }
+  await tick();
+  return getCheckins().map((c) => ({
+    id: c.id,
+    contact_id: 'demo',
+    assessed_on: c.date,
+    assessor_name: null,
+    method: null,
+    notes: null,
+    measures: Object.fromEntries(
+      Object.entries({ weight_kg: c.weight_kg, body_fat_percent: c.body_fat_pct, waist_cm: c.waist_cm, hip_cm: c.hip_cm }).filter(([, v]) => typeof v === 'number'),
+    ) as Record<string, number>,
+    derived: {},
+    photo_uri: c.photo_uri ?? null,
+  }));
 }
 
 export async function addCheckin(input: Omit<BodyCheckin, 'id'>) {

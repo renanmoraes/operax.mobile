@@ -1,10 +1,12 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { Badge, Display, IconButton, Muted, Rise, Screen } from '@/src/design-system/ui';
-import { spacing } from '@/src/design-system/tokens';
+import { colors, spacing } from '@/src/design-system/tokens';
+import { appVersionLabel } from '@/src/shared/updates/appVersion';
+import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 
 /** Moldura comum das telas de entrada: fundo tonal, voltar, título grande e rodapé fixo. */
 export function AuthShell({
@@ -15,6 +17,8 @@ export function AuthShell({
   showLogo,
   children,
   footer,
+  refreshing,
+  onRefresh,
 }: {
   title: string;
   subtitle?: string;
@@ -23,15 +27,20 @@ export function AuthShell({
   showLogo?: boolean;
   children: ReactNode;
   footer?: ReactNode;
+  refreshing?: boolean;
+  /** Puxar a tela para baixo atualiza. */
+  onRefresh?: () => void;
 }) {
   const { t } = useTranslation('common');
   const insets = useSafeAreaInsets();
   return (
     <Screen backdrop="mirror">
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={KEYBOARD_BEHAVIOR}>
         <ScrollView
           contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.xl }]}
           keyboardShouldPersistTaps="handled"
+          alwaysBounceVertical={!!onRefresh}
+          refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} colors={[colors.primary]} /> : undefined}
         >
           <View style={styles.top}>
             {onBack ? <IconButton icon="chevron-back" onPress={onBack} accessibilityLabel={t('actions.back')} /> : <View />}
@@ -60,6 +69,8 @@ export function AuthShell({
           </Rise>
           <View style={{ flex: 1, minHeight: 24 }} />
           {footer ? <View style={{ gap: 16 }}>{footer}</View> : null}
+          {/* Versão sempre à vista, inclusive antes de entrar: é o que o suporte pergunta primeiro. */}
+          <Muted style={styles.version}>{appVersionLabel()}</Muted>
         </ScrollView>
       </KeyboardAvoidingView>
     </Screen>
@@ -71,4 +82,5 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 44 },
   logo: { width: 126, height: 25, marginTop: 36 },
   subtitle: { marginTop: 10, fontSize: 15, lineHeight: 22 },
+  version: { textAlign: 'center', fontSize: 12, marginTop: 14 },
 });

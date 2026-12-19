@@ -13,6 +13,8 @@ import { formatClock, formatHour } from '@/src/shared/format';
 const ROSTER = ['LS', 'JP', 'RC', 'TM', 'GA', 'BF', 'DN', 'KO', 'VE', 'HL', 'AM', 'PS'];
 const SEATS_PER_ROW = 6;
 const SEAT_GAP = 10;
+// Teto do círculo: no iPad o cartão é largo e a vaga ficaria do tamanho de um prato.
+const SEAT_MAX = 56;
 
 export default function ClassDetailScreen() {
   const { t } = useTranslation(['client', 'common']);
@@ -23,7 +25,7 @@ export default function ClassDetailScreen() {
   const [now, setNow] = useState(() => Date.now());
   // Tamanho da vaga pela largura real do cartão: círculos iguais em qualquer celular.
   const [gridW, setGridW] = useState(0);
-  const seatSize = gridW ? Math.floor((gridW - SEAT_GAP * (SEATS_PER_ROW - 1)) / SEATS_PER_ROW) : 0;
+  const seatSize = gridW ? Math.min(SEAT_MAX, Math.floor((gridW - SEAT_GAP * (SEATS_PER_ROW - 1)) / SEATS_PER_ROW)) : 0;
   const onGrid = (e: LayoutChangeEvent) => setGridW(Math.floor(e.nativeEvent.layout.width));
 
   useEffect(() => {
