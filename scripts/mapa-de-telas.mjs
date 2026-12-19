@@ -18,6 +18,7 @@
  *   --estrito                                      falha também quando o guia não é encontrado
  *   OPERAX_REPO=<pasta>                            onde está o repositório operax (padrão: ../operax)
  */
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -55,7 +56,9 @@ function abas(layout, nav) {
       const m = /title: t\('([\w-]+)\.([\w-]+)'\)/.exec(trecho);
       // Fora do menu é só quem está sempre escondido. A terceira aba alterna (`third === 'pdv' ? undefined : HIDDEN_ITEM`)
       // e precisa estar no mapa: cada pessoa vê uma delas.
-      if (!m || /tabBarItemStyle:\s*HIDDEN_ITEM/.test(trecho)) return null;
+      if (/tabBarItemStyle:\s*HIDDEN_ITEM|href:\s*null\s*[,}]/.test(trecho)) return null;
+      // Aba visível que o script não sabe ler não pode sumir do mapa em silêncio.
+      if (!m) throw new Error(`Aba visível sem title: t('x.y') em ${layout}; o script precisa acompanhar a mudança.`);
       const titulo = nav[m[1]]?.[m[2]];
       if (!titulo) throw new Error(`Sem texto em nav.ts para ${m[1]}.${m[2]} (${layout})`);
       return { titulo: porExtenso(titulo), alternante: /third === /.test(trecho), condicional: /href:\s*[^,}]*\?\s*undefined\s*:\s*null/.test(trecho) };
@@ -68,11 +71,15 @@ function itensDoMais(staff) {
   const codigo = readFileSync(join(raiz, 'app/(app)/more.tsx'), 'utf8');
   const grupo = (nome) => {
     const bloco = new RegExp(`const ${nome}[^=]*=\\s*\\[([\\s\\S]*?)\\];`).exec(codigo)?.[1] ?? '';
-    return [...bloco.matchAll(/\{\s*id:\s*'([\w-]+)'[^}]*\}/g)].map((m) => {
+    const lidos = [...bloco.matchAll(/\{\s*id:\s*'([\w-]+)'[^}]*\}/g)].map((m) => {
       const item = staff.more.items[m[1]];
       if (!item) throw new Error(`Sem texto em staff.ts para more.items.${m[1]}`);
-      return { titulo: porExtenso(item.title), dica: porExtenso(item.hint), porApp: /app:\s*'(\w+)'/.exec(m[0])?.[1] ?? null };
+      return { titulo: porExtenso(item.title), dica: porExtenso(item.hint), porApp: /app:\s*'([\w-]+)'/.exec(m[0])?.[1] ?? null };
     });
+    if (!lidos.length || lidos.length !== (bloco.match(/\bid:/g) ?? []).length) {
+      throw new Error(`Não li todos os itens de ${nome} em app/(app)/more.tsx; o script precisa acompanhar a mudança.`);
+    }
+    return lidos;
   };
   return { trabalho: grupo('WORK'), conta: grupo('ACCOUNT') };
 }
@@ -120,7 +127,7 @@ if (args.includes('--imprimir')) {
     `Em ${negrito(mapa.grupos.title)}, os itens vêm em grupos (o nome do grupo é só um título, não se toca nele):`,
     '',
     `- grupo ${negrito(mapa.grupos.team)}: o chat da equipe.`,
-    `- grupo ${negrito(mapa.grupos.work)}: ${mapa.mais.trabalho.map((i) => `${negrito(i.titulo)} (${i.dica.toLowerCase()}${i.porApp ? ', aparece com o app contratado' : ''})`).join(', ')}. Cada item aparece para quem tem a permissão dele.`,
+    `- grupo ${negrito(mapa.grupos.work)}: ${mapa.mais.trabalho.map((i) => `${negrito(i.titulo)} (${i.dica.charAt(0).toLowerCase()}${i.dica.slice(1)}${i.porApp ? ', aparece com o app contratado' : ''})`).join(', ')}. Cada item aparece para quem tem a permissão dele.`,
     `- grupo ${negrito(mapa.grupos.account)}: ${mapa.mais.conta.map((i) => negrito(i.titulo)).join(', ')}.`,
     '',
     `Caminho certo é ${negrito(`${mapa.grupos.title} → ${mapa.mais.trabalho.find((i) => /kanban/i.test(i.titulo))?.titulo ?? mapa.mais.trabalho[0]?.titulo}`)}, sem o nome do grupo no meio.`,
@@ -131,7 +138,16 @@ if (args.includes('--imprimir')) {
   process.exit(0);
 }
 
-const repoOperax = process.env.OPERAX_REPO ?? join(raiz, '../operax');
+// Num worktree, o repositório operax fica ao lado do checkout principal, não ao lado do worktree.
+function checkoutPrincipal() {
+  try {
+    const comum = execFileSync('git', ['rev-parse', '--path-format=absolute', '--git-common-dir'], { cwd: raiz, encoding: 'utf8' }).trim();
+    return dirname(comum);
+  } catch {
+    return raiz;
+  }
+}
+const repoOperax = process.env.OPERAX_REPO ?? join(checkoutPrincipal(), '../operax');
 const guia = resolve(opcao('--guia') ?? join(repoOperax, 'operax-backend/src/wiki-content/guides/app-celular.md'));
 if (!existsSync(guia)) {
   const msg = `Guia da wiki não encontrado em ${guia}. Use --guia <arquivo> apontando para operax-backend/src/wiki-content/guides/app-celular.md.`;
@@ -149,10 +165,30 @@ if (!secao) {
   console.error(`O guia ${guia} não tem a seção "## Mapa do app". Gere com --imprimir e cole no guia.`);
   process.exit(1);
 }
-const faltando = [...new Set(nomesObrigatorios)].filter((nome) => !secao.includes(negrito(nome)));
-if (faltando.length) {
-  console.error(`O "Mapa do app" da wiki não cita, com o nome exato, ${faltando.map((n) => `"${n}"`).join(', ')}.`);
-  console.error('Atualize a seção (node scripts/mapa-de-telas.mjs --imprimir) no repositório operax e suba o guia junto.');
+// Cada lista é conferida na própria linha: o mesmo nome (Agenda, Perfil, Contatos) aparece em mais de um lugar.
+const listas = [
+  ['**Equipe da empresa.**', mapa.equipe.map((a) => a.titulo)],
+  ['**Cliente da empresa.**', mapa.cliente.map((a) => a.titulo)],
+  [`- grupo **${mapa.grupos.work}**:`, mapa.mais.trabalho.map((i) => i.titulo)],
+  [`- grupo **${mapa.grupos.account}**:`, mapa.mais.conta.map((i) => i.titulo)],
+];
+// E o contrário: nessas linhas não pode sobrar nome de aba ou item que o app não tem mais.
+const conhecidos = new Set([...nomesObrigatorios, mapa.grupos.title, 'Equipe da empresa.', 'Cliente da empresa.']);
+const problemas = [...new Set(nomesObrigatorios)].filter((n) => !secao.includes(negrito(n))).map((n) => `não cita "${n}"`);
+for (const [inicio, nomes] of listas) {
+  const linha = secao.split('\n').find((l) => l.startsWith(inicio));
+  if (!linha) {
+    problemas.push(`não tem a linha que começa com "${inicio}"`);
+    continue;
+  }
+  for (const n of nomes) if (!linha.includes(negrito(n))) problemas.push(`a linha "${inicio}" não cita "${n}"`);
+  for (const [, n] of linha.matchAll(/\*\*([^*]+)\*\*/g)) {
+    if (!conhecidos.has(n)) problemas.push(`a linha "${inicio}" cita "${n}", que o app não mostra`);
+  }
+}
+if (problemas.length) {
+  console.error(`O "Mapa do app" da wiki não bate com o app: ${[...new Set(problemas)].join('; ')}.`);
+  console.error('Corrija a seção no repositório operax sem apagar as explicações dela (--imprimir mostra os nomes atuais).');
   process.exit(1);
 }
 console.log(`Mapa do app confere com a wiki (${nomesObrigatorios.length} nomes).`);

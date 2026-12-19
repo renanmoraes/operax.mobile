@@ -92,7 +92,7 @@
     "eas:build:prod": "eas-cli build --platform all --profile production",
     "eas:login": "eas-cli login",
     "lint": "expo lint",
-    "wiki:mapa": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/mapa-de-telas.mjs --estrito"
+    "wiki:mapa": "node --experimental-strip-types --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --disable-warning=ExperimentalWarning scripts/mapa-de-telas.mjs --estrito"
   },
   "private": true
 }
