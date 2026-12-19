@@ -53,7 +53,8 @@ export function mediaIdFrom(m: Pick<ApiMessage, 'media_id' | 'media_url'>): stri
   return url.match(UUID)?.[0];
 }
 
-const STATUS: Record<string, Message['status']> = { accepted: 'sent', sent: 'sent', delivered: 'delivered', read: 'read' };
+// Sem entrada aqui o balão desenha os dois tiques: o que falhou ou ainda não saiu precisa aparecer como tal.
+const STATUS: Record<string, Message['status']> = { pending: 'sending', queued: 'sending', accepted: 'sent', sent: 'sent', delivered: 'delivered', read: 'read', failed: 'failed', cancelled: 'failed' };
 
 export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
   const quotable = quotableFrom(m, conversationId);

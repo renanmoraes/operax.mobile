@@ -31,7 +31,7 @@ export type Message = {
   type: 'text' | 'image' | 'audio' | 'video' | 'document' | 'pix' | 'location';
   body: string;
   at: string;
-  status?: 'sent' | 'delivered' | 'read';
+  status?: 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
   /** Legenda real de foto/vídeo/documento (o `body` pode trazer só o nome do arquivo). */
   caption?: string;
   /** Nome do arquivo, quando for documento. */

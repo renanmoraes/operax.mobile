@@ -48,6 +48,7 @@ import { ActionsSheet, ConversationAction } from '@/src/features/conversation-ac
 import { BookingSheet } from '@/src/features/conversation-actions/BookingSheet';
 import { PixCard } from '@/src/features/conversation-actions/PixCard';
 import { LocationCard } from '@/src/features/chat/LocationCard';
+import { showDialog } from '@/src/design-system/Dialog';
 import { PixSheet } from '@/src/features/conversation-actions/PixSheet';
 import { QuickRepliesSheet } from '@/src/features/conversation-actions/QuickRepliesSheet';
 import { PixData, sendPixMessage } from '@/src/shared/api/conversation-actions.api';
@@ -335,8 +336,9 @@ function ConversationScreen() {
       const openId = openConversationIdFromError(e);
       if (openId) {
         setSheet(null);
-        showToast(t('conversation.alreadyOpen'), 'error');
+        // Caixa global: o aviso desta tela sumiria junto com ela na troca de conversa.
         router.replace(`/conversation/${openId}`);
+        void showDialog({ title: t('inbox.claimFailedTitle'), message: t('conversation.alreadyOpen'), tone: 'warn' });
         return;
       }
       showToast(t('conversation.actionFailed'), 'error');

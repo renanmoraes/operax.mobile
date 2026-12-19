@@ -2,12 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, shadows, text, typography } from '@/src/design-system/tokens';
-import { type BubbleA11y, MessageMeta } from '@/src/features/chat/MessageParts';
+import { type BubbleA11y, type MessageStatus, MessageMeta } from '@/src/features/chat/MessageParts';
 import type { PixData } from '@/src/shared/api/conversation-actions.api';
 import { formatPixKey, pixKeyTypeLabel } from './logic';
 
 /** Chave Pix enviada na conversa: um "comprovante" com a chave em destaque, como o cliente recebe. */
-export function PixCard({ pix, at, mine, status, a11y }: { pix: PixData; at?: string; mine?: boolean; status?: 'sent' | 'delivered' | 'read'; a11y?: BubbleA11y }) {
+export function PixCard({ pix, at, mine, status, a11y }: { pix: PixData; at?: string; mine?: boolean; status?: MessageStatus; a11y?: BubbleA11y }) {
   const { t } = useTranslation('inbox');
   return (
     <View style={[styles.card, mine ? { borderBottomRightRadius: 8 } : { borderBottomLeftRadius: 8 }]} accessible {...a11y} accessibilityLabel={t('pix.card.a11y', { type: pixKeyTypeLabel(pix.key_type), key: pix.key, holder: pix.holder_name })}>

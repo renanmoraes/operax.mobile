@@ -157,3 +157,9 @@ describe('mapApiMessage: nada de balão vazio', () => {
     expect(mapApiMessage({ ...base, message_type: 'unsupported', body_text: null }, 'c1').body).toBe('Mensagem sem texto');
   });
 });
+
+it('mensagem que falhou ou não saiu não aparece como entregue', () => {
+  const base = { id: 'm10', direction: 'outbound', message_type: 'text', body_text: 'oi' };
+  expect(mapApiMessage({ ...base, status: 'failed' }, 'c1').status).toBe('failed');
+  expect(mapApiMessage({ ...base, status: 'pending' }, 'c1').status).toBe('sending');
+});
