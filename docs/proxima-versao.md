@@ -16,6 +16,8 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 
 **Sexta atualização remota da 1.3.0, publicada em 16/12/2026** (commit 1ecdd08, grupo b5ebe26f), para iPhone e Android. Na faixa da semana (abas Treino e Agenda do aluno), uma marca por atividade embaixo do dia: a cor é o esporte e a forma é o estado (cheia = feito, anel = planejado, anel apagado = não feito, losango = extra, quadradinho = aula ou compromisso). No dia escolhido as marcas ficam brancas. Legenda embaixo com o que aparece na semana. Só código de tela, sem servidor novo. Testado na versão web (modo demonstração); falta conferir num celular.
 
+**Sétima atualização remota da 1.3.0, publicada em 18/12/2026** (commit 9663dca, grupo 951d6428), para iPhone e Android, com o servidor 2.197.0 no ar. No atendimento, o balão mostra a mensagem que o cliente respondeu (tocar leva até a original) e dá para responder citando: arrastando a mensagem ou segurando o dedo nela. Vale para texto, foto, vídeo, documento e áudio em conversa de WhatsApp. Só código de tela, sem mudança nativa. Não foi testada em aparelho. Quem está na 1.2.0 não recebe.
+
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
 ## O que entra
