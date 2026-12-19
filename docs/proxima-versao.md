@@ -1,4 +1,4 @@
-# Próxima versão do app (1.3.0)
+# Versões do app (1.3.0 nas lojas, 1.3.1 enviada)
 
 Estado em 14/12/2026. **Android 1.3.0 (versionCode 13, commit 36536b4) enviado para produção na Google Play**; aparece na loja depois da análise da Google. A 12 foi montada sem a Zepp e não deve ser enviada. **A Apple aprovou a 1.2.0 (build 10) em 14/12/2026 e ela está na App Store.** A 1.3.0 do iPhone (build 12) foi enviada para análise em 14/12/2026 e publica sozinha ao aprovar.
 
@@ -17,6 +17,12 @@ No mesmo dia saiu uma atualização remota só para o iPhone 1.2.0 (branch `fix/
 **Sexta atualização remota da 1.3.0, publicada em 16/12/2026** (commit 1ecdd08, grupo b5ebe26f), para iPhone e Android. Na faixa da semana (abas Treino e Agenda do aluno), uma marca por atividade embaixo do dia: a cor é o esporte e a forma é o estado (cheia = feito, anel = planejado, anel apagado = não feito, losango = extra, quadradinho = aula ou compromisso). No dia escolhido as marcas ficam brancas. Legenda embaixo com o que aparece na semana. Só código de tela, sem servidor novo. Testado na versão web (modo demonstração); falta conferir num celular.
 
 **Sétima atualização remota da 1.3.0, publicada em 18/12/2026** (commit 9663dca, grupo 951d6428), para iPhone e Android, com o servidor 2.197.0 no ar. No atendimento, o balão mostra a mensagem que o cliente respondeu (tocar leva até a original) e dá para responder citando: arrastando a mensagem ou segurando o dedo nela. Vale para texto, foto, vídeo, documento e áudio em conversa de WhatsApp. Só código de tela, sem mudança nativa. Não foi testada em aparelho. Quem está na 1.2.0 não recebe.
+
+**Oitava atualização remota da 1.3.0, publicada em 19/12/2026** (commit 251438b, grupo 2de35747), para iPhone e Android, com o servidor 2.197.3. A localização aparece no chat num cartão com **Abrir no mapa** (antes era balão vazio). Assumir uma conversa de quem já tem outro atendimento aberto leva até ele, ou explica quando não há atalho. Envio que falhou não aparece mais como entregue. Só código de tela. Testado na versão web com a API local; falta conferir num iPhone (principalmente o aviso depois do menu de ações).
+
+## 1.3.1 (19/12/2026)
+
+Mesma base de telas da oitava atualização, com a mudança nativa que faltava: o link do código do e-mail (`app.operax.digital/codigo/entrar`) passa a abrir o app (`associatedDomains` no iPhone, `intentFilters` no Android). O dono autorizou em 19/12/2026 o envio às duas lojas. Daqui em diante, atualização remota precisa sair para os dois números: 1.3.1 (a `main`) e, enquanto houver gente nela, 1.3.0 (com `version` 1.3.0 no `app.json` só na hora de empacotar).
 
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
