@@ -166,6 +166,7 @@ const inbox = {
     updated: 'Atualizado',
     actionFailed: 'Falha na ação',
     alreadyOpen: 'Este cliente já tem um atendimento aberto. Este é ele.',
+    alreadyOpenNoLink: 'Este cliente já tem outro atendimento em andamento. Abra o atendimento atual pela lista.',
     demoDocument: 'Documento (demo)',
     demoMedia: 'Mídia (demo)',
     allowCamera: 'Libere a câmera nos ajustes do celular.',

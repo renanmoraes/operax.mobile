@@ -131,7 +131,12 @@ export async function sendTextMessage(id: string, body: string, replyToMessageId
   return data;
 }
 
-/** O servidor recusou porque o contato já tem outro atendimento em andamento: devolve o id dele. */
+/** O servidor recusou porque o contato já tem outro atendimento em andamento. */
+export function isConversationAlreadyOpenError(error: unknown): boolean {
+  return (error as { response?: { data?: { code?: unknown } } })?.response?.data?.code === 'CONVERSATION_ALREADY_OPEN';
+}
+
+/** Id do atendimento em andamento, quando o servidor diz qual é. */
 export function openConversationIdFromError(error: unknown): string | null {
   const data = (error as { response?: { data?: { code?: unknown; open_conversation_id?: unknown } } })?.response?.data;
   return data?.code === 'CONVERSATION_ALREADY_OPEN' && typeof data.open_conversation_id === 'string' ? data.open_conversation_id : null;

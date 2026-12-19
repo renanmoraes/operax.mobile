@@ -30,6 +30,7 @@ import { getConversation as getMockConv, getMessages as getMockMessages, quickRe
 import { useAuth } from '@/src/features/auth/AuthContext';
 import {
   claimConversation,
+  isConversationAlreadyOpenError,
   openConversationIdFromError,
   closeConversation,
   getConversation,
@@ -333,12 +334,12 @@ function ConversationScreen() {
       await liveQuery.refetch();
       showToast(t('conversation.updated'));
     } catch (e) {
-      const openId = openConversationIdFromError(e);
-      if (openId) {
+      if (isConversationAlreadyOpenError(e)) {
+        const openId = openConversationIdFromError(e);
         setSheet(null);
         // Caixa global: o aviso desta tela sumiria junto com ela na troca de conversa.
-        router.replace(`/conversation/${openId}`);
-        void showDialog({ title: t('inbox.claimFailedTitle'), message: t('conversation.alreadyOpen'), tone: 'warn' });
+        if (openId) router.replace(`/conversation/${openId}`);
+        void showDialog({ title: t('inbox.claimFailedTitle'), message: t(openId ? 'conversation.alreadyOpen' : 'conversation.alreadyOpenNoLink'), tone: 'warn' });
         return;
       }
       showToast(t('conversation.actionFailed'), 'error');

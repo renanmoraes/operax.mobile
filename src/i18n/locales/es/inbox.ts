@@ -168,6 +168,7 @@ const inbox: Shape<typeof pt> = {
     updated: 'Actualizado',
     actionFailed: 'Error en la acción',
     alreadyOpen: 'Este cliente ya tiene una atención abierta. Es esta.',
+    alreadyOpenNoLink: 'Este cliente ya tiene otra atención en curso. Abre la atención actual desde la lista.',
     demoDocument: 'Documento (demo)',
     demoMedia: 'Multimedia (demo)',
     allowCamera: 'Permite la cámara en los ajustes del celular.',

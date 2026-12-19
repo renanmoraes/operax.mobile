@@ -168,6 +168,7 @@ const inbox: Shape<typeof pt> = {
     updated: 'Updated',
     actionFailed: 'Action failed',
     alreadyOpen: 'This customer already has an open conversation. This is it.',
+    alreadyOpenNoLink: 'This customer already has another conversation in progress. Open the current one from the list.',
     demoDocument: 'Document (demo)',
     demoMedia: 'Media (demo)',
     allowCamera: 'Allow the camera in your phone settings.',
