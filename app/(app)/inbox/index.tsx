@@ -247,7 +247,8 @@ function InboxScreen() {
         />
       )}
 
-      <InboxFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} tab={tab} value={filter} onChange={setFilter} />    </Screen>
+      <InboxFilterSheet visible={filterOpen} onClose={() => setFilterOpen(false)} tab={tab} value={filter} onChange={setFilter} />
+    </Screen>
   );
 }
 
