@@ -1,5 +1,6 @@
 /** Tudo do portal do cliente que o app traz: serviços, pagamentos, exames, avisos, documentos, carteirinha e conta. */
 const portal = {
+  notifications: {"title": "Notificações", "readAll": "Marcar todas como lidas", "empty": "Nenhuma notificação por aqui.", "unread": "Nova", "previous": "Mais recentes", "next": "Mais antigas"},
   hub: {
     title: 'Seu espaço',
     services: 'Serviços',
@@ -45,6 +46,7 @@ const portal = {
     save: 'Salvar',
   },
   services: {
+    tracking: {"progress": "Conclusão do checklist", "count": "{{done}} de {{total}} itens concluídos", "skipped": "{{count}} itens dispensados", "noChecklist": "Sem itens de checklist a realizar.", "checklist": "Checklist", "completed": "Concluído", "pending": "Pendente", "skippedItem": "Dispensado", "occurrences": "Ocorrências", "open": "Em aberto", "resolved": "Resolvida", "evidence": "Evidências", "noEvidence": "Nenhuma evidência anexada.", "noOccurrences": "Nenhuma ocorrência registrada.", "severityCritical": "Ocorrência crítica", "severityWarning": "Ocorrência de atenção", "severityInfo": "Ocorrência informativa", "openEvidence": "Abrir evidência"},
     title: 'Serviços',
     lead: 'Os serviços que estão no seu nome.',
     empty: 'Você ainda não tem serviços por aqui.',

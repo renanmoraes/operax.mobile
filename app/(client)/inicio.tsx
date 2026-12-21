@@ -1,3 +1,5 @@
+import { workoutChips } from '@/src/features/fitness/parts';
+import { useClientNotifications } from '@/src/features/notifications/useClientNotifications';
 import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -62,6 +64,8 @@ function QuickCard({ icon: iconName, title, subtitle, hue, onPress }: { icon: Ic
 
 export default function ClientHomeScreen() {
   const { t } = useTranslation('client');
+  const notifications = useClientNotifications();
+  const { t: tp } = useTranslation('portal');
   const insets = useSafeAreaInsets();
   const now = useNow(60_000);
   const { user, mode } = useAuth();
@@ -104,6 +108,10 @@ export default function ClientHomeScreen() {
             <Text style={styles.tenantName}>{tenant?.tenant_name ?? t('home.company')}</Text>
             <Ionicons name="chevron-down" size={14} color={colors.textMuted} />
           </PressableScale>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <IconButton icon="notifications-outline" accessibilityLabel={tp('notifications.title')} onPress={() => router.push('/cliente/notificacoes')} />
+            {notifications.data?.unread ? <Badge label={String(notifications.data.unread)} tone="primary" /> : null}
+          </View>
           <PressableScale onPress={() => router.navigate('/(client)/perfil')} accessibilityRole="button" accessibilityLabel={t('home.myProfile')} scaleTo={0.92}>
             {/* Bolinha azul com aro branco: o tom suave sumia no fundo claro e sobrava só a letra. */}
             <View style={styles.me}>
@@ -169,7 +177,9 @@ export default function ClientHomeScreen() {
               <Muted style={{ marginTop: 4 }} numberOfLines={1}>
                 {!todayWorkout
                   ? blocked ? t('home.seeBlocked') : t('home.lightStretch')
-                  : workoutLabel
+                  : todayWorkout.parts[0]?.type !== 'strength'
+                    ? workoutChips({ parts: todayWorkout.parts }).join(' · ')
+                    : workoutLabel
                     ? t('home.workoutMeta', { label: workoutLabel, count: exerciseCount })
                     : t('home.exerciseCount', { count: exerciseCount })}
               </Muted>

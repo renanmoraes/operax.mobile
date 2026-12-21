@@ -1,3 +1,5 @@
+import { useFocusRefetch } from '@/src/features/portal/useFocusRefetch';
+import { OrderTracking } from '@/src/features/portal/OrderTracking';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -23,6 +25,7 @@ export default function ServiceDetailScreen() {
   const { tenant } = usePortalScope();
   const refreshHome = useRefreshPortalHome();
   const q = usePortalServiceOrder(id);
+  useFocusRefetch(q.refetch);
   const [declining, setDeclining] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
 
@@ -84,6 +87,8 @@ export default function ServiceDetailScreen() {
               </View>
             </Card>
           ) : null}
+
+          <OrderTracking order={order} checklist={data?.checklist} occurrences={data?.occurrences} evidence={data?.evidence} />
 
           {version ? (
             <Card style={{ gap: 4 }}>

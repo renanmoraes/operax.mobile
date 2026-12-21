@@ -807,6 +807,7 @@ const fitness = {
     volume: 'Volume de {{kg}} kg',
   },
   send: {
+    choose: 'Escolha o relógio',
     apple: {
       denied: 'O iPhone não deixou o Operax enviar treinos. Libere nos Ajustes do iPhone e toque de novo.',
       failed: 'Não foi possível enviar agora. Tente de novo.',

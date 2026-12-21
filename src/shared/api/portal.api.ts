@@ -86,7 +86,15 @@ export type PortalBooking = {
   cancel_counts?: boolean;
 };
 
+export type OrderProgress = { total: number; completed: number; skipped: number; percent: number | null };
+export type OrderTracking = {
+  checklist: { id: string; title: string; status: string; is_required: boolean; completed_at: string | null }[];
+  occurrences: { id: string; occurrence_type: string; description: string; severity: string; status: string; created_at: string; resolved_at: string | null }[];
+  evidence: { id: string; file_name: string; mime_type: string; checklist_item_id: string | null; occurrence_id: string | null; created_at: string }[];
+};
 export type PortalOrder = {
+  progress?: OrderProgress;
+  occurrence_severity?: string | null;
   id: string;
   display_code: string;
   title: string;
@@ -194,7 +202,7 @@ export const portalSendChat = async (text: string) => void (await api.post(`${BA
 export const portalChatMedia = async (messageId: string) => (await api.get(`${BASE}/me/chat/media/${messageId}`)).data as { url: string };
 
 // ---- Serviços e o resto do portal (mesmas rotas do portal web)
-export const portalServiceOrder = async (id: string) => (await api.get(`${BASE}/me/service-orders/${id}`)).data as { order: PortalOrder; quote: PortalQuote | null };
+export const portalServiceOrder = async (id: string) => (await api.get(`${BASE}/me/service-orders/${id}`)).data as { order: PortalOrder; quote: PortalQuote | null } & Partial<OrderTracking>;
 export const portalRespondQuote = async (id: string, body: { version_id: string; decision: 'accepted' | 'declined' }) =>
   (await api.post(`${BASE}/me/service-orders/${id}/quote`, body)).data as { state: 'accepted' | 'declined'; already: boolean };
 export const portalApproveOrder = async (id: string) => (await api.post(`${BASE}/me/service-orders/${id}/approve`, {})).data as { id: string; display_code: string; status: string };
@@ -233,3 +241,15 @@ export const portalAnamnesisForm = async (id: string) => (await api.get(`${BASE}
 export const portalAnamnesisAnswer = async (id: string, answers: AnamneseAnswers) =>
   (await api.post(`${BASE}/fitness/anamnesis/${encodeURIComponent(id)}/answer`, { answers })).data as { ok: true };
 export const portalAssessments = async () => (await api.get(`${BASE}/fitness/assessments`)).data as import('@/src/features/portal/assessments').AssessmentView[];
+
+export type PortalNotification = { id: string; type: string; title: string; body: string; read_at: string | null; created_at: string; data: { url?: string; tenant_slug?: string } };
+export type PortalNotificationPage = { items: PortalNotification[]; unread: number; has_more: boolean };
+export async function portalNotifications(page = 1, lang = 'pt'): Promise<PortalNotificationPage> {
+  return (await api.get(`${BASE}/me/notifications`, { params: { page, lang } })).data;
+}
+export async function portalReadNotification(id: string) { await api.post(`${BASE}/me/notifications/${id}/read`); }
+export async function portalReadAllNotifications() { await api.post(`${BASE}/me/notifications/read-all`); }
+
+export async function portalOrderEvidence(id: string, evidenceId: string): Promise<{ url: string }> {
+  return (await api.get(`${BASE}/me/service-orders/${id}/evidence/${evidenceId}/open`)).data;
+}

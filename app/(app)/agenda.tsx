@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n, { locale } from '@/src/i18n';
-import { router } from 'expo-router';
+import { useStaffAgenda } from '@/src/features/navigation/useStaffAgenda';
+import { Redirect, router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState, IconButton, Screen, ScreenHeader } from '@/src/design-system/ui';
@@ -44,6 +45,9 @@ const statusLabel = (st: string): string =>
 
 export default function AgendaScreenGuarded() {
   const { t } = useTranslation('agenda');
+  const agenda = useStaffAgenda();
+  if (agenda.loading) return <Screen>{null}</Screen>;
+  if (!agenda.available) return <Redirect href="/(app)/notifications" />;
   return (
     <RequirePermission need="agenda" title={t('agenda.title')}>
       <AgendaScreen />

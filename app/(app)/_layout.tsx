@@ -11,6 +11,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useSocketEvents } from '@/src/shared/realtime/socket';
 import { useEffect, useState } from 'react';
 import { hasSeenStaffOnboarding } from '@/src/features/permissions/permissions';
+import { useStaffAgenda } from '@/src/features/navigation/useStaffAgenda';
 import { useThirdTab } from '@/src/features/navigation/useThirdTab';
 import { useVocabularySync } from '@/src/features/vocabulary/useVocabularySync';
 
@@ -31,6 +32,7 @@ export default function AppLayout() {
   // Aviso novo chega ao vivo na aba Avisos.
   const { t } = useTranslation('nav');
   const third = useThirdTab();
+  const agenda = useStaffAgenda();
   // Palavras da empresa (Pacientes, Clientes…): um app de terminologia instalado no Operax chega aqui.
   useVocabularySync();
   useSocketEvents({ 'notification.new': () => void qc.invalidateQueries({ queryKey: ['notifications'] }) }, user?.kind === 'staff');
@@ -76,7 +78,7 @@ export default function AppLayout() {
           name="agenda"
           options={{
             title: t('staff.agenda'),
-            href: visible('agenda') ? undefined : null,
+            href: agenda.available ? undefined : null,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="calendar" size={size} color={color as string} />
             ),

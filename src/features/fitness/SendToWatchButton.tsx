@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { BottomSheet } from '@/src/design-system/BottomSheet';
 import { useMutation } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -7,18 +9,25 @@ import { useProviders } from './connections';
 import { pushTargets, sendError, useSendToWatch, watchDate } from './sendToWatch';
 import type { FitnessWorkoutView, ProviderView } from './types';
 
-/** Enviar o treino para o relógio, de dentro da ficha: um botão por relógio que recebe treino neste aparelho. */
+/** Uma ação na ficha; quando há mais de um destino, a pessoa escolhe na folha. */
 export function SendToWatch({ workout }: { workout: FitnessWorkoutView }) {
   const { data } = useProviders();
+  const { t } = useTranslation('fitness');
+  const [choosing, setChoosing] = useState(false);
   const providers = pushTargets(data, workout.parts);
   const apple = appleWatchReady() && appleWorkouts(workout).length > 0;
   if (!providers.length && !apple) return null;
-  return (
-    <View style={{ marginTop: 12, gap: 8 }}>
+  const multiple = providers.length + Number(apple) > 1;
+  const choices = <>
       {apple ? <AppleButton workout={workout} /> : null}
       {providers.map((p) => <ProviderButton key={p.id} workout={workout} provider={p} only={!apple && providers.length === 1} />)}
-    </View>
-  );
+    </>;
+  return <View style={{ marginTop: 12, gap: 8 }}>
+    {multiple ? <>
+      <Button label={t('send.send')} icon="watch-outline" variant="soft" onPress={() => setChoosing(true)} />
+      <BottomSheet visible={choosing} onClose={() => setChoosing(false)} title={t('send.choose')}>{choices}</BottomSheet>
+    </> : choices}
+  </View>;
 }
 
 const Note = ({ text }: { text: string | null }) => (text ? <Muted style={{ textAlign: 'center', lineHeight: 19 }}>{text}</Muted> : null);

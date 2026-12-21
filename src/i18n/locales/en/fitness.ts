@@ -809,6 +809,7 @@ const fitness: Shape<typeof pt> = {
     volume: 'Volume {{kg}} kg',
   },
   send: {
+    choose: 'Choose your watch',
     apple: {
       denied: 'Your iPhone did not let Operax send workouts. Allow it in iPhone Settings and tap again.',
       failed: 'Could not send it now. Try again.',

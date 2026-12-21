@@ -106,7 +106,7 @@ function TabItem({
             ? i18n.t('nav:badgeDot', { label })
             : label
       }
-      style={{ flexShrink: 0 }}
+      style={{ flexShrink: 0, overflow: 'hidden' }}
     >
       <Animated.View style={[styles.item, container]}>
         <Animated.View style={[StyleSheet.absoluteFill, styles.pill, pill]} />
@@ -130,9 +130,9 @@ function TabItem({
         ) : null}
       </Animated.View>
       {/* medida invisível do rótulo, para saber até onde a pílula abre */}
-      <Text style={[styles.label, styles.measure]} numberOfLines={1} onLayout={onMeasure} accessible={false} importantForAccessibility="no-hide-descendants">
-        {label}
-      </Text>
+      <View pointerEvents="none" style={styles.measure} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text style={styles.label} numberOfLines={1} onLayout={onMeasure} accessible={false}>{label}</Text>
+      </View>
     </Pressable>
   );
 }
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     fontFamily: typography.fontFamilySemiBold,
     fontSize: 13.5,
   },
-  measure: { position: 'absolute', opacity: 0, left: -9999, top: 0 },
+  measure: { position: 'absolute', opacity: 0, left: 0, top: 0, width: 1000, height: 0, overflow: 'hidden', alignItems: 'flex-start' },
   count: {
     position: 'absolute',
     top: 7,

@@ -29,7 +29,7 @@ export function usePortalScope() {
 
 export function usePortalHome() {
   const { tenant, enabled } = usePortalScope();
-  return useQuery({ queryKey: ['portal', tenant, 'home'], queryFn: portalHome, enabled, staleTime: 20_000 });
+  return useQuery({ queryKey: ['portal', tenant, 'home'], queryFn: portalHome, enabled, staleTime: 20_000, refetchInterval: 20_000 });
 }
 
 /** Atualiza a tela inicial do portal (selos e listas) depois de uma ação. */
@@ -44,7 +44,10 @@ function usePortalQuery<T>(key: string, fn: () => Promise<T>, extra?: unknown) {
   return useQuery({ queryKey: ['portal', tenant, key, extra ?? null], queryFn: fn, enabled, retry: false });
 }
 
-export const usePortalServiceOrder = (id: string) => usePortalQuery(`service-order`, () => portalServiceOrder(id), id);
+export function usePortalServiceOrder(id: string) {
+  const { tenant, enabled } = usePortalScope();
+  return useQuery({ queryKey: ['portal', tenant, 'service-order', id], queryFn: () => portalServiceOrder(id), enabled, retry: false, refetchInterval: 20_000 });
+}
 export const usePortalPayments = () => usePortalQuery('payments', portalPayments);
 export const usePortalExams = () => usePortalQuery('exams', portalExams);
 export const usePortalExam = (id: string) => usePortalQuery('exam', () => portalExam(id), id);

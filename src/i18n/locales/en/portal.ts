@@ -2,6 +2,7 @@ import type { Shape } from '../../shape';
 import type pt from '../pt/portal';
 
 const portal: Shape<typeof pt> = {
+  notifications: {"title": "Notifications", "readAll": "Mark all as read", "empty": "No notifications yet.", "unread": "New", "previous": "Newer", "next": "Older"},
   hub: {
     title: 'Your space',
     services: 'Services',
@@ -47,6 +48,7 @@ const portal: Shape<typeof pt> = {
     save: 'Save',
   },
   services: {
+    tracking: {"progress": "Checklist completion", "count": "{{done}} of {{total}} items completed", "skipped": "{{count}} items waived", "noChecklist": "No checklist items to complete.", "checklist": "Checklist", "completed": "Completed", "pending": "Pending", "skippedItem": "Waived", "occurrences": "Incidents", "open": "Open", "resolved": "Resolved", "evidence": "Evidence", "noEvidence": "No evidence attached.", "noOccurrences": "No incidents recorded.", "severityCritical": "Critical incident", "severityWarning": "Warning incident", "severityInfo": "Informational incident", "openEvidence": "Open evidence"},
     title: 'Services',
     lead: 'The services in your name.',
     empty: "You don't have any services here yet.",

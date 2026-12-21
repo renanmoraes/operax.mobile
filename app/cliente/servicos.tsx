@@ -1,3 +1,4 @@
+import { occurrenceCardStyle } from '@/src/features/portal/OrderTracking';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
@@ -25,7 +26,7 @@ export default function ServicesScreen() {
         return (
           <Rise key={o.id} index={Math.min(i, 6)}>
             <PressableScale onPress={() => router.push(`/cliente/servico/${encodeURIComponent(o.id)}`)} accessibilityRole="button" accessibilityLabel={`${o.title}, ${status.label}`}>
-              <Card style={styles.card}>
+              <Card style={[styles.card, occurrenceCardStyle(o.occurrence_severity)]}>
                 <View style={styles.top}>
                   <Badge label={status.label} tone={status.tone} />
                   <Muted style={{ fontSize: 12 }}>{o.display_code}</Muted>
@@ -37,6 +38,8 @@ export default function ServicesScreen() {
                   </View>
                   <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
                 </View>
+                {o.progress?.percent != null ? <Muted>{t('services.tracking.progress')}: {o.progress.percent}%</Muted> : null}
+                {o.occurrence_severity ? <Badge label={t(`services.tracking.${o.occurrence_severity === 'critical' ? 'severityCritical' : o.occurrence_severity === 'warning' ? 'severityWarning' : 'severityInfo'}`)} tone={o.occurrence_severity === 'critical' ? 'danger' : o.occurrence_severity === 'warning' ? 'warn' : 'primary'} /> : null}
                 {value ? <Text style={styles.value}>{value}</Text> : null}
               </Card>
             </PressableScale>
