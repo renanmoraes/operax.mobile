@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
 import { Badge, Body, Button, Card, Muted, ProgressBar } from '@/src/design-system/ui';
 import { colors } from '@/src/design-system/tokens';
 import { showDialog } from '@/src/design-system/Dialog';
@@ -14,7 +13,7 @@ export const occurrenceCardStyle = (severity?: string | null) => severity ? {
   backgroundColor: severity === 'critical' ? colors.dangerSoft : severity === 'warning' ? colors.warnSoft : colors.primarySoft,
 } : {};
 
-export function OrderTracking({ order, checklist = [], occurrences = [], evidence = [] }: Partial<Tracking> & { order: PortalOrder }) {
+export function OrderTracking({ order, occurrences = [], evidence = [] }: Partial<Pick<Tracking, 'occurrences' | 'evidence'>> & { order: PortalOrder }) {
   const { t } = useTranslation('portal');
   const [busy, setBusy] = useState<string | null>(null);
   const p = order.progress;
@@ -32,12 +31,6 @@ export function OrderTracking({ order, checklist = [], occurrences = [], evidenc
     <Card style={{ gap: 10 }}>
       <Body>{t('services.tracking.progress')}{p?.percent != null ? ` · ${p.percent}%` : ''}</Body>
       {p?.percent != null ? <ProgressBar progress={p.percent / 100} /> : <Muted>{t('services.tracking.noChecklist')}</Muted>}
-      {p && p.total > p.skipped ? <Muted>{t('services.tracking.count', { done: p.completed, total: p.total - p.skipped })}</Muted> : null}
-      {p?.skipped ? <Muted>{t('services.tracking.skipped', { count: p.skipped })}</Muted> : null}
-      {checklist.map((item) => <View key={item.id} style={{ gap: 4 }}>
-        <Body>{item.title}</Body>
-        <Badge label={t(`services.tracking.${item.status === 'completed' ? 'completed' : item.status === 'skipped' ? 'skippedItem' : 'pending'}`)} tone={item.status === 'completed' ? 'success' : 'neutral'} />
-      </View>)}
     </Card>
     <Card style={{ gap: 12 }}>
       <Body>{t('services.tracking.occurrences')}</Body>

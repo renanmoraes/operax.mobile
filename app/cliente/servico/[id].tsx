@@ -88,7 +88,7 @@ export default function ServiceDetailScreen() {
             </Card>
           ) : null}
 
-          <OrderTracking order={order} checklist={data?.checklist} occurrences={data?.occurrences} evidence={data?.evidence} />
+          <OrderTracking order={order} occurrences={data?.occurrences} evidence={data?.evidence} />
 
           {version ? (
             <Card style={{ gap: 4 }}>
