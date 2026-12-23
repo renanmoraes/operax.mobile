@@ -65,6 +65,7 @@ export const PERMS = {
   sendMessage: 'conversations:send_message',
   sendMedia: 'conversations:send_media',
   comment: 'conversations:comment_internal',
+  remindersCreate: 'reminders:create',
   pixKeysManage: 'conversations:manage_pix_keys',
   // Eventos: check-in na entrada (ler o ingresso do aluno)
   eventsCheckin: 'events:register',

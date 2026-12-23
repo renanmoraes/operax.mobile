@@ -222,11 +222,17 @@ const contact: Shape<typeof pt> = {
     unread_other: '{{count}} unread',
   },
   notes: {
+    add: 'Add note',
+    addTitle: 'New team note',
+    body: 'Note',
+    globalSwitch: 'Applies to every conversation',
+    save: 'Save note',
+    saveFailed: 'Could not save the note. Try again.',
+    needsConversation: 'Notes live in a conversation. This $t(vocab:contact) has none yet.',
     empty: 'No team notes about this $t(vocab:contact).',
     global: 'Applies to all conversations',
     by: 'by {{name}}',
     openConversation: 'Open the conversation',
-    hint: 'Notes are created inside the conversation, as internal comments.',
   },
   bookings: {
     empty: 'No $t(vocab:bookings) for this $t(vocab:contact).',

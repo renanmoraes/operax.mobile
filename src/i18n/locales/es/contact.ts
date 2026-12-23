@@ -222,11 +222,17 @@ const contact: Shape<typeof pt> = {
     unread_other: '{{count}} sin leer',
   },
   notes: {
+    add: 'Agregar nota',
+    addTitle: 'Nueva nota del equipo',
+    body: 'Nota',
+    globalSwitch: 'Vale para todas las conversaciones',
+    save: 'Guardar nota',
+    saveFailed: 'No se pudo guardar la nota. Inténtalo de nuevo.',
+    needsConversation: 'La nota va en una conversación. Este $t(vocab:contact) todavía no tiene ninguna.',
     empty: 'Ninguna nota del equipo sobre este $t(vocab:contact).',
     global: 'Vale para todas las conversaciones',
     by: 'por {{name}}',
     openConversation: 'Abrir la conversación',
-    hint: 'Las notas nacen dentro de la conversación, como comentario interno.',
   },
   bookings: {
     empty: 'Ninguna $t(vocab:booking) de este $t(vocab:contact).',

@@ -217,3 +217,14 @@ export async function listPatientExamResults(patientId: string): Promise<ExamRes
 export async function setExamPortalRelease(id: string, released: boolean): Promise<void> {
   await api.post(`/api/apps/clinica/lab/results/${id}/portal-release`, { released });
 }
+
+/** Lembrete criado pela ficha (corpo montado por `reminderPayload`). */
+export async function createContactReminder(body: Record<string, unknown>): Promise<Reminder> {
+  const { data } = await api.post('/api/apps/reminders', body);
+  return data as Reminder;
+}
+
+/** Nota interna (a pessoa não vê). Mora numa conversa; `is_global` faz valer para todas as conversas do contato. */
+export async function addInternalNote(conversationId: string, body: string, isGlobal: boolean): Promise<void> {
+  await api.post(`/api/conversations/${conversationId}/comments`, { body, is_global: isGlobal });
+}

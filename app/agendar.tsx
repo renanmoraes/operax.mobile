@@ -84,12 +84,13 @@ function NewBookingScreen() {
 
   // ---- escolhas
   // Modo remarcação (`?reschedule=<id>`): o mesmo agendamento troca de horário (e, se quiser, de profissional ou serviço).
-  const { reschedule } = useLocalSearchParams<{ reschedule?: string }>();
+  const { reschedule, contactId, contactName, contactPhone } = useLocalSearchParams<{ reschedule?: string; contactId?: string; contactName?: string; contactPhone?: string }>();
   const rescheduling = !!reschedule;
   const bookingQ = useQuery({ queryKey: ['bookings', 'one', reschedule], queryFn: () => getBooking(reschedule!), enabled: rescheduling, retry: false });
   const current = bookingQ.data ?? null;
   const [reason, setReason] = useState('');
-  const [pickedPerson, setPerson] = useState<SchedulingPerson | null>(null);
+  // Aberto pela ficha do contato (`?contactId=`): a pessoa já vem escolhida.
+  const [pickedPerson, setPerson] = useState<SchedulingPerson | null>(contactId ? { client_id: null, contact_id: contactId, name: contactName || '—', phone_e164: contactPhone || null } : null);
   const person: SchedulingPerson | null = rescheduling
     ? current ? { client_id: current.client_id ?? null, contact_id: current.client_contact_id ?? null, name: current.client_name ?? '—', phone_e164: current.client_phone_e164 ?? null } : null
     : pickedPerson;

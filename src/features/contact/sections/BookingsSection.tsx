@@ -1,7 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { Badge } from '@/src/design-system/ui';
+import { Badge, Button } from '@/src/design-system/ui';
+import { useCan } from '@/src/features/auth/useCan';
+import { getContact } from '@/src/shared/api/contacts.api';
 import { wallClock, wallDateLabel } from '@/src/features/agenda/wallClock';
 import { locale } from '@/src/i18n';
 import { listBookings, type ApiBooking } from '@/src/shared/api/bookings.api';
@@ -22,6 +25,9 @@ export function BookingsSection({ contactId }: { contactId: string }) {
       return r.items;
     },
   });
+  const can = useCan();
+  const contactQ = useQuery({ queryKey: ['contact', contactId], queryFn: () => getContact(contactId) });
+  const book = () => router.push({ pathname: '/agendar', params: { contactId, contactName: contactQ.data?.name ?? '', contactPhone: contactQ.data?.phone_e164 ?? '' } });
   const items = q.data ?? [];
   // Horário de agenda é relógio de parede: compara os textos, sem converter pelo fuso do aparelho.
   const nowWall = new Date();
@@ -44,6 +50,7 @@ export function BookingsSection({ contactId }: { contactId: string }) {
   };
 
   return (
+    <View style={{ gap: 12 }}>
     <QueryState loading={q.isLoading} error={q.isError} failure={q.error} empty={items.length === 0} emptyIcon="calendar-outline" emptyTitle={t('contact:bookings.empty')} onRetry={() => void q.refetch()}>
       <View style={{ gap: 10 }}>
         {upcoming.length ? <GroupLabel>{t('contact:bookings.upcoming')}</GroupLabel> : null}
@@ -52,5 +59,7 @@ export function BookingsSection({ contactId }: { contactId: string }) {
         {past.map(card)}
       </View>
     </QueryState>
+      {can('bookingCreate') ? <Button label={t('contact:bookings.book')} variant="soft" icon="add" onPress={book} /> : null}
+    </View>
   );
 }

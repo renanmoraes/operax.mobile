@@ -244,11 +244,17 @@ const contact = {
     unread_other: '{{count}} não lidas',
   },
   notes: {
+    add: 'Adicionar nota',
+    addTitle: 'Nova nota da equipe',
+    body: 'Nota',
+    globalSwitch: 'Vale para todas as conversas',
+    save: 'Salvar nota',
+    saveFailed: 'Não deu para salvar a nota. Tente de novo.',
+    needsConversation: 'A nota entra numa conversa. Este $t(vocab:contact) ainda não tem nenhuma.',
     empty: 'Nenhuma nota da equipe sobre este $t(vocab:contact).',
     global: 'Vale para todas as conversas',
     by: 'por {{name}}',
     openConversation: 'Abrir a conversa',
-    hint: 'As notas nascem dentro da conversa, como comentário interno.',
   },
   bookings: {
     empty: 'Nenhum $t(vocab:booking) deste $t(vocab:contact).',
