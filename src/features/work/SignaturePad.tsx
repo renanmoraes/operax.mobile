@@ -20,7 +20,8 @@ export function SignatureSheet({ onClose, onSigned, saving }: { onClose: () => v
   const { t } = useTranslation('work');
   const box = useRef<ComponentRef<typeof View>>(null);
   const [strokes, setStrokes] = useState<string[]>([]);
-  const current = useRef<{ x: number; y: number }[]>([]);
+  // Pontos do traço em andamento: objeto guardado no estado (não muda de identidade), lido só nos toques.
+  const [buf] = useState(() => ({ points: [] as { x: number; y: number }[] }));
   const [live, setLive] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -33,17 +34,17 @@ export function SignatureSheet({ onClose, onSigned, saving }: { onClose: () => v
       onMoveShouldSetPanResponderCapture: () => true,
       onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: (e) => {
-        current.current = [{ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY }];
-        setLive(strokePath(current.current));
+        buf.points = [{ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY }];
+        setLive(strokePath(buf.points));
       },
       onPanResponderMove: (e) => {
-        current.current.push({ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY });
-        setLive(strokePath(current.current));
+        buf.points.push({ x: e.nativeEvent.locationX, y: e.nativeEvent.locationY });
+        setLive(strokePath(buf.points));
       },
       onPanResponderRelease: () => {
-        const d = strokePath(current.current);
+        const d = strokePath(buf.points);
         if (d) setStrokes((s) => [...s, d]);
-        current.current = [];
+        buf.points = [];
         setLive('');
       },
     }),
