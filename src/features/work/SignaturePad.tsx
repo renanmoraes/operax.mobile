@@ -24,7 +24,7 @@ export function SignatureSheet({ onClose, onSigned, saving }: { onClose: () => v
   const [live, setLive] = useState('');
   const [error, setError] = useState<string | null>(null);
 
-  const pan = useRef(
+  const [pan] = useState(() =>
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
@@ -47,7 +47,7 @@ export function SignatureSheet({ onClose, onSigned, saving }: { onClose: () => v
         setLive('');
       },
     }),
-  ).current;
+  );
 
   const save = async () => {
     if (!strokes.length) return setError(t('os.signEmpty'));
