@@ -123,6 +123,10 @@ function ConversationScreen() {
     setTimeout(() => setSheet(next), 320);
   };
 
+  // Cobrar: link do Financeiro (com conta de checkout) ou Pix/cartão da Operax, como no site.
+  const appsQ = useQuery({ queryKey: ['active-apps'], queryFn: getActiveApps, enabled: mode === 'live', staleTime: 10 * 60_000 });
+  const apps = appsQ.data ?? [];
+  const accountsQ = useQuery({ queryKey: ['charge', 'accounts'], queryFn: listCheckoutAccounts, enabled: mode === 'live' && apps.includes('finance') && can(['pos:sell', 'members:issue', 'finance:manage', 'finance:settings']), staleTime: 5 * 60_000 });
   const mockConv = getMockConv(id);
   const mockThread = useMemo(() => getMockMessages(id), [id]);
 
@@ -495,10 +499,6 @@ function ConversationScreen() {
     }
   };
 
-  // Cobrar: link do Financeiro (com conta de checkout) ou Pix/cartão da Operax, como no site.
-  const appsQ = useQuery({ queryKey: ['active-apps'], queryFn: getActiveApps, enabled: mode === 'live', staleTime: 10 * 60_000 });
-  const apps = appsQ.data ?? [];
-  const accountsQ = useQuery({ queryKey: ['charge', 'accounts'], queryFn: listCheckoutAccounts, enabled: mode === 'live' && apps.includes('finance') && can(['pos:sell', 'members:issue', 'finance:manage', 'finance:settings']), staleTime: 5 * 60_000 });
   const charge = mode === 'live' ? chargeMode({ apps, can: (p) => can(p), accounts: accountsQ.data?.length ?? 0 }) : null;
   const sendChargeText = async (body: string) => {
     await sendTextMessage(id, body);
