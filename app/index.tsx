@@ -22,7 +22,7 @@ export default function Index() {
     );
   }
 
-  // Sem sessão, o app sempre abre na escolha "Sou cliente / Sou da equipe", mesmo com um papel lembrado.
+  // Sem sessão, o app sempre abre na escolha "Sou aluno, paciente ou cliente / Minha empresa usa o Operax", mesmo com um papel lembrado.
   if (role == null || (!isAuthenticated && !needsMfa)) {
     return <Redirect href={resolveAuthRoute({ phase: 'role_unselected' })} />;
   }
