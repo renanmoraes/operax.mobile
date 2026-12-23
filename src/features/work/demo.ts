@@ -1,3 +1,4 @@
+import type { OsDetail } from '@/src/shared/api/service-orders.api';
 import type { CheckinDay, ClassSession, SessionBooking } from '@/src/shared/api/fitness-staff.api';
 
 /** Dados da demonstração (sem servidor) das telas de trabalho da equipe. */
@@ -22,4 +23,17 @@ export function demoSessions(day: string): ClassSession[] {
 
 export function demoBookings(sessionId: string): SessionBooking[] {
   return ['Ana Souza', 'Pedro Lima', 'Marina Costa'].map((n, i) => ({ id: `${sessionId}-b${i}`, session_id: sessionId, contact_id: `ct${i}`, contact_name: n, status: i === 0 ? 'present' : 'confirmed' }));
+}
+
+
+export function demoServiceOrders(): OsDetail[] {
+  const base = { execution_summary: null, attachments: [], mileage: null, scheduled_start_at: null };
+  return [
+    { ...base, id: 'os1', display_code: 'OS-0142', title: 'Troca de óleo e filtros', status: 'in_progress', priority: 'normal', due_at: null, description: 'Trocar óleo 5W30, filtro de óleo e de ar.', contact: { id: 'ct1', name: 'Ana Souza' }, responsible: { id: 'demo', name: 'Você' }, type: { id: 't1', name: 'Revisão' }, vehicle: { id: 'v1', plate: 'BRA2E19', brand: 'Fiat', model: 'Argo' }, checklist_items: [
+      { id: 'i1', title: 'Foto do painel com a quilometragem', item_type: 'photo', is_required: true, required_for_status: null, status: 'pending', position: 0 },
+      { id: 'i2', title: 'Conferir nível do óleo', item_type: 'boolean', is_required: false, required_for_status: null, status: 'completed', position: 1 },
+      { id: 'i3', title: 'Assinatura do cliente na entrega', item_type: 'signature', is_required: true, required_for_status: null, status: 'pending', position: 2 },
+    ] },
+    { ...base, id: 'os2', display_code: 'OS-0141', title: 'Instalação de ar-condicionado', status: 'assigned', priority: 'high', due_at: null, description: 'Instalar split 12.000 BTUs na sala.', contact: { id: 'ct2', name: 'Pedro Lima' }, responsible: { id: 'demo', name: 'Você' }, type: { id: 't2', name: 'Instalação' }, vehicle: null, checklist_items: [] },
+  ];
 }
