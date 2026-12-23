@@ -51,6 +51,10 @@ import { PixCard } from '@/src/features/conversation-actions/PixCard';
 import { LocationCard } from '@/src/features/chat/LocationCard';
 import { showDialog } from '@/src/design-system/Dialog';
 import { PixSheet } from '@/src/features/conversation-actions/PixSheet';
+import { ChargeSheet } from '@/src/features/conversation-actions/ChargeSheet';
+import { chargeMode } from '@/src/features/conversation-actions/charge';
+import { listCheckoutAccounts } from '@/src/shared/api/charges.api';
+import { getActiveApps } from '@/src/shared/api/attendance.api';
 import { QuickRepliesSheet } from '@/src/features/conversation-actions/QuickRepliesSheet';
 import { PixData, sendPixMessage } from '@/src/shared/api/conversation-actions.api';
 import * as ImagePicker from 'expo-image-picker';
@@ -66,7 +70,7 @@ import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 // Marketplace só recebe texto: anexo, Pix e mensagem ativa não saem pelo canal (agendar não envia nada, fica).
 const HUB_ACTIONS = new Set(['booking']);
 
-type Sheet = 'actions' | 'attach' | 'transfer' | 'quick' | 'pix' | 'booking' | 'summary' | 'message' | null;
+type Sheet = 'actions' | 'attach' | 'transfer' | 'quick' | 'pix' | 'charge' | 'booking' | 'summary' | 'message' | null;
 
 export default function ConversationScreenGuarded() {
   const { t } = useTranslation(['inbox', 'common']);
@@ -491,6 +495,15 @@ function ConversationScreen() {
     }
   };
 
+  // Cobrar: link do Financeiro (com conta de checkout) ou Pix/cartão da Operax, como no site.
+  const appsQ = useQuery({ queryKey: ['active-apps'], queryFn: getActiveApps, enabled: mode === 'live', staleTime: 10 * 60_000 });
+  const apps = appsQ.data ?? [];
+  const accountsQ = useQuery({ queryKey: ['charge', 'accounts'], queryFn: listCheckoutAccounts, enabled: mode === 'live' && apps.includes('finance') && can(['pos:sell', 'members:issue', 'finance:manage', 'finance:settings']), staleTime: 5 * 60_000 });
+  const charge = mode === 'live' ? chargeMode({ apps, can: (p) => can(p), accounts: accountsQ.data?.length ?? 0 }) : null;
+  const sendChargeText = async (body: string) => {
+    await sendTextMessage(id, body);
+  };
+
   const guarded = (fn: () => void) => () => {
     if (composeBlock) {
       setSheet(null);
@@ -505,6 +518,7 @@ function ConversationScreen() {
     { key: 'camera', label: t('conversation.action.camera'), icon: 'camera', tone: 'camera', perm: 'sendMedia', blockedReason: composeBlock, onPress: guarded(() => void pickAndSend('camera')) },
     { key: 'document', label: t('conversation.action.document'), icon: 'document', tone: 'document', perm: 'sendMedia', blockedReason: composeBlock, onPress: guarded(() => void pickAndSend('document')) },
     { key: 'pix', label: t('conversation.action.pix'), icon: 'diamond', tone: 'pix', perm: 'sendMessage', blockedReason: composeBlock, onPress: guarded(() => switchSheet('pix')) },
+    ...(charge && can('sendMessage') ? [{ key: 'charge', label: t('conversation.action.charge'), icon: 'cash' as const, tone: 'charge' as const, perm: 'sendMessage' as PermKey, blockedReason: composeBlock, onPress: guarded(() => switchSheet('charge')) }] : []),
     { key: 'booking', label: t('conversation.action.booking'), icon: 'calendar', tone: 'booking', perm: 'bookingCreate', onPress: () => switchSheet('booking') },
     {
       key: 'template',
@@ -986,6 +1000,23 @@ function ConversationScreen() {
         }}
       />
 
+      {charge ? (
+        <ChargeSheet
+          visible={sheet === 'charge'}
+          mode={charge}
+          conversationId={id}
+          contactId={conversation.contactId ?? null}
+          contactName={conversation.contactName}
+          onClose={() => setSheet(null)}
+          sendText={sendChargeText}
+          onSent={() => {
+            setSheet(null);
+            armFollow();
+            void liveQuery.refetch();
+            showToast(t('charge.sent'));
+          }}
+        />
+      ) : null}
       <PixSheet visible={sheet === 'pix'} onClose={() => setSheet(null)} live={mode === 'live'} onSend={(pix) => void sendPix(pix)} />
 
       <BookingSheet

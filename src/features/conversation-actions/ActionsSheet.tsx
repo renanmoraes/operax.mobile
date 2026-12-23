@@ -11,6 +11,7 @@ export const ACTION_TONES = {
   camera: { bg: '#eef1f6', fg: '#3d4759' },
   document: { bg: '#f1e9ff', fg: '#6d28d9' },
   pix: { bg: '#dcf6f1', fg: '#0f766e' },
+  charge: { bg: '#e6f6e9', fg: '#15803d' },
   booking: { bg: '#e3ebff', fg: '#1e4ed8' },
   template: { bg: '#fff1e2', fg: '#c2410c' },
 } as const;
