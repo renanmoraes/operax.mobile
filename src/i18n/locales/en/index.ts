@@ -15,6 +15,7 @@ import contact from './contact';
 import contactMore from './contactMore';
 import catalog from './catalog';
 import catalogVariations from './catalogVariations';
+import work from './work';
 import { varsFor } from '../../vocabulary';
 
-export default { common, nav, settings, auth, client, inbox, agenda, team, staff, fitness, attendance, pos, portal, contact, contactMore, catalog, catalogVariations, vocab: varsFor('en') };
+export default { common, nav, settings, auth, client, inbox, agenda, team, staff, fitness, attendance, pos, portal, contact, contactMore, catalog, catalogVariations, work, vocab: varsFor('en') };
