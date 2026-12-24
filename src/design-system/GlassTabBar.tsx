@@ -13,6 +13,8 @@ export const GLASS_TAB_BAR_SPACE = 112;
 
 const ICON = 22;
 const COLLAPSED = 52;
+/** Com cinco abas a fechada encolhe um pouco (ainda acima de 44, o mínimo de toque), para a aberta caber com o nome. */
+const COLLAPSED_TIGHT = 46;
 const PAD_LEFT = 15;
 const PAD_RIGHT = 18;
 const GAP = 8;
@@ -38,11 +40,14 @@ function TabItem({
   renderIcon,
   onPress,
   maxWidth,
+  size = COLLAPSED,
 }: {
   focused: boolean;
   label: string;
   /** Espaço máximo que a aba aberta pode ocupar (telas estreitas). Se o nome não couber inteiro, fica só o ícone. */
   maxWidth?: number;
+  /** Largura da aba fechada. */
+  size?: number;
   /** `true` mostra um ponto; um número mostra o contador (some quando a aba está aberta). */
   badge: boolean | number;
   renderIcon: (color: string) => ReactNode;
@@ -59,11 +64,11 @@ function TabItem({
   const full = PAD_LEFT + ICON + GAP + labelW + PAD_RIGHT;
   // Nunca corta o nome: se não cabe inteiro, a pílula fica redonda só com o ícone.
   const fits = maxWidth == null || full <= maxWidth;
-  const expanded = fits ? full : COLLAPSED;
+  const expanded = fits ? full : size;
 
   const container = useAnimatedStyle(() => ({
     // primeiro o círculo azul surge atrás do ícone; só então a pílula começa a esticar
-    width: labelW ? interpolate(p.value, [0.14, 1], [COLLAPSED, expanded], 'clamp') : COLLAPSED,
+    width: labelW ? interpolate(p.value, [0.14, 1], [size, expanded], 'clamp') : size,
     transform: [{ scale: press.value }],
   }));
   const pill = useAnimatedStyle(() => ({
@@ -72,10 +77,10 @@ function TabItem({
   }));
   const content = useAnimatedStyle(() =>
     !fits
-      ? { transform: [{ translateX: (COLLAPSED - ICON) / 2 }] }
+      ? { transform: [{ translateX: (size - ICON) / 2 }] }
       : {
           // centralizado quando fechado; alinhado à esquerda (com respiro) quando aberto
-          transform: [{ translateX: interpolate(p.value, [0, 1], [(COLLAPSED - ICON) / 2, PAD_LEFT]) }],
+          transform: [{ translateX: interpolate(p.value, [0, 1], [(size - ICON) / 2, PAD_LEFT]) }],
         },
   );
   const labelStyle = useAnimatedStyle(() => ({
@@ -154,10 +159,12 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, order 
     visible.sort((a, b) => rank(a.name) - rank(b.name));
   }
   // Espaço que sobra para a aba aberta depois das fechadas (padding 8 + borda 1 de cada lado, e um respiro entre elas).
-  const maxOpen = barW ? barW - 18 - (visible.length - 1) * (COLLAPSED + 2) : undefined;
+  const tight = visible.length >= 5;
+  const size = tight ? COLLAPSED_TIGHT : COLLAPSED;
+  const maxOpen = barW ? barW - 18 - (visible.length - 1) * (size + 2) : undefined;
 
   return (
-    <View pointerEvents="box-none" style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) + 8 }]}>
+    <View pointerEvents="box-none" style={[styles.wrap, tight && styles.wrapTight, { bottom: Math.max(insets.bottom, 12) + 8 }]}>
       <View style={styles.bar} onLayout={(e) => setBarW(e.nativeEvent.layout.width)}>
         {Platform.OS === 'web' ? (
           <View style={[StyleSheet.absoluteFill, styles.webGlass]} />
@@ -182,6 +189,7 @@ export function GlassTabBar({ state, descriptors, emitter, navigateToTab, order 
               renderIcon={(color) => options.tabBarIcon?.({ focused, color, size: ICON })}
               onPress={onPress}
               maxWidth={maxOpen}
+              size={size}
             />
           );
         })}
@@ -196,6 +204,7 @@ const styles = StyleSheet.create({
     left: 16,
     right: 16,
   },
+  wrapTight: { left: 10, right: 10 },
   bar: {
     height: 68,
     borderRadius: 999,

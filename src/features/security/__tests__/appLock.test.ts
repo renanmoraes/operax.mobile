@@ -1,4 +1,4 @@
-import { isLockOn, LOCK_AFTER_MS, lockMethod, setLockOn, shouldRelock, unlock } from '../appLock';
+import { isLockOn, LOCK_AFTER_MS, lockMethod, lockOwner, setLockOn, shouldRelock, unlock } from '../appLock';
 
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
@@ -19,14 +19,21 @@ jest.mock('expo-local-authentication', () => ({
 describe('trava do app', () => {
   beforeEach(() => mockStore.clear());
   it('equipe começa travando; cliente começa sem trava', async () => {
-    expect(await isLockOn('staff')).toBe(true);
-    expect(await isLockOn('client')).toBe(false);
+    expect(await isLockOn('staff', lockOwner('staff', 'u1'))).toBe(true);
+    expect(await isLockOn('client', lockOwner('client', 'c1'))).toBe(false);
   });
   it('a escolha da pessoa vale por cima do padrão', async () => {
-    await setLockOn('staff', false);
-    await setLockOn('client', true);
-    expect(await isLockOn('staff')).toBe(false);
-    expect(await isLockOn('client')).toBe(true);
+    await setLockOn(lockOwner('staff', 'u1'), false);
+    await setLockOn(lockOwner('client', 'c1'), true);
+    expect(await isLockOn('staff', lockOwner('staff', 'u1'))).toBe(false);
+    expect(await isLockOn('client', lockOwner('client', 'c1'))).toBe(true);
+  });
+  it('na equipe, quem desliga não desliga para o colega do mesmo aparelho', async () => {
+    await setLockOn(lockOwner('staff', 'u1'), false);
+    expect(await isLockOn('staff', lockOwner('staff', 'u2'))).toBe(true);
+  });
+  it('no cliente, a escolha vale para todas as empresas', () => {
+    expect(lockOwner('client', 'contato-a')).toBe(lockOwner('client', 'contato-b'));
   });
   it('rosto quando o aparelho tem', async () => {
     expect(await lockMethod()).toBe('face');

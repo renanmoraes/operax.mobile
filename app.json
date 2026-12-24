@@ -113,7 +113,7 @@
       [
         "expo-secure-store",
         {
-          "faceIDPermission": false
+          "faceIDPermission": "O Operax usa o Face ID para destravar o app, se você ligar a trava no Perfil."
         }
       ],
       "expo-image-picker",

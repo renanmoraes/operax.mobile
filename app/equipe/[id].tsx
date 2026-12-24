@@ -32,6 +32,7 @@ import { contacts as mockContacts, teamUsers } from '@/src/mocks/data';
 import { SkeletonList } from '@/src/design-system/Skeleton';
 import { RequirePermission, useCan } from '@/src/features/auth/useCan';
 import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
+import { isAppCovered } from '@/src/features/security/lockEvents';
 
 const PAGE = 60;
 
@@ -113,7 +114,7 @@ function TeamChatConversationScreen() {
   // Mensagem nova chegando com a conversa aberta já conta como lida.
   const lastId = thread[thread.length - 1]?.id;
   useEffect(() => {
-    if (live && focused && lastId && id) markRead(id);
+    if (live && focused && lastId && id && !isAppCovered()) markRead(id);
   }, [live, focused, lastId, id, markRead]);
 
   const refreshLive = () => {

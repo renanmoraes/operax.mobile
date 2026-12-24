@@ -66,6 +66,7 @@ import { DEMO_HUB_CONTEXT, getHubConversationContext, type HubConversationContex
 import { TransferSheet } from '@/src/features/attendance/TransferSheet';
 import { AiSummaryButton, AiSummarySheet, ReplySuggestions, useAiEnabled } from '@/src/features/attendance/AiAssist';
 import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
+import { isAppCovered } from '@/src/features/security/lockEvents';
 
 // Marketplace só recebe texto: anexo, Pix e mensagem ativa não saem pelo canal (agendar não envia nada, fica).
 const HUB_ACTIONS = new Set(['booking']);
@@ -143,7 +144,7 @@ function ConversationScreen() {
       // Só conta como lida com o app na frente (um evento em segundo plano não pode zerar o que ninguém viu).
       // Gestor olhando a conversa de outra pessoa também não conta: apagaria o aviso de não lida de quem atende.
       const deOutraPessoa = !!conv.assigned_user_id && conv.assigned_user_id !== user?.id;
-      if (AppState.currentState === 'active' && !deOutraPessoa) await markConversationRead(id).catch(() => undefined);
+      if (AppState.currentState === 'active' && !isAppCovered() && !deOutraPessoa) await markConversationRead(id).catch(() => undefined);
       return {
         conversation: mapApiConversation(conv, user?.id),
         messages: (page.messages ?? []).map((m) => mapApiMessage(m, id)),

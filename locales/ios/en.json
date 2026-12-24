@@ -6,6 +6,7 @@
     "NSPhotoLibraryAddUsageDescription": "Operax can save media you receive to your photo library when you ask.",
     "NSLocationWhenInUseUsageDescription": "Operax uses your location during workouts to measure distance, pace, speed and elevation.",
     "NSLocationAlwaysAndWhenInUseUsageDescription": "Operax uses your location during workouts, even with the screen off, to measure distance, pace and elevation.",
-    "NSHealthShareUsageDescription": "Operax reads your workouts from the Health app (type, duration, distance and heart rate) to mark them done in your plan and share them with your coach."
+    "NSHealthShareUsageDescription": "Operax reads your workouts from the Health app (type, duration, distance and heart rate) to mark them done in your plan and share them with your coach.",
+    "NSFaceIDUsageDescription": "Operax uses Face ID to unlock the app if you turn on the app lock in your Profile."
   }
 }

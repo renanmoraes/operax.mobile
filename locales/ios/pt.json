@@ -6,6 +6,7 @@
     "NSPhotoLibraryAddUsageDescription": "O Operax pode salvar mídias recebidas na sua galeria quando você solicitar.",
     "NSLocationWhenInUseUsageDescription": "O Operax usa sua localização durante o treino para medir distância, ritmo, velocidade e altitude da corrida ou do pedal.",
     "NSLocationAlwaysAndWhenInUseUsageDescription": "O Operax usa sua localização durante o treino, mesmo com a tela apagada, para medir distância, ritmo e altitude.",
-    "NSHealthShareUsageDescription": "O Operax lê seus treinos do app Saúde (tipo, duração, distância e batimentos) para marcar como feitos na sua ficha e mostrar ao seu personal."
+    "NSHealthShareUsageDescription": "O Operax lê seus treinos do app Saúde (tipo, duração, distância e batimentos) para marcar como feitos na sua ficha e mostrar ao seu personal.",
+    "NSFaceIDUsageDescription": "O Operax usa o Face ID para destravar o app, se você ligar a trava no Perfil."
   }
 }

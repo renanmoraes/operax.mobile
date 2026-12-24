@@ -11,3 +11,14 @@ export const lockEvents = {
     listeners.forEach((fn) => fn());
   },
 };
+
+let covered = false;
+
+/** A trava está cobrindo o app? Quem marca mensagem como lida pergunta antes: coberto, ninguém viu. */
+export function isAppCovered(): boolean {
+  return covered;
+}
+
+export function setAppCovered(next: boolean): void {
+  covered = next;
+}
