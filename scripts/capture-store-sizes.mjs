@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Captura as 6 telas do conjunto de envio da loja (store-assets/loja/envio) no tamanho
-// nativo de cada aparelho novo: iPhone Duo (tela de fora e de dentro) e iPad 13".
+// Captura as 8 telas do conjunto de envio da loja (store-assets/loja/envio) no tamanho
+// nativo de cada aparelho: iPhone 6,9", Android, iPhone Duo (tela de fora e de dentro) e iPad 13".
 //
 // Pré-requisito: web do app exportado em modo demonstração, com a API num endereço morto
 // (a captura nunca fala com produção), servido em qualquer servidor estático com volta
@@ -26,6 +26,8 @@ const ROOT = path.resolve('store-assets/raw');
 // Tamanho em pixels = o que o App Store Connect aceita; escala = densidade do aparelho.
 // bar = altura da faixa de status em pontos.
 const DEVICES = {
+  ios: { px: [1320, 2868], scale: 3, bar: 62, ipad: false },
+  android: { px: [1082, 2402], scale: 2, bar: 24, ipad: false },
   'duo-outer': { px: [1398, 2034], scale: 3, bar: 50, ipad: false },
   'duo-inner': { px: [2007, 2853], scale: 3, bar: 40, ipad: false },
   ipad: { px: [2064, 2752], scale: 2, bar: 24, ipad: true },
@@ -85,10 +87,10 @@ async function enter(page, role) {
   await wait(page, 1500);
 }
 
-// Compõe a faixa de status: fundo da cor da primeira linha da captura, 9:41 à esquerda,
+// Compõe a faixa de status (glifos de raw/status-bar-ref.png, uma captura antiga de iPhone guardada só para isso): fundo da cor da primeira linha da captura, 9:41 à esquerda,
 // sinal/Wi-Fi/bateria à direita. Os glifos saem da faixa das capturas de iPhone
 // (1320 px de largura): 9:41 em 102x41+164+76, ícones em 310x50+955+67.
-const IPHONE_BAR = path.resolve('store-assets/raw/ios/staff-01-atendimento.png');
+const IPHONE_BAR = path.resolve('store-assets/raw/status-bar-ref.png');
 function glyph(geom, width, out) {
   execFileSync('magick', [
     IPHONE_BAR, '-crop', geom, '+repage', '-colorspace', 'gray', '-negate', '-level', '10%,90%',
@@ -177,8 +179,19 @@ try {
       await shot(page, dev, outDir, 'staff-04-resumo-ia');
     });
 
+    await step('staff-11-os', async () => {
+      await nav(page, '/trabalho/os/os1', 'Troca de óleo');
+      await shot(page, dev, outDir, 'staff-11-os');
+    });
+
+    await step('staff-12-resumo-dia', async () => {
+      await nav(page, '/trabalho/resumo', 'Vendido hoje');
+      await wait(page, 1500);
+      await shot(page, dev, outDir, 'staff-12-resumo-dia');
+    });
+
     await step('staff-06b-pdv-teclado', async () => {
-      await go(page, '/pdv', 'Carrinho vazio');
+      await nav(page, '/pdv', 'Carrinho vazio');
       const search = page.getByPlaceholder('Nome ou código do produto').first();
       await search.click({ force: true });
       await search.fill('Queijo');
@@ -230,10 +243,11 @@ try {
     await step('client-06-sessao', async () => {
       await nav(page, '/cliente/treino/sessao/w-a', 'Supino');
       await wait(page, 6000);
-      // Conforme a altura, a tela mostra "Concluir série 1" ou os botões de descanso.
-      const done = page.getByText('Concluir série 1', { exact: true }).filter({ visible: true }).first();
+      // Execução em um botão por vez: inicia o exercício e conclui a primeira série, que abre o descanso cronometrado.
+      const start = page.getByText('Iniciar exercício', { exact: true }).filter({ visible: true }).first();
+      if (await start.isVisible().catch(() => false)) { await start.click({ force: true }); await wait(page, 2500); }
+      const done = page.getByText(/^Concluir série/).filter({ visible: true }).first();
       if (await done.isVisible().catch(() => false)) await done.click({ force: true });
-      else await page.locator('[aria-label^="Série feita, descansar"]').filter({ visible: true }).first().click({ force: true });
       await wait(page, 4500);
       await shot(page, dev, outDir, 'client-06-sessao');
     });

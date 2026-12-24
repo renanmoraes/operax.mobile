@@ -4,19 +4,23 @@ Tudo aqui foi gerado com o editor em `store-assets/screenshots-editor/` (skill `
 capturas reais do app em modo demonstração (`store-assets/raw/`). Só a interface real do app aparece nas telas.
 Os selos flutuantes repetem números que estão na própria tela.
 
-## Para enviar às lojas: só o essencial (17/11/2026)
+## Para enviar às lojas: só o essencial (24/12/2026)
 
-Use a pasta `envio/`. São 6 imagens por tamanho, só o que mais pesa: **atendimento e PDV para a equipe, treino para o cliente**.
+Use a pasta `envio/`. São 8 imagens por tamanho: **atendimento, ordem de serviço, resumo do dia e PDV para a equipe, treino para o cliente**.
 Ficaram de fora agenda, avisos, transferência, o mosaico "E muito mais" e os slides de cadastro de produto (continuam nas outras pastas, sem uso).
 
 | # | Título | Público |
 |---|--------|---------|
 | 01 | Atendimento no bolso | Equipe |
 | 02 | Resumo e resposta prontos | Equipe |
-| 03 | Pese por valor. Venda no kg | Equipe (PDV) |
-| 04 | Receba e dê o troco | Equipe (PDV) |
-| 05 | Aceite a vaga na hora | Cliente (fitness) |
-| 06 | Treino com cronômetro | Cliente (fitness) |
+| 03 | Ordem de serviço no celular | Equipe |
+| 04 | Resumo do dia num toque | Equipe |
+| 05 | Pese por valor. Venda no kg | Equipe (PDV) |
+| 06 | Receba e dê o troco | Equipe (PDV) |
+| 07 | Aceite a vaga na hora | Cliente (fitness) |
+| 08 | Treino com cronômetro | Cliente (fitness) |
+
+As capturas saem de `scripts/capture-store-sizes.mjs` (todos os aparelhos, inclusive `ios` e `android`), e os slides 03 e 04 estão em todos os decks do editor. Na App Store da 1.3.2 subiram 6,3", iPad 13" e iPhone Duo (tela de dentro) por `bancada/apple-review/subir-imagens.mjs` do repositório `operax`. No Google Play a chave de envio não tem permissão de mexer na página da loja: as 8 de `envio/android/phone/` sobem pelo Play Console.
 
 | Pasta | Onde sobe |
 |-------|-----------|
