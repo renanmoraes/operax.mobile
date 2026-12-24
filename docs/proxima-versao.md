@@ -26,6 +26,12 @@ Mesma base de telas da oitava atualização, com a mudança nativa que faltava: 
 
 Atualização remota: gerar com `EXPO_NO_DOTENV=1` (o `.env` local aponta para outro servidor) e dentro de `eas env:exec production`, que traz o `EXPO_PUBLIC_META_APP_ID`. Conferir no pacote o endereço `https://api.operax.digital` antes de publicar.
 
+**Atualização remota de 24/12/2026** para a 1.3.1 (grupo 36cba5c2) e a 1.3.0 (grupo 0f9d9928), iPhone e Android, commit 0f2160c, com o servidor 2.200.5 no ar (wiki nova do app). Equipe: barra de baixo escolhida pelos apps da empresa, com uma aba fixa por pessoa em Perfil → Barra de baixo, e toda aba do meio abrindo a tela dentro da barra; OS completa, check-ins de agregadores, aulas e presença, estoque com código de barras e contagem, resumo do dia, ficha do contato com nota, lembrete, agendamento, veículos e reenvio de contrato, e Cobrar pela conversa. Leitor de PDF no PDF.js 4.10.38 com conferência do pacote. Testado na versão web contra a API local (clínica demo, OS criada e gravada). A trava por digital ou rosto vai no pacote, mas só aparece na próxima versão de loja (o módulo nativo não existe na 1.3.0 nem na 1.3.1). Quem está na 1.2.0 não recebe.
+
+## Próxima versão de loja (1.3.2)
+
+Leva o que é nativo e já está na `main`: trava por digital, rosto ou senha do celular (`expo-local-authentication`, Face ID com o texto nos três idiomas) e `allowBackup: false`. Antes de gerar: trocar `version` para 1.3.2 no `app.json`, testar a trava num iPhone e num Android (travar, voltar depois de 2 min, folha aberta por baixo, sair da conta) e refazer os prints das lojas com a barra e as telas novas.
+
 ## O que entra
 
 - Treino do plano para o Apple Watch e para o Amazfit. O Amazfit usa a conexão direta com a Zepp, que substituiu o Intervals.icu (confirmado pelo dono em 13/12/2026). Enquanto o servidor não tiver as chaves da Zepp, ele aparece como "Em breve".
