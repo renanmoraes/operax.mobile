@@ -25,6 +25,7 @@ const staff = {
     work: 'Trabalho',
     account: 'Conta',
     items: {
+      agenda: { title: '$t(vocab:agenda)', hint: 'Horários marcados do dia e da semana' },
       summary: { title: 'Resumo do dia', hint: 'Conversas, vendas e agenda de hoje' },
       serviceOrders: { title: 'Ordens de serviço', hint: 'Abrir, mudar etapa, foto e assinatura' },
       aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quem entrou pela TotalPass ou pela Wellhub' },

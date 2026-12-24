@@ -27,6 +27,7 @@ const staff: Shape<typeof pt> = {
     work: 'Trabajo',
     account: 'Cuenta',
     items: {
+      agenda: { title: '$t(vocab:agenda)', hint: 'Turnos del día y de la semana' },
       summary: { title: 'Resumen del día', hint: 'Conversaciones, ventas y agenda de hoy' },
       serviceOrders: { title: 'Órdenes de servicio', hint: 'Abrir, avanzar, foto y firma' },
       aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quién entró por TotalPass o Wellhub' },

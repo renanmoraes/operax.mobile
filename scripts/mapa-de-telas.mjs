@@ -54,14 +54,14 @@ function abas(layout, nav) {
     .slice(1)
     .map((trecho) => {
       const m = /title: t\('([\w-]+)\.([\w-]+)'\)/.exec(trecho);
-      // Fora do menu é só quem está sempre escondido. A terceira aba alterna (`third === 'pdv' ? undefined : HIDDEN_ITEM`)
-      // e precisa estar no mapa: cada pessoa vê uma delas.
+      // Fora do menu é só quem está sempre escondido. As abas do meio (`barStyle('pdv')`) mudam de empresa para empresa
+      // e precisam estar no mapa: cada pessoa vê até três delas.
       if (/tabBarItemStyle:\s*HIDDEN_ITEM|href:\s*null\s*[,}]/.test(trecho)) return null;
       // Aba visível que o script não sabe ler não pode sumir do mapa em silêncio.
       if (!m) throw new Error(`Aba visível sem title: t('x.y') em ${layout}; o script precisa acompanhar a mudança.`);
       const titulo = nav[m[1]]?.[m[2]];
       if (!titulo) throw new Error(`Sem texto em nav.ts para ${m[1]}.${m[2]} (${layout})`);
-      return { titulo: porExtenso(titulo), alternante: /third === /.test(trecho), condicional: /href:\s*[^,}]*\?\s*undefined\s*:\s*null/.test(trecho) };
+      return { titulo: porExtenso(titulo), alternante: /barStyle\(/.test(trecho), condicional: /href:\s*[^,}]*\?\s*undefined\s*:\s*null/.test(trecho) };
     })
     .filter(Boolean);
 }
@@ -110,7 +110,7 @@ function abasDaEquipe() {
   return mapa.equipe
     .map((a) => {
       if (!a.alternante) return negrito(a.titulo);
-      return negrito(a.titulo) === alternantes[0] ? `uma terceira que muda de pessoa para pessoa (${alternantes.join(', ')})` : null;
+      return negrito(a.titulo) === alternantes[0] ? `até três no meio, escolhidas pelos apps da empresa e pelo que a pessoa pode fazer (${alternantes.join(', ')})` : null;
     })
     .filter(Boolean)
     .join(', ');

@@ -138,13 +138,21 @@ function TabItem({
 }
 
 /** Navegação inferior em pílula de vidro flutuante; o item ativo abre numa pílula azul com rótulo. */
-export function GlassTabBar({ state, descriptors, emitter, navigateToTab }: TabBarProps) {
+export function GlassTabBar({ state, descriptors, emitter, navigateToTab, order }: TabBarProps & { order?: readonly string[] }) {
   const insets = useSafeAreaInsets();
   const [barW, setBarW] = useState(0);
   const visible = state.routes.filter((route) => {
     const style = descriptors[route.key].options.tabBarItemStyle as { display?: string } | undefined;
     return style?.display !== 'none';
   });
+  // Ordem pedida pelo layout (a barra da equipe muda de empresa para empresa); rota fora da lista vai para o fim.
+  if (order) {
+    const rank = (name: string) => {
+      const i = order.indexOf(name);
+      return i < 0 ? order.length : i;
+    };
+    visible.sort((a, b) => rank(a.name) - rank(b.name));
+  }
   // Espaço que sobra para a aba aberta depois das fechadas (padding 8 + borda 1 de cada lado, e um respiro entre elas).
   const maxOpen = barW ? barW - 18 - (visible.length - 1) * (COLLAPSED + 2) : undefined;
 

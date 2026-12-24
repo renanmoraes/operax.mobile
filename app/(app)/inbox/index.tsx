@@ -23,7 +23,7 @@ import { SkeletonList } from '@/src/design-system/Skeleton';
 import { RequirePermission, useCan } from '@/src/features/auth/useCan';
 import { NumberFilter, useInboxConnections } from '@/src/features/attendance/channels';
 import { PresenceButton } from '@/src/features/attendance/TeamPresence';
-import { useThirdTab } from '@/src/features/navigation/useThirdTab';
+import { useStaffBar } from '@/src/features/navigation/useStaffBar';
 import { useUnreadNotifications } from '@/src/features/notifications/useUnread';
 
 export default function InboxScreenGuarded() {
@@ -42,7 +42,8 @@ function InboxScreen() {
   const { mode } = useAuth();
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const can = useCan();
-  const thirdTab = useThirdTab();
+  // O sino fica no topo quando Avisos não está na barra.
+  const bellInBar = useStaffBar().bar.includes('notifications');
   const unread = useUnreadNotifications();
   // Empresa com vários números: filtra as conversas de um número só (o servidor filtra; no demo, aqui).
   const [numberId, setNumberId] = useState<string | null>(null);
@@ -168,7 +169,7 @@ function InboxScreen() {
         title={t('inbox.title')}
         right={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            {thirdTab !== 'notifications' ? (
+            {!bellInBar ? (
               <IconButton icon="notifications-outline" badge={unread > 0} accessibilityLabel={unread > 0 ? t('inbox.bellUnread', { count: unread }) : t('inbox.bell')} onPress={() => router.push('/(app)/notifications')} />
             ) : null}
             {can('teamPresence') ? <PresenceButton onPick={seesTeam ? (m) => { setFilter({ ...EMPTY_FILTER, agent: { id: m.id, name: m.name } }); setTab('team'); } : undefined} /> : <Badge label={mode === 'live' ? (source.isFetching ? t('inbox.updating') : t('inbox.online')) : t('inbox.demo')} tone={mode === 'live' ? 'success' : 'primary'} />}

@@ -12,10 +12,12 @@ import { TeamChatCard } from '@/src/features/team-chat/TeamChatCard';
 import { useCan } from '@/src/features/auth/useCan';
 import type { PermKey } from '@/src/features/auth/permissions';
 import { getActiveApps } from '@/src/shared/api/attendance.api';
-import { useThirdTab } from '@/src/features/navigation/useThirdTab';
+import { useStaffBar } from '@/src/features/navigation/useStaffBar';
+import type { BarItem } from '@/src/features/navigation/tabBar';
 import { useUnreadNotifications } from '@/src/features/notifications/useUnread';
 
-const WORK: { id: 'summary' | 'serviceOrders' | 'aggregatorCheckins' | 'fitnessClasses' | 'stock' | 'notifications' | 'pos' | 'newProduct' | 'eventCheckin' | 'patients' | 'kanban' | 'history' | 'quickReplies' | 'templates'; href: string; icon: IconName; perm: PermKey | null; app?: string }[] = [
+const WORK: { id: 'agenda' | 'summary' | 'serviceOrders' | 'aggregatorCheckins' | 'fitnessClasses' | 'stock' | 'notifications' | 'pos' | 'newProduct' | 'eventCheckin' | 'patients' | 'kanban' | 'history' | 'quickReplies' | 'templates'; href: string; icon: IconName; perm: PermKey | null; app?: string }[] = [
+  { id: 'agenda', href: '/(app)/agenda', icon: 'calendar-outline', perm: 'agenda', app: 'agenda' },
   { id: 'summary', href: '/trabalho/resumo', icon: 'stats-chart-outline', perm: 'summary' },
   { id: 'notifications', href: '/notifications', icon: 'notifications-outline', perm: null },
   { id: 'pos', href: '/pdv', icon: 'storefront-outline', perm: 'posSell', app: 'pos' },
@@ -32,6 +34,20 @@ const WORK: { id: 'summary' | 'serviceOrders' | 'aggregatorCheckins' | 'fitnessC
   { id: 'templates', href: '/templates', icon: 'document-text-outline', perm: 'templates' },
 ];
 
+/** Item do Mais que também pode estar na barra de baixo. */
+const BAR_OF: Partial<Record<(typeof WORK)[number]['id'], BarItem>> = {
+  agenda: 'agenda',
+  summary: 'summary',
+  notifications: 'notifications',
+  pos: 'pdv',
+  serviceOrders: 'serviceOrders',
+  aggregatorCheckins: 'checkins',
+  fitnessClasses: 'classes',
+  stock: 'stock',
+  patients: 'people',
+  kanban: 'kanban',
+};
+
 const ACCOUNT: { id: 'push' | 'profile'; href: string; icon: IconName }[] = [
   { id: 'push', href: '/notification-prefs', icon: 'notifications-outline' },
   { id: 'profile', href: '/profile', icon: 'person-outline' },
@@ -44,10 +60,10 @@ export default function MoreScreen() {
   const can = useCan();
   // Item de app (o PDV) só aparece com o app instalado na empresa; na demonstração aparece sempre.
   const apps = useQuery({ queryKey: ['active-apps'], enabled: mode === 'live', staleTime: 10 * 60_000, queryFn: getActiveApps });
-  const third = useThirdTab();
+  const { bar } = useStaffBar();
   const unread = useUnreadNotifications();
-  // PDV e pessoas ganham a terceira aba quando existem; sem eles o sino fica na barra e não precisa repetir aqui.
-  const work = WORK.filter((item) => (item.perm ? can(item.perm) : item.id !== 'notifications' || third !== 'notifications') && !(item.id === 'pos' && third === 'pdv') && !(item.id === 'patients' && third === 'people') && (!item.app || mode !== 'live' || (apps.data ?? []).includes(item.app)));
+  // O que já está na barra de baixo não se repete aqui.
+  const work = WORK.filter((item) => (!item.perm || can(item.perm)) && !bar.includes(BAR_OF[item.id] as BarItem) && (!item.app || mode !== 'live' || (apps.data ?? []).includes(item.app)));
 
   return (
     <Screen>

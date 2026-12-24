@@ -1,3 +1,5 @@
+import { isLockOn, LOCK_AFTER_MS, lockMethod, setLockOn, shouldRelock, unlock } from '../appLock';
+
 const mockStore = new Map<string, string>();
 jest.mock('expo-secure-store', () => ({
   getItemAsync: jest.fn(async (k: string) => mockStore.get(k) ?? null),
@@ -13,7 +15,6 @@ jest.mock('expo-local-authentication', () => ({
   authenticateAsync: jest.fn(async () => mockAuth),
 }));
 
-import { isLockOn, LOCK_AFTER_MS, lockMethod, setLockOn, shouldRelock, unlock } from '../appLock';
 
 describe('trava do app', () => {
   beforeEach(() => mockStore.clear());
