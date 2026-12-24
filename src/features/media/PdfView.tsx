@@ -8,31 +8,46 @@ import { colors } from '@/src/design-system/tokens';
 import i18n from '@/src/i18n';
 import { ensureLocalFile } from './viewer';
 
-const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
+/**
+ * PDF.js 4.10.38 (corrige a falha CVE-2024-4367 da 3.x), build "legacy" para WebView mais antigo.
+ * Vem do jsDelivr, mas só roda se o arquivo bater com o hash do pacote oficial do npm: um CDN
+ * comprometido não consegue rodar código dentro do leitor. Trocar a versão = trocar os dois hashes.
+ */
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/legacy/build/';
+const PDFJS_LIB = { file: 'pdf.min.mjs', sha384: 'sha384-z/XbAtvhBXJoK+yvYimnFuTCF6/2wTCDSIFD09/HtIfwFtvDKOMdAe5Z3wOChkmW' };
+const PDFJS_WORKER = { file: 'pdf.worker.min.mjs', sha384: 'sha384-vbNBYP03jHFPlgtK4qSXtazEmGfmpTWlSsfq9OiU20MroW/Q9TbaEXiM7PpeWg+6' };
 
 /**
  * Página que desenha o PDF com o PDF.js (só a biblioteca vem da internet; o arquivo
  * vai embutido em base64 e não sai do aparelho). Usada no Android, cujo WebView não abre PDF.
  */
-function pdfJsHtml(base64: string) {
+export function pdfJsHtml(base64: string) {
   return `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5, user-scalable=yes">
 <style>html,body{margin:0;background:#eef1f6}canvas{display:block;width:calc(100% - 24px);height:auto;margin:12px auto;background:#fff;border-radius:6px;box-shadow:0 2px 10px rgba(12,18,34,.12)}</style>
-<script src="${PDFJS}/pdf.min.js"></script></head><body><script>
-(async function(){
-  try {
-    pdfjsLib.GlobalWorkerOptions.workerSrc='${PDFJS}/pdf.worker.min.js';
-    var raw=atob('${base64}'), bytes=new Uint8Array(raw.length);
-    for (var i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
-    var pdf=await pdfjsLib.getDocument({data:bytes,isEvalSupported:false}).promise;
-    for (var n=1;n<=pdf.numPages;n++){
-      var page=await pdf.getPage(n), vp=page.getViewport({scale:2});
-      var c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height; document.body.appendChild(c);
-      await page.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;
-    }
-    window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('ok');
-  } catch(e){ window.ReactNativeWebView&&window.ReactNativeWebView.postMessage('error'); }
-})();
+</head><body><script type="module">
+const say = (m) => window.ReactNativeWebView && window.ReactNativeWebView.postMessage(m);
+async function verified(file, hash) {
+  const buf = await (await fetch('${PDFJS}' + file, { credentials: 'omit' })).arrayBuffer();
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-384', buf));
+  let bin = '';
+  for (let i = 0; i < digest.length; i++) bin += String.fromCharCode(digest[i]);
+  if ('sha384-' + btoa(bin) !== hash) throw new Error('pdfjs hash');
+  return URL.createObjectURL(new Blob([buf], { type: 'text/javascript' }));
+}
+try {
+  const lib = await import(await verified('${PDFJS_LIB.file}', '${PDFJS_LIB.sha384}'));
+  lib.GlobalWorkerOptions.workerSrc = await verified('${PDFJS_WORKER.file}', '${PDFJS_WORKER.sha384}');
+  const raw = atob('${base64}'), bytes = new Uint8Array(raw.length);
+  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  const pdf = await lib.getDocument({ data: bytes, isEvalSupported: false }).promise;
+  for (let n = 1; n <= pdf.numPages; n++) {
+    const page = await pdf.getPage(n), vp = page.getViewport({ scale: 2 });
+    const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; document.body.appendChild(c);
+    await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise;
+  }
+  say('ok');
+} catch (e) { say('error'); }
 </script></body></html>`;
 }
 
