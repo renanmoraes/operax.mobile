@@ -11,7 +11,9 @@
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "digital.operax.mobile",
-      "associatedDomains": ["applinks:app.operax.digital"],
+      "associatedDomains": [
+        "applinks:app.operax.digital"
+      ],
       "infoPlist": {
         "UIBackgroundModes": [
           "remote-notification",
@@ -34,8 +36,17 @@
         {
           "action": "VIEW",
           "autoVerify": true,
-          "data": [{ "scheme": "https", "host": "app.operax.digital", "path": "/codigo/entrar" }],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.operax.digital",
+              "path": "/codigo/entrar"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "adaptiveIcon": {
@@ -92,7 +103,11 @@
           "icon": "./assets/images/notification-icon.png",
           "color": "#1e4ed8",
           "defaultChannel": "operax-default",
-          "sounds": ["./assets/sounds/fila.wav", "./assets/sounds/assumido.wav", "./assets/sounds/alerta.wav"]
+          "sounds": [
+            "./assets/sounds/fila.wav",
+            "./assets/sounds/assumido.wav",
+            "./assets/sounds/alerta.wav"
+          ]
         }
       ],
       [
@@ -140,8 +155,16 @@
       [
         "react-native-share",
         {
-          "ios": ["instagram-stories", "instagram", "whatsapp"],
-          "android": ["com.instagram.android", "com.whatsapp", "com.whatsapp.w4b"]
+          "ios": [
+            "instagram-stories",
+            "instagram",
+            "whatsapp"
+          ],
+          "android": [
+            "com.instagram.android",
+            "com.whatsapp",
+            "com.whatsapp.w4b"
+          ]
         }
       ],
       [
@@ -150,7 +173,9 @@
           "photosPermission": "O Operax precisa acessar suas fotos para enviar imagens no atendimento.",
           "savePhotosPermission": "O Operax salva na sua galeria as imagens que você pedir, como o resumo de um treino para compartilhar.",
           "isAccessMediaLocationEnabled": false,
-          "granularPermissions": ["photo"]
+          "granularPermissions": [
+            "photo"
+          ]
         }
       ],
       "expo-sqlite",
@@ -210,7 +235,12 @@
       "url": "https://u.expo.dev/5dcb948b-9371-4830-8324-29ef9a87e4e3",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
+      "fallbackToCacheTimeout": 0,
+      "codeSigningCertificate": "./certs/certificate.pem",
+      "codeSigningMetadata": {
+        "keyid": "main",
+        "alg": "rsa-v1_5-sha256"
+      }
     }
   }
 }

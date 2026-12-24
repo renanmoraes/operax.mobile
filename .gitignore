@@ -29,6 +29,8 @@ yarn-error.*
 # macOS
 .DS_Store
 *.pem
+# Certificado público da assinatura das atualizações (a chave privada fica fora do repositório).
+!certs/certificate.pem
 
 # local env files
 .env

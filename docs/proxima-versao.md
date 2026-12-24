@@ -70,3 +70,12 @@ App web com a API local: treino do começo ao fim, sair e continuar, salvar, doi
 ## Prints das lojas (pedido do dono, 23/12/2026)
 
 Ao publicar esta versão, trocar os prints do Google Play e da App Store e acrescentar os das telas novas: a primeira tela com **Minha empresa usa o Operax** e **Sou aluno, paciente ou cliente**, **Resumo do dia**, **Ordens de serviço** com a assinatura do cliente, **Check-ins de agregadores**, **Aulas e presença**, **Estoque** com leitura de código e **Cobrar** na conversa. Os prints de hoje ainda mostram **Sou da equipe** e **Sou cliente**.
+
+## Atualização remota assinada (a partir da próxima versão de loja)
+
+A próxima versão de loja leva o certificado `certs/certificate.pem` (configurado em `app.json`, `updates.codeSigningCertificate`). A partir dela, o app só aplica atualização remota assinada com a chave privada correspondente. Atualização sem assinatura, ou assinada com outra chave, é recusada e o app segue na versão que já tem. Os aparelhos com a versão antiga continuam aceitando como hoje.
+
+- **Chave privada:** `~/.config/operax-mobile/codesigning/private-key.pem`, na máquina do dono, fora de qualquer repositório e com acesso só do usuário. Guardar uma cópia no cofre de senhas. Sem ela, as versões com o certificado não recebem mais atualização remota até sair outra versão de loja com um certificado novo.
+- **Publicar:** o mesmo comando de sempre, com a chave: `eas update --channel production --message "…" --private-key-path ~/.config/operax-mobile/codesigning/private-key.pem`.
+- **Antes de mandar para as lojas:** instalar o build de produção num aparelho, publicar uma atualização assinada e conferir que ela chega; depois publicar uma sem `--private-key-path` e conferir que o aparelho a ignora.
+- O certificado vale 10 anos (gerado em 23/12/2026).
