@@ -66,6 +66,12 @@ export const PERMS = {
   sendMedia: 'conversations:send_media',
   comment: 'conversations:comment_internal',
   remindersCreate: 'reminders:create',
+  // Trabalho da equipe trazido do site (Mais)
+  summary: ['analytics:view', 'dashboard:operational', 'analytics:read_operational', 'pos:reports', 'scheduling:read_all', 'scheduling:read_own'],
+  serviceOrders: 'service_orders:read',
+  aggregatorCheckins: 'fitness:aggregator_checkins',
+  fitnessClasses: 'fitness:read',
+  stock: 'inventory:read',
   pixKeysManage: 'conversations:manage_pix_keys',
   // Eventos: check-in na entrada (ler o ingresso do aluno)
   eventsCheckin: 'events:register',

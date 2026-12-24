@@ -25,6 +25,11 @@ const staff = {
     work: 'Trabalho',
     account: 'Conta',
     items: {
+      summary: { title: 'Resumo do dia', hint: 'Conversas, vendas e agenda de hoje' },
+      serviceOrders: { title: 'Ordens de serviço', hint: 'Abrir, mudar etapa, foto e assinatura' },
+      aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quem entrou pela TotalPass ou pela Wellhub' },
+      fitnessClasses: { title: 'Aulas e presença', hint: 'Aulas do dia, presença e treino da turma' },
+      stock: { title: 'Estoque', hint: 'Saldo pelo código de barras e contagem' },
       notifications: { title: 'Avisos', hint: 'Avisos do Operax e das conversas' },
       newProduct: { title: 'Novo produto', hint: 'Cadastre com foto, código e estoque' },
       eventCheckin: { title: 'Check-in de evento', hint: 'Leia o ingresso do aluno na entrada' },

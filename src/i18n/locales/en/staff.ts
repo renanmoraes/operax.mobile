@@ -27,6 +27,11 @@ const staff: Shape<typeof pt> = {
     work: 'Work',
     account: 'Account',
     items: {
+      summary: { title: 'Today at a glance', hint: 'Today\'s conversations, sales and schedule' },
+      serviceOrders: { title: 'Work orders', hint: 'Open, move forward, photo and signature' },
+      aggregatorCheckins: { title: 'Aggregator check-ins', hint: 'Who came in through TotalPass or Wellhub' },
+      fitnessClasses: { title: 'Classes and attendance', hint: 'Today\'s classes, attendance and class workout' },
+      stock: { title: 'Stock', hint: 'Balance by barcode and stock count' },
       notifications: { title: 'Alerts', hint: 'Operax and conversation alerts' },
       newProduct: { title: 'New product', hint: 'Register with photo, code and stock' },
       eventCheckin: { title: 'Event check-in', hint: 'Scan the student\'s ticket at the entrance' },

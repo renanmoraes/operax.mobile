@@ -15,11 +15,16 @@ import { getActiveApps } from '@/src/shared/api/attendance.api';
 import { useThirdTab } from '@/src/features/navigation/useThirdTab';
 import { useUnreadNotifications } from '@/src/features/notifications/useUnread';
 
-const WORK: { id: 'notifications' | 'pos' | 'newProduct' | 'eventCheckin' | 'patients' | 'kanban' | 'history' | 'quickReplies' | 'templates'; href: string; icon: IconName; perm: PermKey | null; app?: string }[] = [
+const WORK: { id: 'summary' | 'serviceOrders' | 'aggregatorCheckins' | 'fitnessClasses' | 'stock' | 'notifications' | 'pos' | 'newProduct' | 'eventCheckin' | 'patients' | 'kanban' | 'history' | 'quickReplies' | 'templates'; href: string; icon: IconName; perm: PermKey | null; app?: string }[] = [
+  { id: 'summary', href: '/trabalho/resumo', icon: 'stats-chart-outline', perm: 'summary' },
   { id: 'notifications', href: '/notifications', icon: 'notifications-outline', perm: null },
   { id: 'pos', href: '/pdv', icon: 'storefront-outline', perm: 'posSell', app: 'pos' },
   { id: 'newProduct', href: '/produtos/novo', icon: 'cube-outline', perm: 'productsManage', app: 'inventory-catalog' },
   { id: 'eventCheckin', href: '/eventos/checkin', icon: 'qr-code-outline', perm: 'eventsCheckin', app: 'events' },
+  { id: 'serviceOrders', href: '/trabalho/os', icon: 'clipboard-outline', perm: 'serviceOrders', app: 'service-orders' },
+  { id: 'aggregatorCheckins', href: '/trabalho/checkins', icon: 'enter-outline', perm: 'aggregatorCheckins', app: 'fitness' },
+  { id: 'fitnessClasses', href: '/trabalho/aulas', icon: 'barbell-outline', perm: 'fitnessClasses', app: 'fitness' },
+  { id: 'stock', href: '/trabalho/estoque', icon: 'cube-outline', perm: 'stock', app: 'inventory-catalog' },
   { id: 'patients', href: '/pacientes', icon: 'people-outline', perm: 'contacts' },
   { id: 'kanban', href: '/kanban', icon: 'grid-outline', perm: 'kanban' },
   { id: 'history', href: '/history', icon: 'time-outline', perm: 'history' },

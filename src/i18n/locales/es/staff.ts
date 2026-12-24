@@ -27,6 +27,11 @@ const staff: Shape<typeof pt> = {
     work: 'Trabajo',
     account: 'Cuenta',
     items: {
+      summary: { title: 'Resumen del día', hint: 'Conversaciones, ventas y agenda de hoy' },
+      serviceOrders: { title: 'Órdenes de servicio', hint: 'Abrir, avanzar, foto y firma' },
+      aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quién entró por TotalPass o Wellhub' },
+      fitnessClasses: { title: 'Clases y asistencia', hint: 'Clases del día, asistencia y entrenamiento' },
+      stock: { title: 'Inventario', hint: 'Saldo por código de barras y conteo' },
       notifications: { title: 'Avisos', hint: 'Avisos de Operax y de las conversaciones' },
       newProduct: { title: 'Nuevo producto', hint: 'Registra con foto, código e inventario' },
       eventCheckin: { title: 'Check-in de evento', hint: 'Lee la entrada del alumno en la puerta' },

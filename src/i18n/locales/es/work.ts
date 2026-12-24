@@ -5,7 +5,6 @@ const work: Shape<typeof pt> = {
   day: { today: 'Hoy', yesterday: 'Ayer', tomorrow: 'Mañana' },
   checkins: {
     title: 'Check-ins de agregadores',
-    hint: 'Quién entró por TotalPass o Wellhub',
     empty: 'Ningún check-in en este día.',
     status: { pending: 'Esperando', validated: 'Validado', refused: 'Rechazado', expired: 'Vencido', resolved: 'Resuelto' },
     retry: 'Intentar de nuevo ahora',
@@ -21,7 +20,6 @@ const work: Shape<typeof pt> = {
   },
   classes: {
     title: 'Clases y asistencia',
-    hint: 'Clases del día, asistencia y entrenamiento del grupo',
     empty: 'Ninguna clase en este día.',
     spots: '{{occupied}} de {{capacity}} cupos',
     booked_one: '{{count}} inscrito',
@@ -37,7 +35,6 @@ const work: Shape<typeof pt> = {
   },
   os: {
     title: 'Órdenes de servicio',
-    hint: 'Abrir, avanzar la orden, foto y firma',
     mine: 'Mías',
     open: 'Abiertas',
     all: 'Todas',
@@ -97,7 +94,6 @@ const work: Shape<typeof pt> = {
   },
   summary: {
     title: 'Resumen del día',
-    hint: 'Conversaciones, ventas y agenda de hoy',
     nothing: 'Tu acceso no incluye los números del día.',
     failed: 'No se pudo cargar ahora. Desliza para actualizar.',
     conversations: 'Conversaciones',
@@ -115,7 +111,6 @@ const work: Shape<typeof pt> = {
   },
   stock: {
     title: 'Inventario',
-    hint: 'Saldo por código de barras y conteo',
     search: 'Nombre, SKU o código de barras',
     scan: 'Leer código de barras',
     scanHint: 'Apunta al código del producto',

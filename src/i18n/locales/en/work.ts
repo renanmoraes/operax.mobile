@@ -5,7 +5,6 @@ const work: Shape<typeof pt> = {
   day: { today: 'Today', yesterday: 'Yesterday', tomorrow: 'Tomorrow' },
   checkins: {
     title: 'Aggregator check-ins',
-    hint: 'Who came in through TotalPass or Wellhub',
     empty: 'No check-ins on this day.',
     status: { pending: 'Waiting', validated: 'Validated', refused: 'Refused', expired: 'Expired', resolved: 'Resolved' },
     retry: 'Try again now',
@@ -21,7 +20,6 @@ const work: Shape<typeof pt> = {
   },
   classes: {
     title: 'Classes and attendance',
-    hint: 'Today\'s classes, attendance and the class workout',
     empty: 'No classes on this day.',
     spots: '{{occupied}} of {{capacity}} spots',
     booked_one: '{{count}} booked',
@@ -37,7 +35,6 @@ const work: Shape<typeof pt> = {
   },
   os: {
     title: 'Work orders',
-    hint: 'Open, move forward, photo and signature',
     mine: 'Mine',
     open: 'Open',
     all: 'All',
@@ -97,7 +94,6 @@ const work: Shape<typeof pt> = {
   },
   summary: {
     title: 'Today at a glance',
-    hint: 'Today\'s conversations, sales and schedule',
     nothing: 'Your access does not include today\'s numbers.',
     failed: 'Could not load right now. Pull to refresh.',
     conversations: 'Conversations',
@@ -115,7 +111,6 @@ const work: Shape<typeof pt> = {
   },
   stock: {
     title: 'Stock',
-    hint: 'Balance by barcode and stock count',
     search: 'Name, SKU or barcode',
     scan: 'Scan barcode',
     scanHint: 'Point at the product code',

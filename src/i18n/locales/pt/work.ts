@@ -3,7 +3,6 @@ const work = {
   day: { today: 'Hoje', yesterday: 'Ontem', tomorrow: 'Amanhã' },
   checkins: {
     title: 'Check-ins de agregadores',
-    hint: 'Quem entrou pela TotalPass ou pela Wellhub',
     empty: 'Nenhum check-in neste dia.',
     status: { pending: 'Aguardando', validated: 'Validado', refused: 'Recusado', expired: 'Expirado', resolved: 'Resolvido' },
     retry: 'Tentar de novo agora',
@@ -19,7 +18,6 @@ const work = {
   },
   classes: {
     title: 'Aulas e presença',
-    hint: 'Aulas do dia, presença e treino da turma',
     empty: 'Nenhuma aula neste dia.',
     spots: '{{occupied}} de {{capacity}} vagas',
     booked_one: '{{count}} inscrito',
@@ -35,7 +33,6 @@ const work = {
   },
   os: {
     title: 'Ordens de serviço',
-    hint: 'Abrir, andar com a OS, foto e assinatura',
     mine: 'Minhas',
     open: 'Em aberto',
     all: 'Todas',
@@ -95,7 +92,6 @@ const work = {
   },
   summary: {
     title: 'Resumo do dia',
-    hint: 'Conversas, vendas e agenda de hoje',
     nothing: 'Seu acesso não inclui números do dia.',
     failed: 'Não deu para carregar agora. Puxe para atualizar.',
     conversations: 'Conversas',
@@ -113,7 +109,6 @@ const work = {
   },
   stock: {
     title: 'Estoque',
-    hint: 'Saldo pelo código de barras e contagem',
     search: 'Nome, SKU ou código de barras',
     scan: 'Ler código de barras',
     scanHint: 'Aponte para o código do produto',
