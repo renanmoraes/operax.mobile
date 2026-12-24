@@ -52,15 +52,16 @@ export function trackAction(label: string, data?: Breadcrumb['data'], kind: Brea
   void addBreadcrumb({ at: new Date().toISOString(), kind, label: `${routes[routes.length - 1] ?? ''} · ${label}`, ...(data ? { data } : {}) });
 }
 
-/** Última posição conhecida (sem ligar o GPS), só com a permissão já dada. */
+/** Região da última posição conhecida (sem ligar o GPS), só com a permissão já dada. */
 async function lastLocation(): Promise<Record<string, unknown> | null> {
   try {
     const perm = await Location.getForegroundPermissionsAsync();
     if (!perm.granted) return null;
     const p = await Location.getLastKnownPositionAsync({ maxAge: 30 * 60_000 });
     if (!p) return null;
-    const r4 = (n: number) => Math.round(n * 10_000) / 10_000;
-    return { lat: r4(p.coords.latitude), lng: r4(p.coords.longitude), accuracy_m: p.coords.accuracy != null ? Math.round(p.coords.accuracy) : null, altitude_m: p.coords.altitude != null ? Math.round(p.coords.altitude) : null, at: new Date(p.timestamp).toISOString() };
+    // Só a região (cerca de 1 km): basta para saber a cidade e a rede de onde veio o erro, sem apontar a casa de ninguém.
+    const r2 = (n: number) => Math.round(n * 100) / 100;
+    return { lat: r2(p.coords.latitude), lng: r2(p.coords.longitude), at: new Date(p.timestamp).toISOString() };
   } catch {
     return null;
   }

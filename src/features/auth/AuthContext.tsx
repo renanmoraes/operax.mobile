@@ -44,6 +44,7 @@ import { connectSocket, disconnectSocket } from '@/src/shared/realtime/socket';
 import { registerForPushNotificationsAsync } from '@/src/features/notifications/push';
 import { registerClientPush, revokeClientPush } from '@/src/features/notifications/clientPush';
 import { clearBookingReminders } from '@/src/features/notifications/reminders';
+import { clearDownloadedFiles } from '@/src/features/media/clearDownloads';
 
 type AuthMode = 'mock' | 'live';
 export type Role = SavedRole;
@@ -919,6 +920,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           await clearTokens(current ?? undefined);
         }
         disconnectSocket();
+        // Documentos baixados da conta que saiu não ficam no aparelho.
+        void clearDownloadedFiles();
         const remaining: Accounts = { ...accounts };
         if (current) {
           delete remaining[current];

@@ -51,7 +51,10 @@ describe('logs de erro do celular', () => {
       device: { model: 'Pixel 7', os_version: '12', emulator: false, memory_gb: 8 },
       network: { type: 'wifi', connected: true },
       battery: { level: 0.37, state: 'unplugged', low_power: false },
-      location: { lat: -19.9235, lng: -43.9388, accuracy_m: 12, altitude_m: 853 },
+      location: { lat: -19.92, lng: -43.94 },
+    });
+    expect(e.meta.location).not.toHaveProperty('accuracy_m');
+    expect(e.meta).toMatchObject({
       screen: '/conversation/abc',
       session: { role: 'staff', mode: 'live', tenant: 't1' },
     });

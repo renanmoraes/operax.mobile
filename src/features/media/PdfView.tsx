@@ -24,7 +24,7 @@ function pdfJsHtml(base64: string) {
     pdfjsLib.GlobalWorkerOptions.workerSrc='${PDFJS}/pdf.worker.min.js';
     var raw=atob('${base64}'), bytes=new Uint8Array(raw.length);
     for (var i=0;i<raw.length;i++) bytes[i]=raw.charCodeAt(i);
-    var pdf=await pdfjsLib.getDocument({data:bytes}).promise;
+    var pdf=await pdfjsLib.getDocument({data:bytes,isEvalSupported:false}).promise;
     for (var n=1;n<=pdf.numPages;n++){
       var page=await pdf.getPage(n), vp=page.getViewport({scale:2});
       var c=document.createElement('canvas'); c.width=vp.width; c.height=vp.height; document.body.appendChild(c);
@@ -78,7 +78,9 @@ export function PdfView({ uri, title, onShare }: { uri: string; title?: string; 
     <View style={{ flex: 1 }}>
       <WebView
         style={{ flex: 1, backgroundColor: '#eef1f6' }}
-        originWhitelist={['*']}
+        originWhitelist={['https://*', 'file://*', 'about:*']}
+        // O PDF não navega para fora: link dentro do documento não troca a página do leitor.
+        onShouldStartLoadWithRequest={(r) => r.url === 'about:blank' || (Platform.OS === 'ios' && !r.navigationType?.includes('click') && r.url.startsWith('https://')) || r.url.startsWith('https://localhost/') || r.url === uri || r.url.startsWith('file:') || r.url.startsWith('data:')}
         source={Platform.OS === 'android' ? (html ? { html, baseUrl: 'https://localhost/' } : { html: '<html></html>' }) : { uri }}
         allowFileAccess
         allowingReadAccessToURL={uri.startsWith('file:') ? uri : undefined}

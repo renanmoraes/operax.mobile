@@ -28,6 +28,7 @@
     },
     "android": {
       "package": "digital.operax.mobile",
+      "allowBackup": false,
       "googleServicesFile": "./google-services.json",
       "intentFilters": [
         {

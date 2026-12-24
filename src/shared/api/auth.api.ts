@@ -112,8 +112,17 @@ export async function getMeApi(): Promise<StaffUser> {
   return asStaffUser(data);
 }
 
+/** Desliga este aparelho do usuário da equipe: depois de sair, o celular não recebe mais as mensagens do atendimento. */
+export async function revokeDevicePushToken(): Promise<void> {
+  if (Platform.OS === 'web') return;
+  const token = await grantedPushToken();
+  if (token) await api.delete('/api/auth/device-tokens', { data: { token } });
+}
+
 export async function logoutApi(): Promise<void> {
   try {
+    // Antes do logout: a revogação precisa da sessão. No máximo 3 s, para rede ruim não segurar a saída.
+    await Promise.race([revokeDevicePushToken().catch(() => undefined), new Promise((r) => setTimeout(r, 3000))]);
     await api.post('/api/auth/logout');
   } finally {
     await clearTokens();

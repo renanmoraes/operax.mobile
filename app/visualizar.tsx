@@ -11,12 +11,17 @@ import { IconButton, T } from '@/src/design-system/ui';
 import { colors, text } from '@/src/design-system/tokens';
 import { PdfView } from '@/src/features/media/PdfView';
 import { shareFile, type ViewerKind } from '@/src/features/media/viewer';
+import { isViewerUriAllowed } from '@/src/features/navigation/externalLinks';
+import { cacheDirectory, documentDirectory } from 'expo-file-system/legacy';
 
 /** Visualizador em tela cheia: foto com zoom (pinça, toque duplo, arrastar) ou PDF. */
 export default function ViewerScreen() {
   const { t } = useTranslation(['client', 'common']);
   const insets = useSafeAreaInsets();
-  const { kind = 'image', uri = '', title } = useLocalSearchParams<{ kind?: ViewerKind; uri?: string; title?: string }>();
+  const params = useLocalSearchParams<{ kind?: ViewerKind; uri?: string; title?: string }>();
+  const { kind = 'image', title } = params;
+  // Só https ou arquivo das pastas do app: nada de http, javascript: ou arquivo do sistema.
+  const uri = params.uri && isViewerUriAllowed(params.uri, [cacheDirectory, documentDirectory]) ? params.uri : '';
   const [chrome, setChrome] = useState(true);
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const share = () => void shareFile(uri, kind, title);
