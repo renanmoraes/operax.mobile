@@ -14,5 +14,7 @@ describe('contagem de estoque', () => {
     expect(qtyFromInput('12,5')).toBe(12.5);
     expect(qtyFromInput('-1')).toBeNull();
     expect(qtyFromInput('abc')).toBeNull();
+    expect(qtyFromInput('1.000')).toBe(1000);
+    expect(qtyFromInput('1,5', ',')).toBe(1.5);
   });
 });

@@ -84,7 +84,7 @@ function NoteSheet({ conversationId, onClose, onSaved }: { conversationId: strin
       <View style={{ gap: 14 }}>
         <Field label={t('notes.body')} value={body} onChangeText={setBody} multiline maxLength={4000} />
         <View style={styles.row}>
-          <Text style={styles.label}>{t('notes.globalSwitch')}</Text>
+          <Text style={styles.label}>{global ? t('notes.globalSwitch') : t('notes.privateNote')}</Text>
           <Switch value={global} onValueChange={setGlobal} accessibilityLabel={t('notes.globalSwitch')} />
         </View>
       </View>

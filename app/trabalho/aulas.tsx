@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EmptyState, Loading, Screen, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { RequirePermission } from '@/src/features/auth/useCan';
-import { localDateKey, wallClock } from '@/src/features/agenda/wallClock';
+import { instantClock, localDateKey } from '@/src/features/agenda/wallClock';
 import { RowCard } from '@/src/features/contact/parts';
 import { DayChips } from '@/src/features/work/DayChips';
 import { demoSessions } from '@/src/features/work/demo';
@@ -35,13 +35,13 @@ function ClassesScreen() {
       <TopBar title={t('classes.title')} onBack={() => router.back()} safe />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <DayChips value={day} onChange={setDay} future />
-        {q.isLoading ? <Loading /> : items.length === 0 ? (
+        {q.isLoading ? <Loading /> : q.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void q.refetch()} /> : items.length === 0 ? (
           <EmptyState icon="barbell-outline" title={t('classes.empty')} />
         ) : (
           items.map((s) => (
             <RowCard
               key={s.id}
-              title={`${wallClock(s.starts_at)} · ${s.title || s.class_name}`}
+              title={`${instantClock(s.starts_at)} · ${s.title || s.class_name}`}
               lines={[
                 s.capacity ? t('classes.spots', { occupied: s.occupied, capacity: s.capacity }) : t('classes.booked', { count: s.occupied }),
                 s.instructor_name ? t('classes.with', { name: s.instructor_name }) : null,

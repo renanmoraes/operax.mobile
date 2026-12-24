@@ -1,6 +1,6 @@
 /** Textos em português (base) das telas de trabalho da equipe que vieram do site. As chaves valem para todos os idiomas. */
 const work = {
-  day: { today: 'Hoje', yesterday: 'Ontem', tomorrow: 'Amanhã' },
+  day: { today: 'Hoje', yesterday: 'Ontem', tomorrow: 'Amanhã', loadFailed: 'Não deu para carregar. Confira a internet.', retry: 'Tentar de novo' },
   checkins: {
     title: 'Check-ins de agregadores',
     empty: 'Nenhum check-in neste dia.',

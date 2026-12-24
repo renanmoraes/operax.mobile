@@ -44,11 +44,8 @@ export default function SummaryScreen() {
     enabled: showSales,
     queryFn: async () => {
       if (!live) return { net_total: 2480.5, sale_count: 23, average_ticket: 107.85 };
-      const start = new Date();
-      start.setHours(0, 0, 0, 0);
-      const end = new Date(start);
-      end.setDate(end.getDate() + 1);
-      return getSalesSummary(start.toISOString(), end.toISOString());
+      // O relatório lê datas e inclui o dia final: hoje é de hoje a hoje, como o site.
+      return getSalesSummary(today, today);
     },
   });
   const agendaQ = useQuery({

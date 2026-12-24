@@ -45,8 +45,12 @@ function OsList() {
     queryKey: ['work', 'os', mode, scope, debounced],
     queryFn: async (): Promise<OsListItem[]> => {
       if (!live) return demoServiceOrders();
-      const r = await listServiceOrders({ ...(debounced ? { search: debounced } : {}), ...(scope === 'mine' && me ? { responsible_user_id: me } : {}) });
-      return scope === 'open' ? r.items.filter((o) => OPEN_STATUSES.includes(o.status)) : r.items;
+      const base = { ...(debounced ? { search: debounced } : {}), ...(scope === 'mine' && me ? { responsible_user_id: me } : {}) };
+      if (scope !== 'open') return (await listServiceOrders(base)).items;
+      // O servidor filtra um status por vez: cada etapa aberta é pedida no servidor, para a OS parada há meses
+      // não sumir atrás das 50 mexidas por último.
+      const pages = await Promise.all(OPEN_STATUSES.map((status) => listServiceOrders({ ...base, status, limit: 100 })));
+      return pages.flatMap((p) => p.items).sort((a, b) => (b.updated_at ?? '').localeCompare(a.updated_at ?? ''));
     },
   });
   const items = q.data ?? [];
@@ -58,7 +62,7 @@ function OsList() {
       <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <Segmented value={scope} onChange={(v) => setScope(v as Scope)} options={[{ key: 'mine', label: t('os.mine') }, { key: 'open', label: t('os.open') }, { key: 'all', label: t('os.all') }]} />
         <TextInput value={search} onChangeText={setSearch} placeholder={t('os.search')} placeholderTextColor={colors.textMuted} style={styles.search} accessibilityLabel={t('os.search')} />
-        {q.isLoading ? <Loading /> : items.length === 0 ? (
+        {q.isLoading ? <Loading /> : q.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void q.refetch()} /> : items.length === 0 ? (
           <View style={{ gap: 12 }}>
             <EmptyState icon="clipboard-outline" title={t('os.empty')} />
             {can('service_orders:create') ? <Button label={t('os.new')} onPress={() => router.push('/trabalho/os/nova')} /> : null}

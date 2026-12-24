@@ -234,8 +234,11 @@ export async function getContractResendChannels(contractId: string): Promise<{ w
   const { data } = await api.get(`/api/apps/contracts/${contractId}/resend-channels`);
   return { whatsapp_available: !!data?.whatsapp_available };
 }
-export async function resendContract(contractId: string, channel: 'email' | 'whatsapp'): Promise<void> {
-  await api.post(`/api/apps/contracts/${contractId}/resend`, { channel });
+export type ResendParticipant = { id: string; name: string; status: 'sent' | 'already_active' | 'failed'; error: string | null };
+/** O servidor responde 200 mesmo quando o envio falha: o resultado de cada participante diz o que saiu. */
+export async function resendContract(contractId: string, channel: 'email' | 'whatsapp'): Promise<ResendParticipant[]> {
+  const { data } = await api.post(`/api/apps/contracts/${contractId}/resend`, { channel });
+  return Array.isArray(data?.participants) ? (data.participants as ResendParticipant[]) : [];
 }
 
 export type VehicleInput = { customer_id: string; plate: string; vehicle_type: Vehicle['vehicle_type']; brand?: string; model?: string; year?: number; color?: string };

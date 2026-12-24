@@ -11,9 +11,30 @@ export function assetUri(mod: number): string {
   return Asset.fromModule(mod).uri;
 }
 
+export type ViewerItem = { kind: ViewerKind; uri: string; title?: string };
+
+/**
+ * O que o visualizador mostra fica só na memória do app; a rota leva um código aleatório. Assim um link de fora
+ * (operax://visualizar?… em qualquer grafia) não tem como mandar o app abrir uma página ou imagem escolhida por outro.
+ */
+const pending = new Map<string, ViewerItem>();
+const MAX_PENDING = 20;
+
+function newKey(): string {
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}${Math.random().toString(36).slice(2, 10)}`;
+}
+
+/** O item que o app guardou para este código, ou nada. */
+export function viewerItem(key: string | undefined): ViewerItem | null {
+  return key ? pending.get(key) ?? null : null;
+}
+
 /** Abre foto (com zoom) ou PDF em tela cheia dentro do app. */
-export function openViewer(params: { kind: ViewerKind; uri: string; title?: string }) {
-  router.push({ pathname: '/visualizar', params: { kind: params.kind, uri: params.uri, title: params.title ?? '' } });
+export function openViewer(params: ViewerItem) {
+  const key = newKey();
+  pending.set(key, { kind: params.kind, uri: params.uri, title: params.title ?? '' });
+  while (pending.size > MAX_PENDING) pending.delete(pending.keys().next().value as string);
+  router.push({ pathname: '/visualizar', params: { k: key } });
 }
 
 function safeName(title: string | undefined, kind: ViewerKind) {

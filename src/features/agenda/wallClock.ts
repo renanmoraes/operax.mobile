@@ -69,3 +69,13 @@ export function wallDuration(startIso: string, endIso: string): number {
   if (!a || !b) return 0;
   return (Date.UTC(b.year, b.month - 1, b.day, b.hours, b.minutes) - Date.UTC(a.year, a.month - 1, a.day, a.hours, a.minutes)) / 60_000;
 }
+
+/**
+ * Hora de um instante de verdade (com fuso, como as aulas e os check-ins devolvem), no relógio do aparelho.
+ * Diferente de `wallClock`, que só recorta o texto da agenda, já gravado como relógio de parede.
+ */
+export function instantClock(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}

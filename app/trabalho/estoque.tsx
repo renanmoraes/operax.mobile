@@ -12,6 +12,7 @@ import { RequirePermission, useCan } from '@/src/features/auth/useCan';
 import { RowCard } from '@/src/features/contact/parts';
 import { ScannerModal } from '@/src/features/pos/ScannerModal';
 import { countAdjustment, qtyFromInput } from '@/src/features/work/stock';
+import { decimalSepOf } from '@/src/shared/format/parseDecimal';
 import { locale } from '@/src/i18n';
 import { apiMessage } from '@/src/shared/api/pos.api';
 import { postCountAdjustment, searchBalances, type StockBalance } from '@/src/shared/api/stock.api';
@@ -64,7 +65,7 @@ function StockScreen() {
             <EmptyState icon="cube-outline" title={t('stock.start')} />
             <Button label={t('stock.scan')} icon="barcode-outline" onPress={() => setScanning(true)} />
           </View>
-        ) : q.isLoading ? <Loading /> : items.length === 0 ? (
+        ) : q.isLoading ? <Loading /> : q.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void q.refetch()} /> : items.length === 0 ? (
           <EmptyState icon="search-outline" title={t('stock.empty')} />
         ) : (
           items.map((b) => (
@@ -96,20 +97,32 @@ function StockScreen() {
 }
 
 function CountSheet({ balance, live, onClose }: { balance: StockBalance; live: boolean; onClose: () => void }) {
-  const { t } = useTranslation('work');
+  const { t, i18n } = useTranslation('work');
   const qc = useQueryClient();
   const [counted, setCounted] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [key] = useState(() => `mobile-count-${balance.id}-${Date.now()}`);
-  const n = qtyFromInput(counted);
+  const [base] = useState(() => `mobile-count-${balance.id}-${Date.now()}`);
+  const n = qtyFromInput(counted, decimalSepOf(i18n.language));
   const adj = n == null ? null : countAdjustment(balance.on_hand_quantity, n);
   const save = useMutation({
-    mutationFn: () => (live && adj ? postCountAdjustment({ balance, movement: adj, idempotencyKey: key }) : Promise.resolve()),
+    mutationFn: async () => {
+      if (!live || n == null) return;
+      // O saldo da lista pode ter mudado (venda no PDV, outra contagem): a diferença sai do saldo de agora.
+      const fresh = (await searchBalances(balance.sku || balance.barcode || balance.item_name)).find((x) => x.id === balance.id);
+      if (!fresh) throw new Error('stale');
+      const movement = countAdjustment(fresh.on_hand_quantity, n);
+      if (!movement) return;
+      // Mesma contagem reenviada (resposta perdida) não lança duas vezes.
+      await postCountAdjustment({ balance: fresh, movement, idempotencyKey: `${base}-${n}` });
+    },
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: ['work', 'stock'] });
       onClose();
     },
-    onError: (e) => setError(apiMessage(e) ?? t('stock.failed')),
+    onError: (e) => {
+      void qc.invalidateQueries({ queryKey: ['work', 'stock'] });
+      setError(apiMessage(e) ?? t('stock.failed'));
+    },
   });
   const submit = () => {
     if (n == null) return setError(t('stock.qtyInvalid'));

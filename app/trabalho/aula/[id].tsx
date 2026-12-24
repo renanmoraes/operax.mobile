@@ -8,7 +8,7 @@ import { colors, text } from '@/src/design-system/tokens';
 import { Badge, Button, Card, EmptyState, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { RequirePermission, useCan } from '@/src/features/auth/useCan';
-import { wallClock } from '@/src/features/agenda/wallClock';
+import { instantClock } from '@/src/features/agenda/wallClock';
 import { partLabel, partLines } from '@/src/features/fitness/parts';
 import { demoBookings } from '@/src/features/work/demo';
 import { getWorkout, listSessionBookings, markAttendance, type SessionBooking } from '@/src/shared/api/fitness-staff.api';
@@ -53,8 +53,8 @@ function ClassScreen() {
     <Screen>
       <TopBar title={title || t('classes.title')} onBack={() => router.back()} safe />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 12, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }}>
-        {starts && ends ? <Muted>{`${wallClock(starts)} – ${wallClock(ends)}`}</Muted> : null}
-        {bookingsQ.isLoading ? <Loading /> : bookings.length === 0 ? (
+        {starts && ends ? <Muted>{`${instantClock(starts)} – ${instantClock(ends)}`}</Muted> : null}
+        {bookingsQ.isLoading ? <Loading /> : bookingsQ.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void bookingsQ.refetch()} /> : bookings.length === 0 ? (
           <EmptyState icon="people-outline" title={t('classes.noBookings')} />
         ) : (
           bookings.map((b) => (

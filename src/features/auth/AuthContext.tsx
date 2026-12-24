@@ -375,6 +375,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // A sessão caiu (outro aparelho entrou, a empresa desconectou): sai desta conta por completo.
         await clearTokens(role).catch(() => undefined);
         if (role === 'staff') disconnectSocket();
+        // Documentos baixados da conta que caiu também saem do aparelho.
+        void clearDownloadedFiles();
         setAccounts((prev) => {
           const next = { ...prev };
           delete next[role];

@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 import { colors, text } from '@/src/design-system/tokens';
-import { Button, Card, Chip, Field, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
+import { Button, Card, Chip, EmptyState, Field, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { DEMO_OS_TYPES } from '@/src/features/work/demo';
 import { RequirePermission } from '@/src/features/auth/useCan';
@@ -80,7 +80,7 @@ function NewOs() {
         <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 8 }}>
             <Text style={styles.label}>{t('os.type')}</Text>
-            {typesQ.isLoading ? <Loading /> : live && types.length === 0 ? <Muted>{t('os.noTypes')}</Muted> : (
+            {typesQ.isLoading ? <Loading /> : typesQ.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void typesQ.refetch()} /> : live && types.length === 0 ? <Muted>{t('os.noTypes')}</Muted> : (
               <View style={styles.wrap}>
                 {types.map((ty) => <Chip key={ty.id} label={ty.name} selected={chosenType === ty.id} onPress={() => setTypeId(ty.id)} />)}
               </View>

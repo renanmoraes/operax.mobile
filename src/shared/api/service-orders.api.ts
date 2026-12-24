@@ -47,6 +47,7 @@ export type OsListItem = {
   priority: OsPriority;
   due_at: string | null;
   scheduled_start_at?: string | null;
+  updated_at?: string | null;
   contact?: { id?: string; name?: string | null } | null;
   responsible?: { id?: string; name?: string | null } | null;
 };
@@ -65,7 +66,7 @@ export type OsDetail = OsListItem & {
 };
 export type OsType = { id: string; name: string; is_active?: boolean };
 
-export async function listServiceOrders(params: { search?: string; responsible_user_id?: string; status?: string; page?: number }): Promise<{ items: OsListItem[]; total: number }> {
+export async function listServiceOrders(params: { search?: string; responsible_user_id?: string; status?: string; page?: number; limit?: number }): Promise<{ items: OsListItem[]; total: number }> {
   const { data } = await api.get('/api/apps/service-orders/orders', { params: { page: 1, limit: 50, sort_by: 'updated_at', sort_dir: 'desc', ...params } });
   return { items: Array.isArray(data?.data) ? data.data : [], total: Number(data?.total ?? 0) };
 }

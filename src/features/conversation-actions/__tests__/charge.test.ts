@@ -26,3 +26,11 @@ describe('cobrar pela conversa', () => {
     expect(chargeMode({ apps: ['payments'], can: (p) => p !== 'payments:manage', accounts: 0 })).toBeNull();
   });
 });
+
+describe('valor com milhar', () => {
+  it('"1.000" é mil reais, não um', () => {
+    expect(centsFromInput('1.000')).toBe(100000);
+    expect(centsFromInput('1.500')).toBe(150000);
+    expect(centsFromInput('1,500.00', '.')).toBe(150000);
+  });
+});

@@ -1,15 +1,14 @@
+import { parseDecimal } from '@/src/shared/format/parseDecimal';
+
 /**
  * Regras do "Cobrar" da conversa. As mensagens para o cliente saem em português, iguais às do site
  * (`ChargeComposerButton` e `chargeMessage`): quem recebe é o cliente da empresa, não a pessoa que usa o app.
  */
 
-/** "12,50" ou "1.234,5" → centavos; nulo se não é valor. */
-export function centsFromInput(raw: string): number | null {
-  const clean = raw.replace(/[^\d,.]/g, '');
-  if (!clean) return null;
-  const normalized = clean.includes(',') ? clean.replace(/\./g, '').replace(',', '.') : clean;
-  const n = Number(normalized);
-  if (!Number.isFinite(n) || n <= 0) return null;
+/** "12,50" ou "1.234,5" → centavos; nulo se não é valor. Em inglês, "1,234.5". */
+export function centsFromInput(raw: string, decimalSep: ',' | '.' = ','): number | null {
+  const n = parseDecimal(raw.replace(/^R\$\s*/i, ''), decimalSep);
+  if (n === null || n <= 0) return null;
   return Math.round(n * 100);
 }
 

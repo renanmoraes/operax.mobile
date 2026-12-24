@@ -47,9 +47,16 @@ function ResendSheet({ contract, onClose }: { contract: Contract; onClose: () =>
   const channelsQ = useQuery({ queryKey: ['contract', contract.id, 'resend-channels'], queryFn: () => getContractResendChannels(contract.id) });
   const send = useMutation({
     mutationFn: (channel: 'email' | 'whatsapp') => resendContract(contract.id, channel),
-    onSuccess: () => {
+    onSuccess: (people) => {
+      const failed = people.filter((p) => p.status === 'failed');
+      const sent = people.filter((p) => p.status !== 'failed').length;
+      if (failed.length && !sent) {
+        void showDialog({ title: t('contracts.resendFailed'), message: failed.map((p) => `${p.name}: ${p.error ?? '—'}`).join('\n'), tone: 'warn' });
+        return;
+      }
       onClose();
-      void showDialog({ title: t('contracts.resent'), tone: 'success' });
+      if (failed.length) void showDialog({ title: t('contracts.resentPartly', { sent, failed: failed.length }), message: failed.map((p) => `${p.name}: ${p.error ?? '—'}`).join('\n'), tone: 'warn' });
+      else void showDialog({ title: t('contracts.resent'), tone: 'success' });
     },
     onError: (e) => void showDialog({ title: apiMessage(e) ?? t('contracts.resendFailed'), tone: 'warn' }),
   });

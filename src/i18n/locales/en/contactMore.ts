@@ -103,6 +103,7 @@ const contactMore: Shape<typeof pt> = {
     byWhatsapp: 'Resend on WhatsApp',
     byEmail: 'Resend by email',
     resent: 'Signing link sent again',
+    resentPartly: 'Resent to {{sent}}, failed for {{failed}}',
     resendFailed: 'Could not resend. Try again.',
     empty: 'No contracts linked to this $t(vocab:contact).',
     status: { draft: 'Draft', awaiting_issuer: 'Awaiting the company', sent: 'Sent', partially_signed: 'Partly signed', completed: 'Completed', canceled: 'Cancelled', expired: 'Expired' },

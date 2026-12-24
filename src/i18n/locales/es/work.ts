@@ -2,7 +2,7 @@ import type { Shape } from '../../shape';
 import type pt from '../pt/work';
 
 const work: Shape<typeof pt> = {
-  day: { today: 'Hoy', yesterday: 'Ayer', tomorrow: 'Mañana' },
+  day: { today: 'Hoy', yesterday: 'Ayer', tomorrow: 'Mañana', loadFailed: 'No se pudo cargar. Revisa la conexión.', retry: 'Intentar de nuevo' },
   checkins: {
     title: 'Check-ins de agregadores',
     empty: 'Ningún check-in en este día.',

@@ -101,6 +101,7 @@ const contactMore = {
     byWhatsapp: 'Reenviar pelo WhatsApp',
     byEmail: 'Reenviar por e-mail',
     resent: 'Link de assinatura reenviado',
+    resentPartly: 'Reenviado para {{sent}}, falhou para {{failed}}',
     resendFailed: 'Não deu para reenviar. Tente de novo.',
     empty: 'Nenhum contrato vinculado a este $t(vocab:contact).',
     status: { draft: 'Rascunho', awaiting_issuer: 'Aguardando a empresa', sent: 'Enviado', partially_signed: 'Parcialmente assinado', completed: 'Concluído', canceled: 'Cancelado', expired: 'Vencido' },

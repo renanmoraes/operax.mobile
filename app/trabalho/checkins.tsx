@@ -9,7 +9,7 @@ import { colors, text } from '@/src/design-system/tokens';
 import { Badge, Button, Card, EmptyState, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { RequirePermission } from '@/src/features/auth/useCan';
-import { localDateKey, wallClock } from '@/src/features/agenda/wallClock';
+import { instantClock, localDateKey } from '@/src/features/agenda/wallClock';
 import { DayChips } from '@/src/features/work/DayChips';
 import { demoCheckinDay } from '@/src/features/work/demo';
 import { AGGREGATOR_CHECKINS_EVENT, listAggregatorCheckins, resolveAggregatorCheckin, retryAggregatorCheckin, type AggregatorCheckin, type CheckinStatus } from '@/src/shared/api/fitness-staff.api';
@@ -83,7 +83,7 @@ function CheckinCard({ item, live, onChanged }: { item: AggregatorCheckin; live:
         <Text style={styles.name} numberOfLines={2}>{name}</Text>
         <Badge label={t(`checkins.status.${item.status}`)} tone={TONE[item.status]} />
       </View>
-      <Muted>{[t('checkins.started', { time: wallClock(item.started_at) }), item.plan_code, t('checkins.attempts', { count: item.attempts })].filter(Boolean).join(' · ')}</Muted>
+      <Muted>{[t('checkins.started', { time: instantClock(item.started_at) }), item.plan_code, t('checkins.attempts', { count: item.attempts })].filter(Boolean).join(' · ')}</Muted>
       {item.reason ? <Text style={styles.reason}>{item.reason}</Text> : null}
       {item.can_retry || item.can_resolve || item.contact ? (
         <View style={styles.actions}>

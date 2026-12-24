@@ -78,7 +78,8 @@ export function PdfView({ uri, title, onShare }: { uri: string; title?: string; 
     <View style={{ flex: 1 }}>
       <WebView
         style={{ flex: 1, backgroundColor: '#eef1f6' }}
-        originWhitelist={['https://*', 'file://*', 'about:*']}
+        // Tudo passa pela regra abaixo: fora da lista, o iPhone entregaria o link ao sistema e sairia do app.
+        originWhitelist={['*']}
         // O PDF não navega para fora: link dentro do documento não troca a página do leitor.
         onShouldStartLoadWithRequest={(r) => r.url === 'about:blank' || (Platform.OS === 'ios' && !r.navigationType?.includes('click') && r.url.startsWith('https://')) || r.url.startsWith('https://localhost/') || r.url === uri || r.url.startsWith('file:') || r.url.startsWith('data:')}
         source={Platform.OS === 'android' ? (html ? { html, baseUrl: 'https://localhost/' } : { html: '<html></html>' }) : { uri }}

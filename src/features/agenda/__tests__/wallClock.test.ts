@@ -1,4 +1,4 @@
-import { addDaysKey, localDateKey, wallClock, wallDateKey, wallDateLabel, wallDuration, wallIso, wallMinutes, wallParts } from '../wallClock';
+import { addDaysKey, instantClock, localDateKey, wallClock, wallDateKey, wallDateLabel, wallDuration, wallIso, wallMinutes, wallParts } from '../wallClock';
 
 describe('horário de parede da agenda', () => {
   it('lê as partes do texto, sem passar pelo fuso do aparelho', () => {
@@ -29,5 +29,14 @@ describe('horário de parede da agenda', () => {
   it('duração entre dois horários', () => {
     expect(wallDuration('2026-11-17T09:00:00.000Z', '2026-11-17T09:45:00.000Z')).toBe(45);
     expect(wallDuration('2026-11-17T23:30:00.000Z', '2026-11-18T00:15:00.000Z')).toBe(45);
+  });
+});
+
+describe('hora de um instante', () => {
+  it('usa o fuso do aparelho, não o texto cru', () => {
+    const d = new Date('2026-12-23T10:00:00.000Z');
+    const esperado = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    expect(instantClock('2026-12-23T10:00:00.000Z')).toBe(esperado);
+    expect(instantClock('lixo')).toBe('');
   });
 });
