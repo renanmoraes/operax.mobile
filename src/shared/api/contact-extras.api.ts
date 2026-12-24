@@ -228,3 +228,18 @@ export async function createContactReminder(body: Record<string, unknown>): Prom
 export async function addInternalNote(conversationId: string, body: string, isGlobal: boolean): Promise<void> {
   await api.post(`/api/conversations/${conversationId}/comments`, { body, is_global: isGlobal });
 }
+
+/** Reenviar o link de assinatura: e-mail sempre; WhatsApp quando o contrato tem como mandar. */
+export async function getContractResendChannels(contractId: string): Promise<{ whatsapp_available: boolean }> {
+  const { data } = await api.get(`/api/apps/contracts/${contractId}/resend-channels`);
+  return { whatsapp_available: !!data?.whatsapp_available };
+}
+export async function resendContract(contractId: string, channel: 'email' | 'whatsapp'): Promise<void> {
+  await api.post(`/api/apps/contracts/${contractId}/resend`, { channel });
+}
+
+export type VehicleInput = { customer_id: string; plate: string; vehicle_type: Vehicle['vehicle_type']; brand?: string; model?: string; year?: number; color?: string };
+export async function createVehicle(input: VehicleInput): Promise<Vehicle> {
+  const { data } = await api.post('/api/apps/workshop/vehicles', input);
+  return data as Vehicle;
+}
