@@ -208,6 +208,12 @@
             ]
           }
         }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "O Operax usa o Face ID para destravar o app, se você ligar a trava no Perfil."
+        }
       ]
     ],
     "experiments": {

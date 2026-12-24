@@ -40,6 +40,7 @@ import { foregroundNotificationHandler, setActivePath } from '@/src/features/not
 import { registerClientPush } from '@/src/features/notifications/clientPush';
 import { registerDevicePushTokenIfGranted } from '@/src/shared/api/auth.api';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppLockGate } from '@/src/features/security/AppLockGate';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -140,6 +141,7 @@ export default function RootLayout() {
           <FitnessSync />
           <PushResync />
           <UpdateBanner />
+          <AppLockGate />
           </TeamChatProvider>
         </AuthProvider>
       </QueryClientProvider>

@@ -8,6 +8,7 @@ import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AccountSwitcher } from '@/src/features/auth/AccountSwitcher';
+import { LockSettingRow } from '@/src/features/security/LockSettingRow';
 import { useClientCapabilities, useCompanies } from '@/src/features/client/useClientData';
 import { HEALTH_PLATFORM } from '@/src/features/fitness/health/healthStore';
 import { useHealthState } from '@/src/features/fitness/health/useHealth';
@@ -108,6 +109,7 @@ export default function ClientPerfilScreen() {
               onPress={() => router.push('/cliente/permissoes')}
             />
             <SettingsRow icon="calendar-outline" title={t('profile.calendar')} subtitle={t('profile.calendarSub')} onPress={() => router.push('/cliente/calendario')} />
+            <LockSettingRow role="client" />
             {caps.training ? (
               <SettingsRow
                 icon="watch-outline"

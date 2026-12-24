@@ -68,6 +68,18 @@ const common = {
     assumido: 'Mensagem em chat assumido',
     alerta: 'Chat esfriando ou perdido',
   },
+  lock: {
+    title: 'Operax travado',
+    prompt: 'Desbloquear o Operax',
+    face: 'o rosto',
+    fingerprint: 'a digital',
+    passcode: 'a senha do celular',
+    biometric: 'a digital ou o rosto',
+    unlockWith: 'Desbloquear com {{how}}',
+    signOut: 'Sair da conta',
+    settingTitle: 'Trava do app',
+    settingSub: 'Pedir {{how}} ao abrir o app',
+  },
 } as const;
 
 export default common;

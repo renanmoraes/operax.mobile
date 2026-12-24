@@ -70,6 +70,18 @@ const common: Shape<typeof pt> = {
     assumido: 'Message in a claimed chat',
     alerta: 'Chat cooling down or lost',
   },
+  lock: {
+    title: 'Operax is locked',
+    prompt: 'Unlock Operax',
+    face: 'your face',
+    fingerprint: 'your fingerprint',
+    passcode: 'your phone passcode',
+    biometric: 'fingerprint or face',
+    unlockWith: 'Unlock with {{how}}',
+    signOut: 'Sign out',
+    settingTitle: 'App lock',
+    settingSub: 'Ask for {{how}} when opening the app',
+  },
 };
 
 export default common;

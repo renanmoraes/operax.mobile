@@ -8,6 +8,7 @@ import { colors, text, typography } from '@/src/design-system/tokens';
 import { GLASS_TAB_BAR_SPACE } from '@/src/design-system/GlassTabBar';
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { AccountSwitcher } from '@/src/features/auth/AccountSwitcher';
+import { LockSettingRow } from '@/src/features/security/LockSettingRow';
 import { initialsOf } from '@/src/features/inbox/ConversationCard';
 import { openSystemSettings, pushTargetFor, usePermissions } from '@/src/features/permissions/permissions';
 import { API_URL } from '@/src/shared/config';
@@ -67,6 +68,7 @@ export default function ProfileScreen() {
           <Rise index={2}>
             <SettingsGroup>
               <SettingsRow icon="notifications-outline" title={t('profile.notifPrivacy')} subtitle={t('profile.notifPrivacySub')} onPress={() => router.push('/notification-prefs')} />
+              <LockSettingRow role="staff" />
               <SettingsRow icon="flash-outline" title={t('profile.quickReplies')} onPress={() => router.push('/quick-replies')} />
               <SettingsRow icon="document-text-outline" title={t('profile.templates')} onPress={() => router.push('/templates')} />
               <LanguageRow syncProfile={mode === 'live'} last />
