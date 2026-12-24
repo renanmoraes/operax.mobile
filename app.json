@@ -241,12 +241,7 @@
       "url": "https://u.expo.dev/5dcb948b-9371-4830-8324-29ef9a87e4e3",
       "enabled": true,
       "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0,
-      "codeSigningCertificate": "./certs/certificate.pem",
-      "codeSigningMetadata": {
-        "keyid": "main",
-        "alg": "rsa-v1_5-sha256"
-      }
+      "fallbackToCacheTimeout": 0
     }
   }
 }
