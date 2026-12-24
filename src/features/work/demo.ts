@@ -1,4 +1,4 @@
-import type { OsDetail } from '@/src/shared/api/service-orders.api';
+import type { OsDetail, OsType } from '@/src/shared/api/service-orders.api';
 import type { CheckinDay, ClassSession, SessionBooking } from '@/src/shared/api/fitness-staff.api';
 
 /** Dados da demonstração (sem servidor) das telas de trabalho da equipe. */
@@ -37,3 +37,8 @@ export function demoServiceOrders(): OsDetail[] {
     { ...base, id: 'os2', display_code: 'OS-0141', title: 'Instalação de ar-condicionado', status: 'assigned', priority: 'high', due_at: null, description: 'Instalar split 12.000 BTUs na sala.', contact: { id: 'ct2', name: 'Pedro Lima' }, responsible: { id: 'demo', name: 'Você' }, type: { id: 't2', name: 'Instalação' }, vehicle: null, checklist_items: [] },
   ];
 }
+
+export const DEMO_OS_TYPES: OsType[] = [
+  { id: 't1', name: 'Revisão' },
+  { id: 't2', name: 'Instalação' },
+];

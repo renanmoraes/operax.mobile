@@ -124,7 +124,7 @@ function OsDetailScreen() {
             <Text style={styles.section}>{t('os.moveTo')}</Text>
             <View style={styles.wrap}>
               {next.map((s, i) => (
-                <Button key={s} label={t(`os.status.${s}`)} compact variant={i === 0 && s !== 'cancelled' ? 'primary' : s === 'cancelled' ? 'ghost' : 'soft'} onPress={() => setMoving(s)} />
+                <Button key={s} label={t(`os.status.${s}`)} compact variant={s === 'completed' ? 'primary' : s === 'cancelled' ? 'ghost' : 'soft'} onPress={() => setMoving(s)} />
               ))}
             </View>
           </View>
@@ -168,7 +168,7 @@ function OsDetailScreen() {
                 ))}
               </View>
               <View style={styles.wrap}>
-                <Button label={t('os.addPhoto')} icon="camera-outline" compact loading={upload.isPending} onPress={() => void addPhotos(true)} />
+                <Button label={t('os.addPhoto')} icon="camera-outline" compact variant="soft" loading={upload.isPending} onPress={() => void addPhotos(true)} />
                 <Button label={t('os.fromGallery')} icon="images-outline" compact variant="soft" onPress={() => void addPhotos(false)} />
               </View>
             </>
@@ -206,8 +206,8 @@ function ChecklistRow({ item, canCheck, canUpload, busy, onToggle, onPhoto, onSi
       </View>
       {!done && evidence && canUpload ? (
         item.item_type === 'signature'
-          ? <Button label={t('os.sign')} compact onPress={onSign} />
-          : <Button label={t('os.addPhoto')} compact icon="camera-outline" disabled={busy} onPress={onPhoto} />
+          ? <Button label={t('os.sign')} compact variant="soft" icon="create-outline" onPress={onSign} />
+          : <Button label={t('os.addPhoto')} compact variant="soft" icon="camera-outline" disabled={busy} onPress={onPhoto} />
       ) : !evidence && canCheck ? (
         <Button label={done ? t('os.reopenItem') : t('os.markDone')} compact variant={done ? 'ghost' : 'soft'} disabled={busy} onPress={onToggle} />
       ) : null}

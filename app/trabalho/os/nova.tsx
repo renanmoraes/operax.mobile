@@ -8,6 +8,7 @@ import { KEYBOARD_BEHAVIOR } from '@/src/design-system/keyboard';
 import { colors, text } from '@/src/design-system/tokens';
 import { Button, Card, Chip, Field, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
+import { DEMO_OS_TYPES } from '@/src/features/work/demo';
 import { RequirePermission } from '@/src/features/auth/useCan';
 import { RowCard } from '@/src/features/contact/parts';
 import { getActiveApps } from '@/src/shared/api/attendance.api';
@@ -49,7 +50,7 @@ function NewOs() {
     return () => clearTimeout(h);
   }, [search]);
 
-  const typesQ = useQuery({ queryKey: ['work', 'os-types'], queryFn: listServiceOrderTypes, enabled: live, staleTime: 5 * 60_000 });
+  const typesQ = useQuery({ queryKey: ['work', 'os-types', live], queryFn: live ? listServiceOrderTypes : async () => DEMO_OS_TYPES, staleTime: 5 * 60_000 });
   const types = typesQ.data ?? [];
   const chosenType = typeId ?? (types.length === 1 ? types[0].id : null);
   const peopleQ = useQuery({ queryKey: ['work', 'os-people', debounced], queryFn: () => listContacts({ search: debounced, limit: 20 }), enabled: live && !contact && debounced.length >= 2 });

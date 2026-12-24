@@ -66,3 +66,7 @@ Aprovada a 1.2.0, a Apple não aceita mais nenhum envio com esse número. O buil
 ## Já conferido (13/12/2026)
 
 App web com a API local: treino do começo ao fim, sair e continuar, salvar, dois treinos no mesmo dia, comemoração e lista de conquistas, treino inteiro sem rede com reenvio. Telas em 390 e 320 de largura sem sobra. `code-review high` na junção: oito pontos, todos corrigidos e cobertos pelo teste de tela ou unitário (499 testes).
+
+## Prints das lojas (pedido do dono, 23/12/2026)
+
+Ao publicar esta versão, trocar os prints do Google Play e da App Store e acrescentar os das telas novas: a primeira tela com **Minha empresa usa o Operax** e **Sou aluno, paciente ou cliente**, **Resumo do dia**, **Ordens de serviço** com a assinatura do cliente, **Check-ins de agregadores**, **Aulas e presença**, **Estoque** com leitura de código e **Cobrar** na conversa. Os prints de hoje ainda mostram **Sou da equipe** e **Sou cliente**.

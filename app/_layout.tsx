@@ -125,6 +125,8 @@ export default function RootLayout() {
             <Stack.Screen name="pdv/index" options={{ headerShown: false }} />
             <Stack.Screen name="pdv/vendas" options={{ headerShown: false }} />
             <Stack.Screen name="pdv/caixa" options={{ headerShown: false }} />
+            <Stack.Screen name="trabalho" options={{ headerShown: false }} />
+            <Stack.Screen name="eventos/checkin" options={{ headerShown: false }} />
             <Stack.Screen name="visualizar" options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }} />
           </Stack>
           <IncomingBanner />
