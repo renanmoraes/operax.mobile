@@ -5,7 +5,6 @@ import { useTranslation } from 'react-i18next';
 import { locale } from '@/src/i18n';
 import { useEffect, useMemo, useState } from 'react';
 import { RefreshControl, SectionList, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SkeletonList } from '@/src/design-system/Skeleton';
 import { EmptyState, PressableScale, Screen, ScreenHeader } from '@/src/design-system/ui';
 import { colors, radii, shadows, text, typography } from '@/src/design-system/tokens';
@@ -15,6 +14,7 @@ import { phoneLabel } from '@/src/features/agenda/bookingDetails';
 import { contacts as mockContacts } from '@/src/mocks/data';
 import { listContacts } from '@/src/shared/api/contacts.api';
 import { RequirePermission } from '@/src/features/auth/useCan';
+import { useBackAction, useBottomSpace } from '@/src/features/navigation/inBar';
 
 type Person = { id: string; name: string; phone: string | null; email: string | null; tags: string[] };
 
@@ -36,7 +36,8 @@ export default function PatientsScreenGuarded() {
 
 function PatientsScreen() {
   const { t } = useTranslation('inbox');
-  const insets = useSafeAreaInsets();
+  const back = useBackAction();
+  const bottom = useBottomSpace(32);
   const { mode } = useAuth();
   const [search, setSearch] = useState('');
   const [term, setTerm] = useState('');
@@ -83,7 +84,7 @@ function PatientsScreen() {
 
   return (
     <Screen>
-      <ScreenHeader safe title={t('patients.title')} subtitle={total ? t('patients.count', { count: total }) : undefined} onBack={() => router.back()} />
+      <ScreenHeader safe title={t('patients.title')} subtitle={total ? t('patients.count', { count: total }) : undefined} onBack={back} />
       <View style={styles.searchWrap}>
         <View style={styles.search}>
           <Ionicons name="search" size={17} color={colors.textMuted} />
@@ -108,7 +109,7 @@ function PatientsScreen() {
           keyExtractor={(p) => p.id}
           stickySectionHeadersEnabled
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: insets.bottom + 32 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: bottom }}
           refreshControl={mode === 'live' ? <RefreshControl refreshing={query.isFetching && !query.isLoading} onRefresh={() => void query.refetch()} tintColor={colors.primary} /> : undefined}
           renderSectionHeader={({ section }) => <Text style={styles.letter}>{section.title}</Text>}
           ListEmptyComponent={<EmptyState icon="people-outline" title={term ? t('patients.noneFound') : t('patients.noneYet')} subtitle={term ? t('patients.checkName') : t('patients.companyContacts')} />}

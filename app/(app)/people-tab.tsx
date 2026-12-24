@@ -1,4 +1,11 @@
-/** Só segura o lugar da aba de pessoas: tocar nela abre a lista (ver o layout). */
-export default function PeopleTabPlaceholder() {
-  return null;
+import { InBar } from '@/src/features/navigation/inBar';
+import People from '@/app/pacientes/index';
+
+/** Contatos como aba da barra de baixo: a mesma tela do Mais, sem voltar e com a barra embaixo. */
+export default function PeopleTab() {
+  return (
+    <InBar>
+      <People />
+    </InBar>
+  );
 }

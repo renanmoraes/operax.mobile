@@ -1,4 +1,4 @@
-import { Redirect, router, Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '@/src/design-system/tokens';
@@ -49,7 +49,6 @@ export default function AppLayout() {
   const staffBar = useStaffBar();
   const barStyle = (item: BarItem) => (staffBar.bar.includes(item) ? undefined : HIDDEN_ITEM);
   const order = ['inbox/index', ...staffBar.bar.map((i) => BAR_ROUTE[i]), 'more'];
-  const openOnPress = (href: Parameters<typeof router.push>[0]) => ({ tabPress: (e: { preventDefault: () => void }) => { e.preventDefault(); router.push(href); } });
   // Palavras da empresa (Pacientes, Clientes…): um app de terminologia instalado no Operax chega aqui.
   useVocabularySync();
   useSocketEvents({ 'notification.new': () => void qc.invalidateQueries({ queryKey: ['notifications'] }) }, user?.kind === 'staff');
@@ -101,7 +100,7 @@ export default function AppLayout() {
             ),
           }}
         />
-        {/* Abas do meio: aparecem só as escolhidas para esta pessoa; as de tela de trabalho abrem a tela por cima. */}
+        {/* Abas do meio: aparecem só as escolhidas para esta pessoa, e a tela abre dentro da barra. */}
         <Tabs.Screen
           name="pdv-tab"
           options={{
@@ -109,7 +108,6 @@ export default function AppLayout() {
             tabBarItemStyle: barStyle('pdv'),
             tabBarIcon: ({ color, size }) => <Ionicons name="storefront" size={size} color={color as string} />,
           }}
-          listeners={openOnPress('/pdv')}
         />
         <Tabs.Screen
           name="people-tab"
@@ -118,7 +116,6 @@ export default function AppLayout() {
             tabBarItemStyle: barStyle('people'),
             tabBarIcon: ({ color, size }) => <Ionicons name="people" size={size} color={color as string} />,
           }}
-          listeners={openOnPress('/pacientes')}
         />
         <Tabs.Screen
           name="notifications"
@@ -133,27 +130,22 @@ export default function AppLayout() {
         <Tabs.Screen
           name="os-tab"
           options={{ title: t('staff.serviceOrders'), tabBarItemStyle: barStyle('serviceOrders'), tabBarIcon: ({ color, size }) => <Ionicons name="clipboard" size={size} color={color as string} /> }}
-          listeners={openOnPress('/trabalho/os')}
         />
         <Tabs.Screen
           name="stock-tab"
           options={{ title: t('staff.stock'), tabBarItemStyle: barStyle('stock'), tabBarIcon: ({ color, size }) => <Ionicons name="cube" size={size} color={color as string} /> }}
-          listeners={openOnPress('/trabalho/estoque')}
         />
         <Tabs.Screen
           name="classes-tab"
           options={{ title: t('staff.classes'), tabBarItemStyle: barStyle('classes'), tabBarIcon: ({ color, size }) => <Ionicons name="barbell" size={size} color={color as string} /> }}
-          listeners={openOnPress('/trabalho/aulas')}
         />
         <Tabs.Screen
           name="checkins-tab"
           options={{ title: t('staff.checkins'), tabBarItemStyle: barStyle('checkins'), tabBarIcon: ({ color, size }) => <Ionicons name="enter" size={size} color={color as string} /> }}
-          listeners={openOnPress('/trabalho/checkins')}
         />
         <Tabs.Screen
           name="summary-tab"
           options={{ title: t('staff.summary'), tabBarItemStyle: barStyle('summary'), tabBarIcon: ({ color, size }) => <Ionicons name="stats-chart" size={size} color={color as string} /> }}
-          listeners={openOnPress('/trabalho/resumo')}
         />
         <Tabs.Screen
           name="kanban"

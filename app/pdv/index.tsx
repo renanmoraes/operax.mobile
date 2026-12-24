@@ -42,6 +42,7 @@ import { WeighSheet } from '@/src/features/pos/WeighSheet';
 import { getActiveApps } from '@/src/shared/api/attendance.api';
 import { apiMessage, apiStatus, variantFromLabelQr, type PosContact, type PosProduct } from '@/src/shared/api/pos.api';
 import { locale } from '@/src/i18n';
+import { useBackAction, useBottomSpace } from '@/src/features/navigation/inBar';
 
 type Sheet =
   | { kind: 'weigh'; lineId: string }
@@ -66,14 +67,15 @@ export default function PosSaleGuarded() {
 
 /** Com login real, o PDV só abre com o app `pos` instalado na empresa (igual ao web). */
 function PosGate() {
+  const back = useBackAction();
   const { t } = useTranslation('pos');
   const { mode } = useAuth();
   const apps = useQuery({ queryKey: ['active-apps'], enabled: mode === 'live', staleTime: 10 * 60_000, queryFn: getActiveApps });
-  if (mode === 'live' && apps.isPending) return <Screen><TopBar safe title={t('title')} onBack={() => router.back()} /><Loading /></Screen>;
+  if (mode === 'live' && apps.isPending) return <Screen><TopBar safe title={t('title')} onBack={back} /><Loading /></Screen>;
   if (mode === 'live' && apps.isSuccess && !apps.data.includes('pos')) {
     return (
       <Screen>
-        <TopBar safe title={t('title')} onBack={() => router.back()} />
+        <TopBar safe title={t('title')} onBack={back} />
         <EmptyState icon="storefront-outline" title={t('notInstalled')} />
       </Screen>
     );
@@ -85,6 +87,8 @@ function PosSaleScreen() {
   const { t } = useTranslation('pos');
   const { t: tc } = useTranslation('common');
   const insets = useSafeAreaInsets();
+  const back = useBackAction();
+  const bottom = useBottomSpace(14);
   const qc = useQueryClient();
   const client = usePosClient();
   const { mode } = useAuth();
@@ -341,7 +345,7 @@ function PosSaleScreen() {
   if (boot.isPending) {
     return (
       <Screen>
-        <TopBar safe title={t('title')} onBack={() => router.back()} />
+        <TopBar safe title={t('title')} onBack={back} />
         <Loading />
       </Screen>
     );
@@ -349,7 +353,7 @@ function PosSaleScreen() {
   if (boot.isError) {
     return (
       <Screen>
-        <TopBar safe title={t('title')} onBack={() => router.back()} />
+        <TopBar safe title={t('title')} onBack={back} />
         <LoadError error={boot.error} title={t('search.failed')} onRetry={() => void boot.refetch()} />
       </Screen>
     );
@@ -358,7 +362,7 @@ function PosSaleScreen() {
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + 6 }]}>
       <View style={styles.headerRow}>
-        <IconButton icon="chevron-back" onPress={() => router.back()} accessibilityLabel={tc('actions.back')} />
+        {back ? <IconButton icon="chevron-back" onPress={back} accessibilityLabel={tc('actions.back')} /> : null}
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>{t('title')}</Text>
           {usesShift && shift ? (
@@ -443,7 +447,7 @@ function PosSaleScreen() {
         <FlatList
           data={cart}
           keyExtractor={(l) => l.line_id}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: 16, gap: 10 }}
+          contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 4, paddingBottom: cart.length > 0 ? 16 : bottom, gap: 10 }}
           keyboardShouldPersistTaps="handled"
           renderItem={({ item }) => (
             <CartRow
@@ -461,7 +465,7 @@ function PosSaleScreen() {
       )}
 
       {cart.length > 0 && !searching ? (
-        <View style={[styles.register, { paddingBottom: insets.bottom + 14 }]}>
+        <View style={[styles.register, { paddingBottom: bottom }]}>
           {pendingWeigh.length ? (
             <Pressable onPress={() => setSheet({ kind: 'weigh', lineId: pendingWeigh[0].line_id })} accessibilityRole="button" style={styles.weighAlert}>
               <Ionicons name="scale-outline" size={16} color="#fdba74" />
@@ -600,6 +604,7 @@ function PosSaleScreen() {
 }
 
 function SearchResults({ loading, items, term, onPick }: { loading: boolean; items: PosProduct[]; term: string; onPick: (p: PosProduct) => void }) {
+  const bottom = useBottomSpace();
   const { t } = useTranslation('pos');
   if (loading && !items.length) return <Loading />;
   if (!items.length && term.length >= 2 && !loading) return <EmptyState icon="search-outline" title={t('search.none')} />;
@@ -608,7 +613,7 @@ function SearchResults({ loading, items, term, onPick }: { loading: boolean; ite
       data={items}
       keyExtractor={(p) => p.variant_id}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24, gap: 8 }}
+      contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: bottom, gap: 8 }}
       renderItem={({ item: p }) => (
         <PressableScale onPress={() => onPick(p)} accessibilityRole="button" style={styles.result}>
           <View style={styles.resultIcon}>

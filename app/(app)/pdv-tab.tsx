@@ -1,4 +1,11 @@
-/** Só segura o lugar da aba PDV: tocar nela abre a venda (ver o layout). */
-export default function PdvTabPlaceholder() {
-  return null;
+import { InBar } from '@/src/features/navigation/inBar';
+import Pos from '@/app/pdv/index';
+
+/** PDV como aba da barra de baixo: a mesma tela do Mais, sem voltar e com a barra embaixo. */
+export default function PdvTab() {
+  return (
+    <InBar>
+      <Pos />
+    </InBar>
+  );
 }

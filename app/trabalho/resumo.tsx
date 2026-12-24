@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, text } from '@/src/design-system/tokens';
 import { Card, EmptyState, Muted, Screen, StatTile, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
@@ -13,6 +12,7 @@ import { locale } from '@/src/i18n';
 import { getActiveApps } from '@/src/shared/api/attendance.api';
 import { listAllBookings } from '@/src/shared/api/bookings.api';
 import { getConversationsToday, getSalesSummary } from '@/src/shared/api/summary.api';
+import { useBackAction, useBottomSpace } from '@/src/features/navigation/inBar';
 
 export const SUMMARY_PERMS = {
   conversations: ['analytics:view', 'dashboard:operational', 'analytics:read_operational'],
@@ -23,7 +23,8 @@ export const SUMMARY_PERMS = {
 /** Resumo do dia para o dono e o gestor: conversas, vendas e agenda de hoje numa tela só. */
 export default function SummaryScreen() {
   const { t } = useTranslation('work');
-  const insets = useSafeAreaInsets();
+  const back = useBackAction();
+  const bottom = useBottomSpace(24);
   const { mode } = useAuth();
   const live = mode === 'live';
   const can = useCan();
@@ -72,8 +73,8 @@ export default function SummaryScreen() {
 
   return (
     <Screen>
-      <TopBar title={t('summary.title')} onBack={() => router.back()} safe />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
+      <TopBar title={t('summary.title')} onBack={back} safe />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 16, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} />}>
         <Muted>{new Date().toLocaleDateString(locale(), { weekday: 'long', day: '2-digit', month: 'long' })}</Muted>
         {!showConv && !showSales && !showAgenda ? <EmptyState icon="stats-chart-outline" title={t('summary.nothing')} /> : null}
         {showConv ? (

@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, radii, typography } from '@/src/design-system/tokens';
 import { Badge, Button, EmptyState, IconButton, Loading, Screen, Segmented, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
@@ -13,6 +12,7 @@ import { demoServiceOrders } from '@/src/features/work/demo';
 import { OPEN_STATUSES } from '@/src/features/work/os';
 import { listServiceOrders, type OsListItem, type OsPriority } from '@/src/shared/api/service-orders.api';
 import { locale } from '@/src/i18n';
+import { useBackAction, useBottomSpace } from '@/src/features/navigation/inBar';
 
 type Scope = 'mine' | 'open' | 'all';
 const PRIO_TONE: Record<OsPriority, 'neutral' | 'warn' | 'danger'> = { low: 'neutral', normal: 'neutral', high: 'warn', urgent: 'danger', critical: 'danger' };
@@ -29,7 +29,8 @@ export default function OsListGuarded() {
 
 function OsList() {
   const { t } = useTranslation('work');
-  const insets = useSafeAreaInsets();
+  const back = useBackAction();
+  const bottom = useBottomSpace(24);
   const { user, mode } = useAuth();
   const live = mode === 'live';
   const can = useCan();
@@ -58,8 +59,8 @@ function OsList() {
 
   return (
     <Screen>
-      <TopBar title={t('os.title')} onBack={() => router.back()} safe right={can('service_orders:create') ? <IconButton icon="add" accessibilityLabel={t('os.new')} onPress={() => router.push('/trabalho/os/nova')} /> : undefined} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <TopBar title={t('os.title')} onBack={back} safe right={can('service_orders:create') ? <IconButton icon="add" accessibilityLabel={t('os.new')} onPress={() => router.push('/trabalho/os/nova')} /> : undefined} />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled" refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <Segmented value={scope} onChange={(v) => setScope(v as Scope)} options={[{ key: 'mine', label: t('os.mine') }, { key: 'open', label: t('os.open') }, { key: 'all', label: t('os.all') }]} />
         <TextInput value={search} onChangeText={setSearch} placeholder={t('os.search')} placeholderTextColor={colors.textMuted} style={styles.search} accessibilityLabel={t('os.search')} />
         {q.isLoading ? <Loading /> : q.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void q.refetch()} /> : items.length === 0 ? (

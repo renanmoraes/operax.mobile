@@ -3,7 +3,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { confirmDialog, showDialog } from '@/src/design-system/Dialog';
 import { colors, text } from '@/src/design-system/tokens';
 import { Badge, Button, Card, EmptyState, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
@@ -15,6 +14,7 @@ import { demoCheckinDay } from '@/src/features/work/demo';
 import { AGGREGATOR_CHECKINS_EVENT, listAggregatorCheckins, resolveAggregatorCheckin, retryAggregatorCheckin, type AggregatorCheckin, type CheckinStatus } from '@/src/shared/api/fitness-staff.api';
 import { apiMessage } from '@/src/shared/api/pos.api';
 import { useSocketEvents } from '@/src/shared/realtime/socket';
+import { useBackAction, useBottomSpace } from '@/src/features/navigation/inBar';
 
 const TONE: Record<CheckinStatus, 'warn' | 'success' | 'danger' | 'neutral'> = { pending: 'warn', validated: 'success', refused: 'danger', expired: 'danger', resolved: 'neutral' };
 const ORDER: CheckinStatus[] = ['pending', 'refused', 'expired', 'validated', 'resolved'];
@@ -31,7 +31,8 @@ export default function CheckinsScreenGuarded() {
 
 function CheckinsScreen() {
   const { t } = useTranslation('work');
-  const insets = useSafeAreaInsets();
+  const back = useBackAction();
+  const bottom = useBottomSpace(24);
   const { mode } = useAuth();
   const live = mode === 'live';
   const qc = useQueryClient();
@@ -45,8 +46,8 @@ function CheckinsScreen() {
 
   return (
     <Screen>
-      <TopBar title={t('checkins.title')} onBack={() => router.back()} safe />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
+      <TopBar title={t('checkins.title')} onBack={back} safe />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <DayChips value={day} onChange={setDay} />
         {counts ? (
           <View style={styles.counts}>

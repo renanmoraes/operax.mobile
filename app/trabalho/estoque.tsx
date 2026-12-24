@@ -1,9 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BottomSheet } from '@/src/design-system/BottomSheet';
 import { colors, radii, text, typography } from '@/src/design-system/tokens';
 import { Button, EmptyState, Field, IconButton, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
@@ -16,6 +14,7 @@ import { decimalSepOf } from '@/src/shared/format/parseDecimal';
 import { locale } from '@/src/i18n';
 import { apiMessage } from '@/src/shared/api/pos.api';
 import { postCountAdjustment, searchBalances, type StockBalance } from '@/src/shared/api/stock.api';
+import { useBackAction, useBottomSpace } from '@/src/features/navigation/inBar';
 
 const qty = (v: string) => Number(v).toLocaleString(locale(), { maximumFractionDigits: 3 });
 
@@ -36,7 +35,8 @@ export default function StockScreenGuarded() {
 
 function StockScreen() {
   const { t } = useTranslation('work');
-  const insets = useSafeAreaInsets();
+  const back = useBackAction();
+  const bottom = useBottomSpace(24);
   const { mode } = useAuth();
   const live = mode === 'live';
   const can = useCan();
@@ -57,8 +57,8 @@ function StockScreen() {
 
   return (
     <Screen>
-      <TopBar title={t('stock.title')} onBack={() => router.back()} safe right={<IconButton icon="barcode-outline" accessibilityLabel={t('stock.scan')} onPress={() => setScanning(true)} />} />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: insets.bottom + 24, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+      <TopBar title={t('stock.title')} onBack={back} safe right={<IconButton icon="barcode-outline" accessibilityLabel={t('stock.scan')} onPress={() => setScanning(true)} />} />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
         <TextInput value={search} onChangeText={setSearch} placeholder={t('stock.search')} placeholderTextColor={colors.textMuted} style={styles.search} accessibilityLabel={t('stock.search')} autoCorrect={false} />
         {debounced.length < 2 ? (
           <View style={{ gap: 12 }}>
