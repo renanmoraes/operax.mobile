@@ -166,9 +166,19 @@ export async function closeConversation(id: string) {
   return data;
 }
 
+/**
+ * Prazo do envio pelo tamanho: áudio e arquivo pequeno falham logo (a pessoa vê o erro e tenta de novo); vídeo grande no
+ * 4G leva minutos, e desistir antes faria a pessoa enviar de novo e o cliente receber duas vezes.
+ */
+export function mediaTimeoutMs(type: string, size?: number | null): number {
+  if (type.startsWith('audio/')) return 60_000;
+  if (size != null && size < 8 * 1024 * 1024) return 120_000;
+  return 15 * 60_000;
+}
+
 export async function sendMediaMessage(
   conversationId: string,
-  file: { uri: string; name: string; type: string },
+  file: { uri: string; name: string; type: string; size?: number | null },
   caption?: string,
   replyToMessageId?: string | null,
 ): Promise<{ compressing?: boolean }> {
@@ -176,11 +186,10 @@ export async function sendMediaMessage(
   // O servidor lê o multipart em ordem: a citação e a legenda precisam vir ANTES do arquivo.
   if (replyToMessageId) form.append('reply_to_message_id', replyToMessageId);
   if (caption) form.append('caption', caption);
-  await appendUpload(form, 'file', file);
+  await appendUpload(form, 'file', { uri: file.uri, name: file.name, type: file.type });
   const { data } = await api.post(`/api/conversations/${conversationId}/messages/media`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
-    // Vídeo grande no 4G leva minutos. Desistir antes faria a pessoa enviar de novo e o cliente receber duas vezes.
-    timeout: 15 * 60_000,
+    timeout: mediaTimeoutMs(file.type, file.size),
   });
   return data;
 }

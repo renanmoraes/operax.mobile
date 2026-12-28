@@ -1,8 +1,3 @@
-import * as ImagePicker from 'expo-image-picker';
-
-/** O iPhone já entrega o vídeo em H.264 e 720p: sobe mais rápido e o servidor compacta menos. No Android não tem efeito. */
-export const VIDEO_EXPORT = { videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720 };
-
 const MB = 1024 * 1024;
 
 /** Limite em MB do arquivo grande demais, ou null. Foto e vídeo têm folga porque o servidor compacta. */

@@ -25,12 +25,13 @@ export function BoxPassButton() {
   const issue = useMutation({
     mutationFn: () => (mode === 'live' ? issueBoxPass() : Promise.resolve({ url: 'https://app.operax.digital/box/demo', expires_at: new Date(Date.now() + 8 * 3600_000).toISOString() })),
     onSuccess: setPass,
-    onError: (e) => void showDialog({ title: apiMessage(e) ?? t('boxPass.failed'), tone: 'warn' }),
+    // Sem resposta do servidor é a conexão, não o Mural desligado.
+    onError: (e) => void showDialog({ title: apiMessage(e) ?? t((e as { response?: unknown } | null)?.response ? 'boxPass.failed' : 'boxPass.offline'), tone: 'warn' }),
   });
   if (!can('boxPass')) return null;
   return (
     <>
-      <Button label={t('boxPass.button')} icon="qr-code-outline" loading={issue.isPending} onPress={() => issue.mutate()} />
+      <Button label={t('boxPass.button')} variant="soft" icon="qr-code-outline" loading={issue.isPending} onPress={() => issue.mutate()} />
       <BottomSheet visible={Boolean(pass)} onClose={() => setPass(null)} title={t('boxPass.title')}>
         {pass ? (
           <View style={styles.body}>

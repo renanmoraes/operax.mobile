@@ -9,6 +9,7 @@ const work: Shape<typeof pt> = {
     body: 'Pide a la persona que lea el código con la cámara del celular. Vale para un celular, hasta las {{time}}.',
     qrA11y: 'QR de acceso de hoy al mural del box',
     done: 'Listo',
+    offline: 'Sin conexión a internet. Revisa el Wi-Fi o los datos y vuelve a intentarlo.',
     failed: 'No se pudo liberar. Revisa que el mural del box esté activado en el sitio.',
   },
   checkins: {

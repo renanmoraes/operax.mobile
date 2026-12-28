@@ -9,6 +9,7 @@ const work: Shape<typeof pt> = {
     body: 'Ask the person to scan the code with their phone camera. Works on one phone, until {{time}}.',
     qrA11y: "Today's access QR for the gym board",
     done: 'Done',
+    offline: 'No internet connection. Check Wi-Fi or mobile data and try again.',
     failed: 'Could not create the access. Check that the gym board is on in the website.',
   },
   checkins: {

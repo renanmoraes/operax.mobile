@@ -170,6 +170,7 @@ const inbox = {
     demoDocument: 'Documento (demo)',
     demoMedia: 'Mídia (demo)',
     allowCamera: 'Libere a câmera nos ajustes do celular.',
+    uploading: 'Enviando o arquivo… Pode levar alguns minutos se for vídeo.',
     mediaSent: 'Mídia enviada',
     mediaFailed: 'Falha no envio de mídia',
     mediaTooBig: 'Arquivo acima de {{limit}} MB. Envie uma versão menor.',

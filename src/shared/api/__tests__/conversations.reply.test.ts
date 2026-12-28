@@ -48,3 +48,13 @@ describe('responder citando uma mensagem: o que sai para a API', () => {
     expect(form.parts.map(([k]) => k)).toEqual(['file']);
   });
 });
+
+describe('prazo do envio de anexo', () => {
+  it('áudio e arquivo pequeno falham logo; vídeo grande ou sem tamanho tem 15 minutos', () => {
+    const { mediaTimeoutMs } = jest.requireActual('../conversations.api') as typeof import('../conversations.api');
+    expect(mediaTimeoutMs('audio/mp4', 50_000)).toBe(60_000);
+    expect(mediaTimeoutMs('image/jpeg', 2 * 1024 * 1024)).toBe(120_000);
+    expect(mediaTimeoutMs('video/mp4', 60 * 1024 * 1024)).toBe(15 * 60_000);
+    expect(mediaTimeoutMs('video/mp4', null)).toBe(15 * 60_000);
+  });
+});

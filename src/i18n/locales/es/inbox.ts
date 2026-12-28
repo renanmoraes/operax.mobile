@@ -172,6 +172,7 @@ const inbox: Shape<typeof pt> = {
     demoDocument: 'Documento (demo)',
     demoMedia: 'Multimedia (demo)',
     allowCamera: 'Permite la cámara en los ajustes del celular.',
+    uploading: 'Enviando el archivo… Un video puede tardar unos minutos.',
     mediaSent: 'Multimedia enviada',
     mediaFailed: 'Error al enviar la multimedia',
     mediaTooBig: 'Archivo de más de {{limit}} MB. Envía una versión más pequeña.',

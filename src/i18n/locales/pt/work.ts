@@ -7,6 +7,7 @@ const work = {
     body: 'Peça para a pessoa ler o código com a câmera do celular. Vale para um celular, até {{time}}.',
     qrA11y: 'QR de acesso de hoje ao Mural do box',
     done: 'Pronto',
+    offline: 'Sem conexão com a internet. Confira o Wi-Fi ou os dados e tente de novo.',
     failed: 'Não deu para liberar. Confira se o Mural do box está ligado no site.',
   },
   checkins: {

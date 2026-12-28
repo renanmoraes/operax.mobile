@@ -3,7 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { locale } from '@/src/i18n';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, type FlatListProps, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInputInstance, View, AppState, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, FlatList, type FlatListProps, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInputInstance, View, AppState, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { Avatar, Backdrop, Button, IconButton, IconTile, Muted } from '@/src/design-system/ui';
@@ -16,7 +16,7 @@ import { ReplyBar } from '@/src/features/chat/ReplyBar';
 import { ReplyQuote } from '@/src/features/chat/ReplyQuote';
 import { SwipeToReply } from '@/src/features/chat/SwipeToReply';
 import { canReplyNow, quoteRefused } from '@/src/features/chat/replyTarget';
-import { mediaRefusal, tooBigMb, VIDEO_EXPORT } from '@/src/features/chat/mediaUpload';
+import { mediaRefusal, tooBigMb } from '@/src/features/chat/mediaUpload';
 import type { ReplyPreviewContext } from '@/src/features/chat/replyPreview';
 import { QuickReplySuggestions } from '@/src/features/chat/QuickReplySuggestions';
 import { applyQuickReply, filterQuickReplies, resolveQuickReplyVariables, slashTerm } from '@/src/features/chat/quickReplyMatch';
@@ -95,6 +95,8 @@ function ConversationScreen() {
   const can = useCan();
   const qc = useQueryClient();
   const [draft, setDraft] = useState('');
+  // Envio de anexo em andamento: a conversa mostra "Enviando…" e o anexar fica travado, para ninguém mandar duas vezes.
+  const [uploading, setUploading] = useState(false);
   const inputRef = useRef<TextInputInstance>(null);
   const qrTerm = slashTerm(draft);
   const qrQuery = useQuery({
@@ -360,8 +362,14 @@ function ConversationScreen() {
     setSheet(null);
   };
 
+  const upload: typeof sendMediaMessage = async (...args) => {
+    setUploading(true);
+    try { return await sendMediaMessage(...args); } finally { setUploading(false); }
+  };
+
   const pickAndSend = async (kind: 'image' | 'document' | 'camera') => {
     setSheet(null);
+    if (uploading) return;
     if (mode === 'mock') {
       showToast(kind === 'document' ? t('conversation.demoDocument') : t('conversation.demoMedia'));
       return;
@@ -384,11 +392,10 @@ function ConversationScreen() {
           }
         }
         const res = kind === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images', 'videos'], quality: 0.85, ...VIDEO_EXPORT })
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images', 'videos'], quality: 0.85 })
           : await ImagePicker.launchImageLibraryAsync({
               mediaTypes: ['images', 'videos'],
               quality: 0.85,
-              ...VIDEO_EXPORT,
             });
         if (res.canceled || !res.assets?.[0]) return;
         const asset = res.assets[0];
@@ -397,12 +404,13 @@ function ConversationScreen() {
           showToast(t('conversation.mediaTooBig', { limit }), 'error');
           return;
         }
-        ({ compressing = false } = await sendMediaMessage(
+        ({ compressing = false } = await upload(
           id,
           {
             uri: asset.uri,
             name: asset.fileName || `media.${asset.mimeType?.includes('video') ? 'mp4' : 'jpg'}`,
             type: asset.mimeType || 'image/jpeg',
+            size: asset.fileSize,
           },
           undefined,
           takeReply(),
@@ -416,12 +424,13 @@ function ConversationScreen() {
           showToast(t('conversation.mediaTooBig', { limit }), 'error');
           return;
         }
-        ({ compressing = false } = await sendMediaMessage(
+        ({ compressing = false } = await upload(
           id,
           {
             uri: asset.uri,
             name: asset.name,
             type: asset.mimeType || 'application/octet-stream',
+            size: asset.size,
           },
           undefined,
           takeReply(),
@@ -881,16 +890,24 @@ function ConversationScreen() {
         </>
       ) : (
         <>
+        {uploading ? (
+          <View style={styles.uploadingBar} accessibilityLiveRegion="polite">
+            <ActivityIndicator size="small" color={colors.textSoft} />
+            <Text style={styles.uploadingText}>{t('conversation.uploading')}</Text>
+          </View>
+        ) : null}
         {activeReply ? <ReplyBar reply={activeReply} context={replyContext} onCancel={() => setReplyTo(null)} /> : null}
         <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, 10) }, activeReply && styles.composerUnderReply]}>
           {actions.length ? (
           <Pressable
             onPress={() => setSheet('attach')}
+            disabled={uploading}
             style={styles.attachBtn}
             accessibilityRole="button"
-            accessibilityLabel={isHub ? t('conversation.hub.attachA11y') : t('conversation.attachA11y')}
+            accessibilityLabel={uploading ? t('conversation.uploading') : isHub ? t('conversation.hub.attachA11y') : t('conversation.attachA11y')}
+            accessibilityState={{ disabled: uploading, busy: uploading }}
           >
-            <Ionicons name="add" size={24} color={colors.primary} />
+            {uploading ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="add" size={24} color={colors.primary} />}
           </Pressable>
           ) : null}
           {can('quickReplies') ? (
@@ -1155,6 +1172,8 @@ const styles = StyleSheet.create({
   },
   /** Com a barra "Respondendo a" em cima, o campo cola nela: sem canto arredondado nem sombra própria. */
   composerUnderReply: { borderTopLeftRadius: 0, borderTopRightRadius: 0, shadowOpacity: 0, elevation: 0 },
+  uploadingBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.cardBg },
+  uploadingText: { flexShrink: 1, color: colors.textSoft, fontSize: 13 },
   attachBtn: {
     width: 44,
     height: 44,
