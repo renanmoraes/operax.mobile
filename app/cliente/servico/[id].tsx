@@ -10,6 +10,7 @@ import { showDialog } from '@/src/design-system/Dialog';
 import { colors, typography } from '@/src/design-system/tokens';
 import { Badge, Body, Button, Card, Muted } from '@/src/design-system/ui';
 import { PortalPage, errorText } from '@/src/features/portal/PortalPage';
+import { OrderNotes, QuoteHistory, QuoteWhatChanged } from '@/src/features/portal/QuoteChanges';
 import { QUOTE_TONE, centsToMoney, orderStatus, shortDate } from '@/src/features/portal/format';
 import { downloadServiceOrderPdf } from '@/src/features/portal/orderPdf';
 import { usePortalScope, usePortalServiceOrder, useRefreshPortalHome } from '@/src/features/portal/usePortal';
@@ -90,6 +91,9 @@ export default function ServiceDetailScreen() {
 
           <OrderTracking order={order} occurrences={data?.occurrences} evidence={data?.evidence} />
 
+          <OrderNotes notes={data?.notes} />
+          {quote ? <QuoteWhatChanged quote={quote} /> : null}
+
           {version ? (
             <Card style={{ gap: 4 }}>
               <View style={styles.between}>
@@ -98,10 +102,13 @@ export default function ServiceDetailScreen() {
               </View>
               {version.items.map((it, i) => (
                 <View key={i} style={[styles.between, styles.item]}>
-                  <Body style={{ flex: 1 }}>
+                  <View style={{ flex: 1, paddingVertical: 6 }}>
+                  <Body>
                     {it.description}
                     {it.quantity !== 1 ? <Text style={{ color: colors.textMuted }}>{` · ${it.quantity}${it.unit ? ` ${it.unit}` : ''}`}</Text> : null}
                   </Body>
+                  {it.note ? <Muted>{t('services.note', { text: it.note })}</Muted> : null}
+                  </View>
                   <Text style={styles.itemValue}>{centsToMoney(it.total_cents)}</Text>
                 </View>
               ))}
@@ -130,6 +137,7 @@ export default function ServiceDetailScreen() {
             </View>
           ) : null}
           {version ? <Button label={t('services.pdf')} icon="document-text-outline" variant="soft" loading={pdfBusy} onPress={() => void openPdf()} /> : null}
+          {quote ? <QuoteHistory quote={quote} /> : null}
         </>
       ) : null}
 

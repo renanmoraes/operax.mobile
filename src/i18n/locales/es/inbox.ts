@@ -174,6 +174,8 @@ const inbox: Shape<typeof pt> = {
     allowCamera: 'Permite la cámara en los ajustes del celular.',
     mediaSent: 'Multimedia enviada',
     mediaFailed: 'Error al enviar la multimedia',
+    mediaTooBig: 'Archivo de más de {{limit}} MB. Envía una versión más pequeña.',
+    videoCompressing: 'Video recibido. Sale en cuanto se comprima, después de los próximos mensajes.',
     blocked24h: 'Fuera de la ventana de 24 h: usa un mensaje activo',
     blockedClaim: 'Toma la atención para enviar',
     pixSent: 'Clave Pix enviada',

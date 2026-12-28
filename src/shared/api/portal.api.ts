@@ -107,6 +107,19 @@ export type PortalOrder = {
   can_respond: boolean;
   can_approve: boolean;
 };
+/** Uma linha do orçamento antes ou depois de uma alteração. */
+export type QuoteChangeSide = { description: string; quantity: number; unit: string; unit_price_cents: number; discount_cents: number; total_cents: number; note?: string };
+export type QuoteChange = { kind: 'added' | 'removed' | 'changed'; description: string; detail: string; before: QuoteChangeSide | null; after: QuoteChangeSide | null };
+export type QuoteHistoryEntry = {
+  version_no: number;
+  at: string | null;
+  total_cents: number;
+  /** Total da última versão que o cliente recebeu antes desta. */
+  previous_total_cents?: number | null;
+  status: 'pending' | 'accepted' | 'declined' | 'superseded';
+  registered_by_company: boolean;
+  changes: QuoteChange[];
+};
 export type PortalQuote = {
   company: { name: string };
   order: { code: string; kind: 'quote' | 'work'; title: string; vehicle: string | null; customer_first_name: string };
@@ -116,9 +129,12 @@ export type PortalQuote = {
     id: string;
     version_no: number;
     total_cents: number;
-    items: { category: string; description: string; quantity: number; unit: string | null; unit_price_cents: number; total_cents: number }[];
+    items: { category: string; description: string; quantity: number; unit: string | null; unit_price_cents: number; total_cents: number; note?: string }[];
     responded_at: string | null;
   } | null;
+  /** Da versão mais nova para a mais antiga. Servidor antigo não manda. */
+  history?: QuoteHistoryEntry[];
+  notes?: { body: string; at: string }[];
 };
 export type PortalDocument = { id: string; title: string; kind: string; released_at: string | null; has_file: boolean };
 export type PortalReminder = { id: string; title: string; next_at: string | null; last_sent_at: string | null; dismissed: boolean };
@@ -202,7 +218,7 @@ export const portalSendChat = async (text: string) => void (await api.post(`${BA
 export const portalChatMedia = async (messageId: string) => (await api.get(`${BASE}/me/chat/media/${messageId}`)).data as { url: string };
 
 // ---- Serviços e o resto do portal (mesmas rotas do portal web)
-export const portalServiceOrder = async (id: string) => (await api.get(`${BASE}/me/service-orders/${id}`)).data as { order: PortalOrder; quote: PortalQuote | null } & Partial<OrderTracking>;
+export const portalServiceOrder = async (id: string) => (await api.get(`${BASE}/me/service-orders/${id}`)).data as { order: PortalOrder; quote: PortalQuote | null; notes?: PortalQuote['notes'] } & Partial<OrderTracking>;
 export const portalRespondQuote = async (id: string, body: { version_id: string; decision: 'accepted' | 'declined' }) =>
   (await api.post(`${BASE}/me/service-orders/${id}/quote`, body)).data as { state: 'accepted' | 'declined'; already: boolean };
 export const portalApproveOrder = async (id: string) => (await api.post(`${BASE}/me/service-orders/${id}/approve`, {})).data as { id: string; display_code: string; status: string };

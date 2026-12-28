@@ -174,6 +174,8 @@ const inbox: Shape<typeof pt> = {
     allowCamera: 'Allow the camera in your phone settings.',
     mediaSent: 'Media sent',
     mediaFailed: 'Failed to send media',
+    mediaTooBig: 'File over {{limit}} MB. Send a smaller version.',
+    videoCompressing: 'Video received. It goes out once compressed, after your next messages.',
     blocked24h: 'Outside the 24 h window: use a template message',
     blockedClaim: 'Take the conversation to send',
     pixSent: 'Pix key sent',
