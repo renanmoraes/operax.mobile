@@ -71,6 +71,8 @@ export const PERMS = {
   serviceOrders: 'service_orders:read',
   aggregatorCheckins: 'fitness:aggregator_checkins',
   boxPass: 'fitness:box_pass',
+  /** A tela Check-ins abre para quem vê os check-ins ou só libera o Mural do box (o instrutor). */
+  checkinsScreen: ['fitness:aggregator_checkins', 'fitness:box_pass'],
   fitnessClasses: 'fitness:read',
   stock: 'inventory:read',
   pixKeysManage: 'conversations:manage_pix_keys',

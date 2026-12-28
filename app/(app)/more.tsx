@@ -24,7 +24,7 @@ const WORK: { id: 'agenda' | 'summary' | 'serviceOrders' | 'aggregatorCheckins' 
   { id: 'newProduct', href: '/produtos/novo', icon: 'cube-outline', perm: 'productsManage', app: 'inventory-catalog' },
   { id: 'eventCheckin', href: '/eventos/checkin', icon: 'qr-code-outline', perm: 'eventsCheckin', app: 'events' },
   { id: 'serviceOrders', href: '/trabalho/os', icon: 'clipboard-outline', perm: 'serviceOrders', app: 'service-orders' },
-  { id: 'aggregatorCheckins', href: '/trabalho/checkins', icon: 'enter-outline', perm: 'aggregatorCheckins', app: 'fitness' },
+  { id: 'aggregatorCheckins', href: '/trabalho/checkins', icon: 'enter-outline', perm: 'checkinsScreen', app: 'fitness' },
   { id: 'fitnessClasses', href: '/trabalho/aulas', icon: 'barbell-outline', perm: 'fitnessClasses', app: 'fitness' },
   { id: 'stock', href: '/trabalho/estoque', icon: 'cube-outline', perm: 'stock', app: 'inventory-catalog' },
   { id: 'patients', href: '/pacientes', icon: 'people-outline', perm: 'contacts' },

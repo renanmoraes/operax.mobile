@@ -3,13 +3,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { colors, motion, shadows, text, zIndex } from './tokens';
+import { toastDuration } from './toastDuration';
 import type { IconName } from './ui';
 
 export type ToastTone = 'success' | 'error' | 'info';
 
 export type ToastState = { message: string; tone: ToastTone; icon?: IconName } | null;
 
-/** Guarda o aviso atual e some com ele sozinho depois de `ms`. */
+/** Guarda o aviso atual e some com ele sozinho; o tempo cresce com o texto (`toastDuration`). */
 export function useToast(ms = 2200) {
   const [toast, setToast] = useState<ToastState>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -18,7 +19,7 @@ export function useToast(ms = 2200) {
     (message: string, tone: ToastTone = 'success', icon?: IconName) => {
       if (timer.current) clearTimeout(timer.current);
       setToast({ message, tone, icon });
-      timer.current = setTimeout(() => setToast(null), ms);
+      timer.current = setTimeout(() => setToast(null), toastDuration(message, tone, ms));
     },
     [ms],
   );

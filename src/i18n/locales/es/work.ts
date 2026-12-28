@@ -4,6 +4,7 @@ import type pt from '../pt/work';
 const work: Shape<typeof pt> = {
   day: { today: 'Hoy', yesterday: 'Ayer', tomorrow: 'Mañana', loadFailed: 'No se pudo cargar. Revisa la conexión.', retry: 'Intentar de nuevo' },
   boxPass: {
+    onlyHint: 'Aquí liberas el mural del box para quien no tiene check-in. La lista de check-ins es para quien tiene ese permiso.',
     button: 'Liberar hoy',
     title: 'Liberado por hoy',
     body: 'Pide a la persona que lea el código con la cámara del celular. Vale para un celular, hasta las {{time}}.',

@@ -38,11 +38,13 @@ import {
   getConversationMessages,
   markConversationRead,
   releaseConversation,
+  retryConversationMessage,
   sendMediaMessage,
   sendTextMessage,
   type ApiReplyPreview,
 } from '@/src/shared/api/conversations.api';
 import { mapApiConversation, mapApiMessage } from '@/src/features/inbox/mapConversation';
+import { apiMessage } from '@/src/shared/api/pos.api';
 import { unreadFromLists } from '@/src/features/inbox/useTeamConversations';
 import { useConversationRoom, useSocketEvents } from '@/src/shared/realtime/socket';
 import * as DocumentPicker from 'expo-document-picker';
@@ -97,6 +99,8 @@ function ConversationScreen() {
   const [draft, setDraft] = useState('');
   // Envio de anexo em andamento: a conversa mostra "Enviando…" e o anexar fica travado, para ninguém mandar duas vezes.
   const [uploading, setUploading] = useState(false);
+  // Mensagem que está sendo reenviada agora (o botão Reenviar dela vira um indicador).
+  const [retryingId, setRetryingId] = useState<string | null>(null);
   const inputRef = useRef<TextInputInstance>(null);
   const qrTerm = slashTerm(draft);
   const qrQuery = useQuery({
@@ -692,10 +696,52 @@ function ConversationScreen() {
             </Pressable>
           );
   };
+  const retryMessage = async (item: Message) => {
+    if (retryingId) return;
+    setRetryingId(item.id);
+    try {
+      await retryConversationMessage(item.conversationId || id, item.id);
+      showToast(t('failure.retried'));
+      await liveQuery.refetch();
+    } catch (e) {
+      showToast(apiMessage(e) ?? t('failure.retryFailed'), 'error');
+    } finally {
+      setRetryingId(null);
+    }
+  };
+  // Envio que falhou: o motivo embaixo da bolha e, quando reenviar resolve, o botão Reenviar (como no site).
+  const failureLine = (item: Message) => {
+    if (!item.failure) return null;
+    const canRetry = item.failure.retriable && canSend && mode === 'live' && !composeBlock;
+    return (
+      <View style={styles.failureRow} accessibilityLiveRegion="polite">
+        <Ionicons name="alert-circle" size={14} color={colors.dangerText} />
+        <Text style={styles.failureText}>{item.failure.label}</Text>
+        {canRetry ? (
+          <Pressable
+            onPress={() => void retryMessage(item)}
+            disabled={retryingId !== null}
+            accessibilityRole="button"
+            accessibilityLabel={t('failure.retry')}
+            hitSlop={8}
+            style={({ pressed }) => [styles.failureRetry, pressed && { opacity: 0.6 }]}
+          >
+            {retryingId === item.id ? <ActivityIndicator size="small" color={colors.primary} /> : <Ionicons name="refresh" size={14} color={colors.primary} />}
+            <Text style={styles.failureRetryText}>{t('failure.retry')}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    );
+  };
   // Arrastar o balão para o meio da tela responde a ele (só onde dá para responder).
   const renderBody = ({ item }: { item: Message }) => (
     <SwipeToReply direction={item.direction === 'out' ? -1 : 1} enabled={replyEnabled && !!item.quotable} onReply={() => startReply(item)} highlighted={highlightId === item.id}>
-      {renderBubble({ item })}
+      {item.failure ? (
+        <View style={{ gap: 4, alignItems: item.direction === 'out' ? 'flex-end' : 'flex-start' }}>
+          {renderBubble({ item })}
+          {failureLine(item)}
+        </View>
+      ) : renderBubble({ item })}
     </SwipeToReply>
   );
   const renderMessage = ({ item }: { item: Message }) => {
@@ -1174,6 +1220,10 @@ const styles = StyleSheet.create({
   composerUnderReply: { borderTopLeftRadius: 0, borderTopRightRadius: 0, shadowOpacity: 0, elevation: 0 },
   uploadingBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border, backgroundColor: colors.cardBg },
   uploadingText: { flexShrink: 1, color: colors.textSoft, fontSize: 13 },
+  failureRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '82%' },
+  failureText: { flexShrink: 1, color: colors.dangerText, fontSize: 12.5 },
+  failureRetry: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28, paddingHorizontal: 6 },
+  failureRetryText: { color: colors.primary, fontSize: 13, fontFamily: typography.fontFamilyBold },
   attachBtn: {
     width: 44,
     height: 44,

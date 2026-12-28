@@ -1,5 +1,5 @@
 import type { QuoteChange, QuoteChangeSide } from '@/src/shared/api/portal.api';
-import { changeLines, versionStatus } from '../quoteChangeText';
+import { answeredByCompany, changeLines, versionStatus } from '../quoteChangeText';
 
 jest.mock('@/src/i18n', () => ({
   __esModule: true,
@@ -22,6 +22,24 @@ describe('o que mudou no orçamento', () => {
     expect(changeLines(change(side(), null))).toEqual(['change.removed|1 un|R$ 100,00']);
   });
   it('versão registrada pela empresa não diz que a pessoa aprovou', () => {
-    expect(versionStatus({ status: 'accepted', registered_by_company: true })).toBe('versionStatus.company');
+    expect(versionStatus({ status: 'accepted', registered_by_company: true })).toBe('versionStatus.companyAccepted');
+    expect(versionStatus({ status: 'declined', registered_by_company: true })).toBe('versionStatus.companyDeclined');
+    expect(versionStatus({ status: 'accepted', registered_by_company: false })).toBe('versionStatus.accepted');
+  });
+  it('versão pendente de orçamento encerrado ou em ajuste não pede resposta', () => {
+    expect(versionStatus({ status: 'pending', registered_by_company: false }, 'awaiting')).toBe('versionStatus.pending');
+    expect(versionStatus({ status: 'pending', registered_by_company: false }, 'closed')).toBe('versionStatus.unanswered');
+    expect(versionStatus({ status: 'pending', registered_by_company: false }, 'revising')).toBe('versionStatus.unanswered');
+  });
+  it('troca de categoria usa a frase do servidor em vez de "Alterado"', () => {
+    expect(changeLines({ ...change(side(), side()), detail: 'passou para peça' })).toEqual(['Passou para peça']);
+    expect(changeLines(change(side(), side()))).toEqual(['change.other']);
+  });
+  it('sabe quando a resposta da versão atual foi registrada pela empresa', () => {
+    const entry = { at: null, total_cents: 0, status: 'accepted' as const, changes: [] };
+    const version = { id: 'v', version_no: 2, total_cents: 0, items: [], responded_at: null };
+    expect(answeredByCompany({ version, history: [{ ...entry, version_no: 2, registered_by_company: true }, { ...entry, version_no: 1, registered_by_company: false }] })).toBe(true);
+    expect(answeredByCompany({ version, history: [{ ...entry, version_no: 2, registered_by_company: false }] })).toBe(false);
+    expect(answeredByCompany({ version: null, history: [] })).toBe(false);
   });
 });

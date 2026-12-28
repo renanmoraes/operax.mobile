@@ -4,6 +4,7 @@ import type { ApiConversation, ApiMessage } from '@/src/shared/api/conversations
 import type { Conversation, Message } from '@/src/mocks/data';
 import { quotableFrom } from '@/src/features/chat/replyTarget';
 import { locationFrom } from '@/src/features/chat/location';
+import { sendFailure } from '@/src/features/chat/sendFailure';
 
 function formatTime(iso?: string | null): string {
   if (!iso) return '';
@@ -64,6 +65,8 @@ export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
     ...(m.reply_to ? { replyTo: m.reply_to } : {}),
     ...(quotable ? { quotable } : {}),
   };
+  // Mensagem da equipe que não saiu: a bolha diz o motivo e oferece Reenviar quando reenviar resolve.
+  if (base.direction === 'out' && base.status === 'failed') base.failure = sendFailure(m.payload_json);
   return m.conversation_id && m.conversation_id !== conversationId ? { ...base, otherConversation: { channel: m.source_channel ?? null, connectionId: m.source_connection_id ?? null } } : base;
 }
 

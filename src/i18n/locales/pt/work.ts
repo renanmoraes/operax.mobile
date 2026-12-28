@@ -2,6 +2,7 @@
 const work = {
   day: { today: 'Hoje', yesterday: 'Ontem', tomorrow: 'Amanhã', loadFailed: 'Não deu para carregar. Confira a internet.', retry: 'Tentar de novo' },
   boxPass: {
+    onlyHint: 'Aqui você libera o Mural do box para quem não tem check-in. A lista de check-ins fica com quem tem essa permissão.',
     button: 'Liberar hoje',
     title: 'Liberado por hoje',
     body: 'Peça para a pessoa ler o código com a câmera do celular. Vale para um celular, até {{time}}.',

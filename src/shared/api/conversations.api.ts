@@ -84,6 +84,12 @@ export type ApiMessage = {
   payload_json?: ({ pix?: { key: string; key_type: string; holder_name: string }; caption?: string; filename?: string } & Record<string, unknown>) | null;
 };
 
+/** Reenvia uma mensagem que falhou: a mesma bolha volta para a fila. */
+export async function retryConversationMessage(conversationId: string, messageId: string) {
+  const { data } = await api.post(`/api/conversations/${conversationId}/messages/${messageId}/retry`);
+  return data as { queued: boolean };
+}
+
 export async function listConversations(params?: Record<string, unknown>) {
   const { data } = await api.get('/api/conversations', { params });
   return data as { data: ApiConversation[]; total: number; page: number; limit: number };

@@ -7,7 +7,7 @@ import { confirmDialog, showDialog } from '@/src/design-system/Dialog';
 import { colors, text } from '@/src/design-system/tokens';
 import { Badge, Button, Card, EmptyState, Loading, Muted, Screen, TopBar } from '@/src/design-system/ui';
 import { useAuth } from '@/src/features/auth/AuthContext';
-import { RequirePermission } from '@/src/features/auth/useCan';
+import { RequirePermission, useCan } from '@/src/features/auth/useCan';
 import { instantClock, localDateKey } from '@/src/features/agenda/wallClock';
 import { BoxPassButton } from '@/src/features/work/BoxPassButton';
 import { DayChips } from '@/src/features/work/DayChips';
@@ -24,7 +24,7 @@ const ORDER: CheckinStatus[] = ['pending', 'refused', 'expired', 'validated', 'r
 export default function CheckinsScreenGuarded() {
   const { t } = useTranslation('work');
   return (
-    <RequirePermission need="fitness:aggregator_checkins" title={t('checkins.title')}>
+    <RequirePermission need="checkinsScreen" title={t('checkins.title')}>
       <CheckinsScreen />
     </RequirePermission>
   );
@@ -37,28 +37,30 @@ function CheckinsScreen() {
   const { mode } = useAuth();
   const live = mode === 'live';
   const qc = useQueryClient();
+  // Quem só libera o Mural do box (o instrutor) entra aqui para o botão, sem ver a lista de quem entrou.
+  const seesList = useCan()('aggregatorCheckins');
   const [day, setDay] = useState(localDateKey());
   const key = ['work', 'checkins', mode, day];
-  const q = useQuery({ queryKey: key, queryFn: () => (live ? listAggregatorCheckins(day) : Promise.resolve(demoCheckinDay(day))) });
+  const q = useQuery({ queryKey: key, enabled: seesList, queryFn: () => (live ? listAggregatorCheckins(day) : Promise.resolve(demoCheckinDay(day))) });
   // O servidor avisa quando a lista muda; recarrega na hora.
-  useSocketEvents({ [AGGREGATOR_CHECKINS_EVENT]: () => void qc.invalidateQueries({ queryKey: ['work', 'checkins'] }) }, live);
+  useSocketEvents({ [AGGREGATOR_CHECKINS_EVENT]: () => void qc.invalidateQueries({ queryKey: ['work', 'checkins'] }) }, live && seesList);
   const items = q.data?.items ?? [];
   const counts = q.data?.counts;
 
   return (
     <Screen>
       <TopBar title={t('checkins.title')} onBack={back} safe />
-      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
-        <DayChips value={day} onChange={setDay} />
+      <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={seesList ? <RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} /> : undefined}>
+        {seesList ? <DayChips value={day} onChange={setDay} /> : <Muted>{t('boxPass.onlyHint')}</Muted>}
         <BoxPassButton />
-        {counts ? (
+        {!seesList ? null : counts ? (
           <View style={styles.counts}>
             {ORDER.filter((s) => counts[s] > 0).map((s) => (
               <Badge key={s} label={`${t(`checkins.status.${s}`)} · ${counts[s]}`} tone={TONE[s]} />
             ))}
           </View>
         ) : null}
-        {q.isLoading ? <Loading /> : q.isError ? (
+        {!seesList ? null : q.isLoading ? <Loading /> : q.isError ? (
           <EmptyState icon="cloud-offline-outline" title={t('checkins.failed')} actionLabel={t('checkins.retry')} onAction={() => void q.refetch()} />
         ) : items.length === 0 ? (
           <EmptyState icon="enter-outline" title={t('checkins.empty')} />

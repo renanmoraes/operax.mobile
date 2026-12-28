@@ -67,7 +67,7 @@ export function QuoteHistory({ quote }: { quote: PortalQuote }) {
             <Text style={styles.strong}>{t('services.version', { number: entry.version_no })}</Text>
             <Text style={styles.strong}>{centsToMoney(entry.total_cents)}</Text>
           </View>
-          <Muted>{[versionStatus(entry), shortDate(entry.at)].filter(Boolean).join(' · ')}</Muted>
+          <Muted>{[versionStatus(entry, quote.state), shortDate(entry.at)].filter(Boolean).join(' · ')}</Muted>
           <ChangeList changes={entry.changes} />
         </View>
       ))}

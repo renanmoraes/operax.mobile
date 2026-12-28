@@ -61,7 +61,7 @@ export function useStaffBar() {
   if (can('serviceOrders') && has('service-orders')) available.add('serviceOrders');
   if (can('stock') && has('inventory-catalog')) available.add('stock');
   if (can('fitnessClasses') && has('fitness')) available.add('classes');
-  if (can('aggregatorCheckins') && has('fitness')) available.add('checkins');
+  if (can('checkinsScreen') && has('fitness')) available.add('checkins');
   if (can('summary')) available.add('summary');
   if (can('kanban')) available.add('kanban');
 

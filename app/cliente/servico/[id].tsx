@@ -11,6 +11,7 @@ import { colors, typography } from '@/src/design-system/tokens';
 import { Badge, Body, Button, Card, Muted } from '@/src/design-system/ui';
 import { PortalPage, errorText } from '@/src/features/portal/PortalPage';
 import { OrderNotes, QuoteHistory, QuoteWhatChanged } from '@/src/features/portal/QuoteChanges';
+import { answeredByCompany } from '@/src/features/portal/quoteChangeText';
 import { QUOTE_TONE, centsToMoney, orderStatus, shortDate } from '@/src/features/portal/format';
 import { downloadServiceOrderPdf } from '@/src/features/portal/orderPdf';
 import { usePortalScope, usePortalServiceOrder, useRefreshPortalHome } from '@/src/features/portal/usePortal';
@@ -63,6 +64,9 @@ export default function ServiceDetailScreen() {
   const quote = data?.quote;
   const version = quote?.version;
   const status = order ? orderStatus(order) : null;
+  const byCompany = answeredByCompany(quote);
+  const quoteKey = quote ? (byCompany && (quote.state === 'accepted' || quote.state === 'declined') ? (`${quote.state}ByCompany` as const) : quote.state) : null;
+  const quoteLabel = quoteKey ? t(`services.quote.${quoteKey}`) : '';
 
   return (
     <PortalPage title={order?.display_code ?? t('services.title')} loading={q.isLoading} error={q.isError || (!q.isLoading && !data) ? errorText(q.error, t('services.notFound')) : null} onRetry={() => void q.refetch()}>
@@ -98,7 +102,7 @@ export default function ServiceDetailScreen() {
             <Card style={{ gap: 4 }}>
               <View style={styles.between}>
                 <Text style={styles.eyebrow}>{t('services.whatWillBeDone')}</Text>
-                {quote ? <Badge label={t(`services.quote.${quote.state}`)} tone={QUOTE_TONE[quote.state]} /> : null}
+                {quote ? <Badge label={quoteLabel} tone={QUOTE_TONE[quote.state]} /> : null}
               </View>
               {version.items.map((it, i) => (
                 <View key={i} style={[styles.between, styles.item]}>
@@ -129,7 +133,7 @@ export default function ServiceDetailScreen() {
             </View>
           ) : null}
           {quote?.state === 'revising' ? <Card><Body>{t('services.revising')}</Body></Card> : null}
-          {version?.responded_at ? <Muted>{t('services.respondedOn', { date: shortDate(version.responded_at) })}</Muted> : null}
+          {version?.responded_at ? <Muted>{t(byCompany ? 'services.companyRespondedOn' : 'services.respondedOn', { date: shortDate(version.responded_at) })}</Muted> : null}
           {order.can_approve ? (
             <View style={{ gap: 10 }}>
               <Button label={t('services.approveService')} icon="checkmark" loading={legacy.isPending} onPress={() => legacy.mutate()} />
