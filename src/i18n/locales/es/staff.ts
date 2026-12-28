@@ -30,7 +30,7 @@ const staff: Shape<typeof pt> = {
       agenda: { title: '$t(vocab:agenda)', hint: 'Turnos del día y de la semana' },
       summary: { title: 'Resumen del día', hint: 'Conversaciones, ventas y agenda de hoy' },
       serviceOrders: { title: 'Órdenes de servicio', hint: 'Abrir, avanzar, foto y firma' },
-      aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quién entró por TotalPass o Wellhub' },
+      aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quién entró por TotalPass o Wellhub', hintBoxPass: 'Libera el mural del box por hoy' },
       fitnessClasses: { title: 'Clases y asistencia', hint: 'Clases del día, asistencia y entrenamiento' },
       stock: { title: 'Inventario', hint: 'Saldo por código de barras y conteo' },
       notifications: { title: 'Avisos', hint: 'Avisos de Operax y de las conversaciones' },

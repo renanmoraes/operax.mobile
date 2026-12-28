@@ -108,7 +108,7 @@ export type PortalOrder = {
   can_approve: boolean;
 };
 /** Uma linha do orçamento antes ou depois de uma alteração. */
-export type QuoteChangeSide = { description: string; quantity: number; unit: string; unit_price_cents: number; discount_cents: number; total_cents: number; note?: string };
+export type QuoteChangeSide = { /** Servidor a partir da 2.200.10. */ category?: 'part' | 'labor'; description: string; quantity: number; unit: string; unit_price_cents: number; discount_cents: number; total_cents: number; note?: string };
 export type QuoteChange = { kind: 'added' | 'removed' | 'changed'; description: string; detail: string; before: QuoteChangeSide | null; after: QuoteChangeSide | null };
 export type QuoteHistoryEntry = {
   version_no: number;

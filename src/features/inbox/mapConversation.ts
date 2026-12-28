@@ -66,7 +66,12 @@ export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
     ...(quotable ? { quotable } : {}),
   };
   // Mensagem da equipe que não saiu: a bolha diz o motivo e oferece Reenviar quando reenviar resolve.
-  if (base.direction === 'out' && base.status === 'failed') base.failure = sendFailure(m.payload_json);
+  // Cancelada pela equipe: diz que foi cancelada, sem Reenviar. Apagada não ganha linha (nem o servidor reenvia).
+  if (base.direction === 'out' && !m.deleted_at) {
+    const template = m.message_type === 'template' || !!m.template_name;
+    if (m.status === 'failed') base.failure = { ...sendFailure(m.payload_json), template };
+    else if (m.status === 'cancelled') base.failure = { label: String(i18n.t('inbox:failure.cancelled')), retriable: false, template };
+  }
   return m.conversation_id && m.conversation_id !== conversationId ? { ...base, otherConversation: { channel: m.source_channel ?? null, connectionId: m.source_connection_id ?? null } } : base;
 }
 

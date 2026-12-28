@@ -169,7 +169,12 @@ it('mensagem que falhou ou não saiu não aparece como entregue', () => {
 it('mensagem da equipe que falhou traz o motivo e se dá para reenviar', () => {
   const base = { id: 'm11', direction: 'outbound', message_type: 'video', body_text: null, status: 'failed' };
   const failed = mapApiMessage({ ...base, payload_json: { reason: 'video_compactacao_falhou', meta_error_message: 'Falha ao compactar o vídeo.' } }, 'c1');
-  expect(failed.failure).toEqual({ label: 'Falha ao compactar o vídeo.', retriable: true });
+  expect(failed.failure).toMatchObject({ retriable: true, template: false });
+  expect(failed.failure?.label).toBeTruthy();
+  // Cancelada: diz que foi cancelada, sem Reenviar. Apagada: sem linha de falha.
+  expect(mapApiMessage({ ...base, status: 'cancelled' }, 'c1').failure).toMatchObject({ retriable: false });
+  expect(mapApiMessage({ ...base, deleted_at: '2026-12-28T10:00:00Z' }, 'c1').failure).toBeUndefined();
+  expect(mapApiMessage({ ...base, message_type: 'template', template_name: 'lembrete' }, 'c1').failure?.template).toBe(true);
   expect(mapApiMessage({ ...base, status: 'delivered' }, 'c1').failure).toBeUndefined();
   expect(mapApiMessage({ ...base, direction: 'inbound' }, 'c1').failure).toBeUndefined();
 });

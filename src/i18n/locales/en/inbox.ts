@@ -367,6 +367,11 @@ const inbox: Shape<typeof pt> = {
     cannotQuote: 'Could not reply to that message. It may have been deleted. Cancel the reply and send again.',
   },
   failure: {
+    reason_video_nao_compactado: 'The video could not be compressed. Send a shorter clip.',
+    reason_video_compactacao_falhou: 'The video compression failed.',
+    reason_contato_bloqueado: 'Blocked contact: the message is not sent.',
+    reason_contato_fora_do_automatico: 'Contact opted out of automation: automatic messages are not sent.',
+    cancelled: 'Sending cancelled',
     generic: 'The message was not sent.',
     retry: 'Resend',
     retryFailed: 'Could not resend now. Try again in a moment.',

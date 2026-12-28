@@ -52,7 +52,7 @@ export type Message = {
   /** Como esta mensagem aparece se alguém a citar. Ausente = não dá para responder a ela (sem id da Meta, apagada, reação…). */
   quotable?: ApiReplyPreview;
   /** Envio que falhou: o motivo e se dá para reenviar. Só nas que a equipe mandou. */
-  failure?: { label: string; retriable: boolean };
+  failure?: { label: string; retriable: boolean; /** Template: o reenvio não depende da janela de 24 h. */ template?: boolean };
 };
 
 export type Contact = {

@@ -133,7 +133,7 @@ export default function ServiceDetailScreen() {
             </View>
           ) : null}
           {quote?.state === 'revising' ? <Card><Body>{t('services.revising')}</Body></Card> : null}
-          {version?.responded_at ? <Muted>{t(byCompany ? 'services.companyRespondedOn' : 'services.respondedOn', { date: shortDate(version.responded_at) })}</Muted> : null}
+          {version?.responded_at ? <Muted>{t(byCompany ? (quote?.state === 'declined' ? 'services.companyDeclinedOn' : 'services.companyAcceptedOn') : 'services.respondedOn', { date: shortDate(version.responded_at) })}</Muted> : null}
           {order.can_approve ? (
             <View style={{ gap: 10 }}>
               <Button label={t('services.approveService')} icon="checkmark" loading={legacy.isPending} onPress={() => legacy.mutate()} />

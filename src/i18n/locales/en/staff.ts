@@ -30,7 +30,7 @@ const staff: Shape<typeof pt> = {
       agenda: { title: '$t(vocab:agenda)', hint: 'Bookings for today and the week' },
       summary: { title: 'Today at a glance', hint: 'Today\'s conversations, sales and schedule' },
       serviceOrders: { title: 'Work orders', hint: 'Open, move forward, photo and signature' },
-      aggregatorCheckins: { title: 'Aggregator check-ins', hint: 'Who came in through TotalPass or Wellhub' },
+      aggregatorCheckins: { title: 'Aggregator check-ins', hint: 'Who came in through TotalPass or Wellhub', hintBoxPass: 'Unlock the box board for today' },
       fitnessClasses: { title: 'Classes and attendance', hint: 'Today\'s classes, attendance and class workout' },
       stock: { title: 'Stock', hint: 'Balance by barcode and stock count' },
       notifications: { title: 'Alerts', hint: 'Operax and conversation alerts' },

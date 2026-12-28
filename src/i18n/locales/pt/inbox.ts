@@ -365,6 +365,11 @@ const inbox = {
     cannotQuote: 'Não deu para responder a essa mensagem. Ela pode ter sido apagada. Cancele a resposta e envie de novo.',
   },
   failure: {
+    reason_video_nao_compactado: 'Não deu para compactar o vídeo. Envie um trecho menor.',
+    reason_video_compactacao_falhou: 'Falha ao compactar o vídeo.',
+    reason_contato_bloqueado: 'Contato bloqueado: a mensagem não sai.',
+    reason_contato_fora_do_automatico: 'Contato fora do automático: mensagem automática não sai.',
+    cancelled: 'Envio cancelado',
     generic: 'A mensagem não foi enviada.',
     retry: 'Reenviar',
     retryFailed: 'Não deu para reenviar agora. Tente de novo em instantes.',

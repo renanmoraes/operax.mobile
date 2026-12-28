@@ -17,13 +17,14 @@ export function changeLines(change: QuoteChange): string[] {
   }
   const lines: string[] = [];
   if (before.description.trim().toLowerCase() !== after.description.trim().toLowerCase()) lines.push(t('change.renamed', { from: before.description }));
+  if (before.category && after.category && before.category !== after.category) lines.push(t(`change.category_${after.category}`));
   if (before.quantity !== after.quantity || before.unit !== after.unit) lines.push(t('change.quantity', { from: amount(before), to: amount(after) }));
   if (before.unit_price_cents !== after.unit_price_cents) lines.push(t('change.price', { from: centsToMoney(before.unit_price_cents), to: centsToMoney(after.unit_price_cents) }));
   if (before.discount_cents !== after.discount_cents) lines.push(t('change.discount', { from: centsToMoney(before.discount_cents), to: centsToMoney(after.discount_cents) }));
   if ((before.note ?? '') !== (after.note ?? '')) lines.push(after.note ? t('note', { text: after.note }) : t('change.noteRemoved'));
   if (lines.length) return lines;
-  // O que a tela não sabe montar no idioma da pessoa (troca entre peça e mão de obra, passou a ser cobrado):
-  // a frase do servidor diz o que foi, e é melhor que um "Alterado" vazio.
+  // Servidor antigo não manda a categoria: a frase dele diz o que mudou (troca entre peça e mão de obra),
+  // e é melhor que um "Alterado" vazio.
   const detail = change.detail?.trim();
   return [detail ? detail.charAt(0).toUpperCase() + detail.slice(1) : t('change.other')];
 }

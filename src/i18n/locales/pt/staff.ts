@@ -28,7 +28,7 @@ const staff = {
       agenda: { title: '$t(vocab:agenda)', hint: 'Horários marcados do dia e da semana' },
       summary: { title: 'Resumo do dia', hint: 'Conversas, vendas e agenda de hoje' },
       serviceOrders: { title: 'Ordens de serviço', hint: 'Abrir, mudar etapa, foto e assinatura' },
-      aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quem entrou pela TotalPass ou pela Wellhub' },
+      aggregatorCheckins: { title: 'Check-ins de agregadores', hint: 'Quem entrou pela TotalPass ou pela Wellhub', hintBoxPass: 'Libere o Mural do box por hoje' },
       fitnessClasses: { title: 'Aulas e presença', hint: 'Aulas do dia, presença e treino da turma' },
       stock: { title: 'Estoque', hint: 'Saldo pelo código de barras e contagem' },
       notifications: { title: 'Avisos', hint: 'Avisos do Operax e das conversas' },

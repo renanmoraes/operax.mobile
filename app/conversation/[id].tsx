@@ -700,7 +700,7 @@ function ConversationScreen() {
     if (retryingId) return;
     setRetryingId(item.id);
     try {
-      await retryConversationMessage(item.conversationId || id, item.id);
+      await retryConversationMessage(id, item.id);
       showToast(t('failure.retried'));
       await liveQuery.refetch();
     } catch (e) {
@@ -712,7 +712,9 @@ function ConversationScreen() {
   // Envio que falhou: o motivo embaixo da bolha e, quando reenviar resolve, o botão Reenviar (como no site).
   const failureLine = (item: Message) => {
     if (!item.failure) return null;
-    const canRetry = item.failure.retriable && canSend && mode === 'live' && !composeBlock;
+    // Só a mensagem desta conversa (a rota de reenvio é da conversa aberta). Template não depende da janela de 24 h
+    // nem de assumir a conversa (o servidor não confere, e o site oferece); mensagem comum segue o que trava o envio.
+    const canRetry = item.failure.retriable && canSend && mode === 'live' && !item.otherConversation && (item.failure.template ? !hubClosed : !composeBlock);
     return (
       <View style={styles.failureRow} accessibilityLiveRegion="polite">
         <Ionicons name="alert-circle" size={14} color={colors.dangerText} />

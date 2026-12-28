@@ -63,7 +63,10 @@ export default function MoreScreen() {
   const { bar } = useStaffBar();
   const unread = useUnreadNotifications();
   // O que já está na barra de baixo não se repete aqui.
-  const work = WORK.filter((item) => (!item.perm || can(item.perm)) && !bar.includes(BAR_OF[item.id] as BarItem) && (!item.app || mode !== 'live' || (apps.data ?? []).includes(item.app)));
+  // Quem só libera o Mural do box (sem ver os check-ins) entra por Check-ins para o botão, a não ser que já o tenha em Aulas.
+  const boxPassOnly = !can('aggregatorCheckins') && can('boxPass');
+  const allowed = (item: (typeof WORK)[number]) => (item.id === 'aggregatorCheckins' ? can('aggregatorCheckins') || (boxPassOnly && !can('fitnessClasses')) : !item.perm || can(item.perm));
+  const work = WORK.filter((item) => allowed(item) && !bar.includes(BAR_OF[item.id] as BarItem) && (!item.app || mode !== 'live' || (apps.data ?? []).includes(item.app)));
 
   return (
     <Screen>
@@ -96,7 +99,7 @@ export default function MoreScreen() {
               <Rise index={2}>
                 <SettingsGroup>
                   {work.map((item, i) => (
-                    <SettingsRow key={item.href} icon={item.icon} title={t(`more.items.${item.id}.title`)} subtitle={t(`more.items.${item.id}.hint`)} right={item.id === 'notifications' && unread > 0 ? <Badge label={String(unread)} tone="warn" /> : undefined} onPress={() => router.push(item.href as never)} last={i === work.length - 1} />
+                    <SettingsRow key={item.href} icon={item.icon} title={t(`more.items.${item.id}.title`)} subtitle={item.id === 'aggregatorCheckins' && boxPassOnly ? t('more.items.aggregatorCheckins.hintBoxPass') : t(`more.items.${item.id}.hint`)} right={item.id === 'notifications' && unread > 0 ? <Badge label={String(unread)} tone="warn" /> : undefined} onPress={() => router.push(item.href as never)} last={i === work.length - 1} />
                   ))}
                 </SettingsGroup>
               </Rise>

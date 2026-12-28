@@ -367,6 +367,11 @@ const inbox: Shape<typeof pt> = {
     cannotQuote: 'No se pudo responder a ese mensaje. Puede que se haya eliminado. Cancela la respuesta y envía de nuevo.',
   },
   failure: {
+    reason_video_nao_compactado: 'No se pudo comprimir el video. Envía un fragmento más corto.',
+    reason_video_compactacao_falhou: 'Falló la compresión del video.',
+    reason_contato_bloqueado: 'Contacto bloqueado: el mensaje no sale.',
+    reason_contato_fora_do_automatico: 'Contacto fuera del automático: los mensajes automáticos no salen.',
+    cancelled: 'Envío cancelado',
     generic: 'El mensaje no se envió.',
     retry: 'Reenviar',
     retryFailed: 'No se pudo reenviar ahora. Intenta de nuevo en un momento.',

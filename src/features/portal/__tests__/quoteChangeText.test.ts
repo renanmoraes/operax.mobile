@@ -31,7 +31,10 @@ describe('o que mudou no orçamento', () => {
     expect(versionStatus({ status: 'pending', registered_by_company: false }, 'closed')).toBe('versionStatus.unanswered');
     expect(versionStatus({ status: 'pending', registered_by_company: false }, 'revising')).toBe('versionStatus.unanswered');
   });
-  it('troca de categoria usa a frase do servidor em vez de "Alterado"', () => {
+  it('troca de categoria sai no idioma da pessoa quando o servidor manda a categoria', () => {
+    expect(changeLines({ ...change(side({ category: 'labor' }), side({ category: 'part' })), detail: 'passou para peça' })).toEqual(['change.category_part']);
+  });
+  it('servidor antigo: troca de categoria usa a frase dele em vez de "Alterado"', () => {
     expect(changeLines({ ...change(side(), side()), detail: 'passou para peça' })).toEqual(['Passou para peça']);
     expect(changeLines(change(side(), side()))).toEqual(['change.other']);
   });
