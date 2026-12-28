@@ -1,6 +1,14 @@
 /** Textos em português (base) das telas de trabalho da equipe que vieram do site. As chaves valem para todos os idiomas. */
 const work = {
   day: { today: 'Hoje', yesterday: 'Ontem', tomorrow: 'Amanhã', loadFailed: 'Não deu para carregar. Confira a internet.', retry: 'Tentar de novo' },
+  boxPass: {
+    button: 'Liberar hoje',
+    title: 'Liberado por hoje',
+    body: 'Peça para a pessoa ler o código com a câmera do celular. Vale para um celular, até {{time}}.',
+    qrA11y: 'QR de acesso de hoje ao Mural do box',
+    done: 'Pronto',
+    failed: 'Não deu para liberar. Confira se o Mural do box está ligado no site.',
+  },
   checkins: {
     title: 'Check-ins de agregadores',
     empty: 'Nenhum check-in neste dia.',

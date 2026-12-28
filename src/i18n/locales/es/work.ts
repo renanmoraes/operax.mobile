@@ -3,6 +3,14 @@ import type pt from '../pt/work';
 
 const work: Shape<typeof pt> = {
   day: { today: 'Hoy', yesterday: 'Ayer', tomorrow: 'Mañana', loadFailed: 'No se pudo cargar. Revisa la conexión.', retry: 'Intentar de nuevo' },
+  boxPass: {
+    button: 'Liberar hoy',
+    title: 'Liberado por hoy',
+    body: 'Pide a la persona que lea el código con la cámara del celular. Vale para un celular, hasta las {{time}}.',
+    qrA11y: 'QR de acceso de hoy al mural del box',
+    done: 'Listo',
+    failed: 'No se pudo liberar. Revisa que el mural del box esté activado en el sitio.',
+  },
   checkins: {
     title: 'Check-ins de agregadores',
     empty: 'Ningún check-in en este día.',

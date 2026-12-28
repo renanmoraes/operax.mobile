@@ -37,6 +37,12 @@ export async function retryAggregatorCheckin(id: string): Promise<AggregatorChec
 export async function resolveAggregatorCheckin(id: string): Promise<void> {
   await api.post(`/api/apps/fitness/aggregators/checkins/${id}/resolve`, {});
 }
+// ---- Mural do box: "Liberar hoje" (permissão fitness:box_pass)
+export type BoxPass = { url: string; expires_at: string };
+export async function issueBoxPass(): Promise<BoxPass> {
+  const { data } = await api.post('/api/apps/fitness/box-board/passes', {});
+  return data as BoxPass;
+}
 /** Aviso do servidor de que a lista mudou (sala da empresa). */
 export const AGGREGATOR_CHECKINS_EVENT = 'fitness:aggregator_checkins';
 
