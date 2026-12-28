@@ -2,6 +2,9 @@
 module.exports = {
   preset: 'jest-expo',
   testMatch: ['**/__tests__/**/*.test.ts', '**/__tests__/**/*.test.tsx'],
+  // Worktrees de outras sessões (.claude/worktrees) e o modelo antigo do create-expo-app (operax/) não são o app.
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/.claude/', '<rootDir>/operax/'],
+  modulePathIgnorePatterns: ['<rootDir>/.claude/', '<rootDir>/operax/'],
   moduleNameMapper: {
     '^@/(.*)$': '<rootDir>/$1',
   },
