@@ -9,6 +9,7 @@ import { Badge, Button, Card, EmptyState, Loading, Muted, Screen, TopBar } from 
 import { useAuth } from '@/src/features/auth/AuthContext';
 import { RequirePermission } from '@/src/features/auth/useCan';
 import { instantClock, localDateKey } from '@/src/features/agenda/wallClock';
+import { BoxPassButton } from '@/src/features/work/BoxPassButton';
 import { DayChips } from '@/src/features/work/DayChips';
 import { demoCheckinDay } from '@/src/features/work/demo';
 import { AGGREGATOR_CHECKINS_EVENT, listAggregatorCheckins, resolveAggregatorCheckin, retryAggregatorCheckin, type AggregatorCheckin, type CheckinStatus } from '@/src/shared/api/fitness-staff.api';
@@ -49,6 +50,7 @@ function CheckinsScreen() {
       <TopBar title={t('checkins.title')} onBack={back} safe />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 14, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <DayChips value={day} onChange={setDay} />
+        <BoxPassButton />
         {counts ? (
           <View style={styles.counts}>
             {ORDER.filter((s) => counts[s] > 0).map((s) => (

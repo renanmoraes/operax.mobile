@@ -3,6 +3,14 @@ import type pt from '../pt/work';
 
 const work: Shape<typeof pt> = {
   day: { today: 'Today', yesterday: 'Yesterday', tomorrow: 'Tomorrow', loadFailed: 'Could not load. Check your connection.', retry: 'Try again' },
+  boxPass: {
+    button: 'Let in for today',
+    title: 'Access for today',
+    body: 'Ask the person to scan the code with their phone camera. Works on one phone, until {{time}}.',
+    qrA11y: "Today's access QR for the gym board",
+    done: 'Done',
+    failed: 'Could not create the access. Check that the gym board is on in the website.',
+  },
   checkins: {
     title: 'Aggregator check-ins',
     empty: 'No check-ins on this day.',

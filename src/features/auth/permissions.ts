@@ -70,6 +70,7 @@ export const PERMS = {
   summary: ['analytics:view', 'dashboard:operational', 'analytics:read_operational', 'pos:reports', 'scheduling:read_all', 'scheduling:read_own'],
   serviceOrders: 'service_orders:read',
   aggregatorCheckins: 'fitness:aggregator_checkins',
+  boxPass: 'fitness:box_pass',
   fitnessClasses: 'fitness:read',
   stock: 'inventory:read',
   pixKeysManage: 'conversations:manage_pix_keys',

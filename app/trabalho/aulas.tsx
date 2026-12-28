@@ -8,6 +8,7 @@ import { useAuth } from '@/src/features/auth/AuthContext';
 import { RequirePermission } from '@/src/features/auth/useCan';
 import { instantClock, localDateKey } from '@/src/features/agenda/wallClock';
 import { RowCard } from '@/src/features/contact/parts';
+import { BoxPassButton } from '@/src/features/work/BoxPassButton';
 import { DayChips } from '@/src/features/work/DayChips';
 import { demoSessions } from '@/src/features/work/demo';
 import { listClassSessions } from '@/src/shared/api/fitness-staff.api';
@@ -36,6 +37,7 @@ function ClassesScreen() {
       <TopBar title={t('classes.title')} onBack={back} safe />
       <ScrollView contentContainerStyle={{ padding: 20, gap: 10, paddingBottom: bottom, maxWidth: 720, width: '100%', alignSelf: 'center' }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} />}>
         <DayChips value={day} onChange={setDay} future />
+        <BoxPassButton />
         {q.isLoading ? <Loading /> : q.isError ? <EmptyState icon="cloud-offline-outline" title={t('day.loadFailed')} actionLabel={t('day.retry')} onAction={() => void q.refetch()} /> : items.length === 0 ? (
           <EmptyState icon="barbell-outline" title={t('classes.empty')} />
         ) : (
