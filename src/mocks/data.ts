@@ -53,6 +53,8 @@ export type Message = {
   quotable?: ApiReplyPreview;
   /** Envio que falhou: o motivo e se dá para reenviar. Só nas que a equipe mandou. */
   failure?: { label: string; retriable: boolean; /** Template: o reenvio não depende da janela de 24 h. */ template?: boolean };
+  /** Excluída por alguém da equipe (só gestor recebe o conteúdo dela). */
+  deleted?: boolean;
 };
 
 export type Contact = {

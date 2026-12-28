@@ -12,7 +12,7 @@ type Payload = Record<string, unknown> | null | undefined;
 /** Recusas do Operax em que reenviar não resolve: a bolha mostra o motivo e não oferece o botão. */
 const NO_RETRY_REASONS = new Set(['contato_bloqueado', 'contato_fora_do_automatico', 'video_nao_compactado']);
 /** Recusas do Operax com frase própria no idioma da pessoa (a do servidor é em português). */
-const KNOWN_REASONS = new Set([...NO_RETRY_REASONS, 'video_compactacao_falhou']);
+const KNOWN_REASONS = new Set([...NO_RETRY_REASONS, 'video_compactacao_falhou', 'destino_sem_whatsapp', 'sem_numero_whatsapp']);
 
 /** Códigos da Meta com frase própria; `true` = reenviar pode dar certo sem mexer em nada antes. */
 const META_CODES: Record<number, boolean> = {

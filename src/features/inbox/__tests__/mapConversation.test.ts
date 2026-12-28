@@ -172,8 +172,18 @@ it('mensagem da equipe que falhou traz o motivo e se dá para reenviar', () => {
   expect(failed.failure).toMatchObject({ retriable: true, template: false });
   expect(failed.failure?.label).toBeTruthy();
   // Cancelada: diz que foi cancelada, sem Reenviar. Apagada: sem linha de falha.
-  expect(mapApiMessage({ ...base, status: 'cancelled' }, 'c1').failure).toMatchObject({ retriable: false });
-  expect(mapApiMessage({ ...base, deleted_at: '2026-12-28T10:00:00Z' }, 'c1').failure).toBeUndefined();
+  // Como o cancelamento grava: status cancelled + deleted_at; para quem não é gestor o tipo chega como 'deleted'.
+  const cancelled = mapApiMessage({ ...base, status: 'cancelled', deleted_at: '2026-12-28T10:00:00Z', message_type: 'deleted' }, 'c1');
+  expect(cancelled.failure).toBeUndefined();
+  expect(cancelled.body).toBe('Envio cancelado');
+  // Gestor recebe o conteúdo: linha "Envio cancelado", sem Reenviar.
+  expect(mapApiMessage({ ...base, status: 'cancelled', deleted_at: '2026-12-28T10:00:00Z' }, 'c1').failure).toMatchObject({ label: 'Envio cancelado', retriable: false });
+  // Falha apagada: sem linha de falha, mas marcada como excluída.
+  const gone = mapApiMessage({ ...base, deleted_at: '2026-12-28T10:00:00Z' }, 'c1');
+  expect(gone.failure).toBeUndefined();
+  expect(gone.deleted).toBe(true);
+  // Modelo de autenticação: o código não fica guardado, não tem Reenviar.
+  expect(mapApiMessage({ ...base, message_type: 'template', template_name: 'codigo', payload_json: { meta_error: 131000, components: [{ type: 'omitido' }] } }, 'c1').failure?.retriable).toBe(false);
   expect(mapApiMessage({ ...base, message_type: 'template', template_name: 'lembrete' }, 'c1').failure?.template).toBe(true);
   expect(mapApiMessage({ ...base, status: 'delivered' }, 'c1').failure).toBeUndefined();
   expect(mapApiMessage({ ...base, direction: 'inbound' }, 'c1').failure).toBeUndefined();

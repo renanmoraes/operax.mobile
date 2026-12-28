@@ -58,6 +58,8 @@ export function mediaIdFrom(m: Pick<ApiMessage, 'media_id' | 'media_url'>): stri
 const STATUS: Record<string, Message['status']> = { pending: 'sending', queued: 'sending', accepted: 'sent', sent: 'sent', delivered: 'delivered', read: 'read', played: 'read', failed: 'failed', cancelled: 'failed' };
 
 export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
+  const withOther = (msg: Message): Message =>
+    m.conversation_id && m.conversation_id !== conversationId ? { ...msg, otherConversation: { channel: m.source_channel ?? null, connectionId: m.source_connection_id ?? null } } : msg;
   const quotable = quotableFrom(m, conversationId);
   const base: Message = {
     ...mapApiMessageBase(m, conversationId),
@@ -66,13 +68,26 @@ export function mapApiMessage(m: ApiMessage, conversationId: string): Message {
     ...(quotable ? { quotable } : {}),
   };
   // Mensagem da equipe que não saiu: a bolha diz o motivo e oferece Reenviar quando reenviar resolve.
-  // Cancelada pela equipe: diz que foi cancelada, sem Reenviar. Apagada não ganha linha (nem o servidor reenvia).
-  if (base.direction === 'out' && !m.deleted_at) {
+  if (base.direction === 'out') {
     const template = m.message_type === 'template' || !!m.template_name;
-    if (m.status === 'failed') base.failure = { ...sendFailure(m.payload_json), template };
-    else if (m.status === 'cancelled') base.failure = { label: String(i18n.t('inbox:failure.cancelled')), retriable: false, template };
+    if (m.status === 'cancelled') {
+      // Cancelar o envio também apaga a mensagem: para quem não é gestor ela chega como "apagada". Diz que foi
+      // cancelada, como o site, e nunca oferece Reenviar.
+      if (m.message_type === 'deleted') base.body = String(i18n.t('inbox:failure.cancelled'));
+      else base.failure = { label: String(i18n.t('inbox:failure.cancelled')), retriable: false, template };
+      return withOther(base);
+    }
+    if (m.status === 'failed' && !m.deleted_at) {
+      const failure = sendFailure(m.payload_json);
+      // Modelo de autenticação não guarda o código (só um marcador): o servidor não reenvia.
+      const components = (m.payload_json as { components?: Array<{ type?: string }> } | null | undefined)?.components;
+      const omitted = Array.isArray(components) && components.some((c) => c?.type === 'omitido');
+      base.failure = { ...failure, retriable: failure.retriable && !omitted, template };
+    }
   }
-  return m.conversation_id && m.conversation_id !== conversationId ? { ...base, otherConversation: { channel: m.source_channel ?? null, connectionId: m.source_connection_id ?? null } } : base;
+  // Gestor recebe a mensagem excluída com o conteúdo: o balão avisa que ela foi excluída.
+  if (m.deleted_at && m.message_type !== 'deleted') base.deleted = true;
+  return withOther(base);
 }
 
 function mapApiMessageBase(m: ApiMessage, conversationId: string): Message {

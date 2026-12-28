@@ -711,10 +711,18 @@ function ConversationScreen() {
   };
   // Envio que falhou: o motivo embaixo da bolha e, quando reenviar resolve, o botão Reenviar (como no site).
   const failureLine = (item: Message) => {
+    if (item.deleted && !item.failure) {
+      return (
+        <View style={styles.failureRow}>
+          <Ionicons name="trash-outline" size={14} color={colors.textMuted} />
+          <Text style={styles.deletedText}>{t('failure.deletedByTeam')}</Text>
+        </View>
+      );
+    }
     if (!item.failure) return null;
     // Só a mensagem desta conversa (a rota de reenvio é da conversa aberta). Template não depende da janela de 24 h
     // nem de assumir a conversa (o servidor não confere, e o site oferece); mensagem comum segue o que trava o envio.
-    const canRetry = item.failure.retriable && canSend && mode === 'live' && !item.otherConversation && (item.failure.template ? !hubClosed : !composeBlock);
+    const canRetry = item.failure.retriable && canSend && mode === 'live' && !item.otherConversation && (item.failure.template ? can('templates') && !hubClosed : !composeBlock);
     return (
       <View style={styles.failureRow} accessibilityLiveRegion="polite">
         <Ionicons name="alert-circle" size={14} color={colors.dangerText} />
@@ -738,12 +746,11 @@ function ConversationScreen() {
   // Arrastar o balão para o meio da tela responde a ele (só onde dá para responder).
   const renderBody = ({ item }: { item: Message }) => (
     <SwipeToReply direction={item.direction === 'out' ? -1 : 1} enabled={replyEnabled && !!item.quotable} onReply={() => startReply(item)} highlighted={highlightId === item.id}>
-      {item.failure ? (
-        <View style={{ gap: 4, alignItems: item.direction === 'out' ? 'flex-end' : 'flex-start' }}>
-          {renderBubble({ item })}
-          {failureLine(item)}
-        </View>
-      ) : renderBubble({ item })}
+      {/* Sempre a mesma árvore: a linha de falha aparecer ou sumir (depois do Reenviar) não remonta o balão. */}
+      <View style={{ gap: 4, alignItems: item.direction === 'out' ? 'flex-end' : 'flex-start' }}>
+        {renderBubble({ item })}
+        {failureLine(item)}
+      </View>
     </SwipeToReply>
   );
   const renderMessage = ({ item }: { item: Message }) => {
@@ -1224,6 +1231,7 @@ const styles = StyleSheet.create({
   uploadingText: { flexShrink: 1, color: colors.textSoft, fontSize: 13 },
   failureRow: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '82%' },
   failureText: { flexShrink: 1, color: colors.dangerText, fontSize: 12.5 },
+  deletedText: { flexShrink: 1, color: colors.textMuted, fontSize: 12.5 },
   failureRetry: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 28, paddingHorizontal: 6 },
   failureRetryText: { color: colors.primary, fontSize: 13, fontFamily: typography.fontFamilyBold },
   attachBtn: {
