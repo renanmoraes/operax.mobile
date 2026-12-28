@@ -172,6 +172,8 @@ const inbox = {
     allowCamera: 'Libere a câmera nos ajustes do celular.',
     mediaSent: 'Mídia enviada',
     mediaFailed: 'Falha no envio de mídia',
+    mediaTooBig: 'Arquivo acima de {{limit}} MB. Envie uma versão menor.',
+    videoCompressing: 'Vídeo recebido. Ele sai assim que for compactado, depois das próximas mensagens.',
     blocked24h: 'Fora da janela de 24 h: use uma mensagem ativa',
     blockedClaim: 'Assuma o atendimento para enviar',
     pixSent: 'Chave Pix enviada',

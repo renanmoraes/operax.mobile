@@ -16,6 +16,7 @@ import { ReplyBar } from '@/src/features/chat/ReplyBar';
 import { ReplyQuote } from '@/src/features/chat/ReplyQuote';
 import { SwipeToReply } from '@/src/features/chat/SwipeToReply';
 import { canReplyNow, quoteRefused } from '@/src/features/chat/replyTarget';
+import { mediaRefusal, tooBigMb, VIDEO_EXPORT } from '@/src/features/chat/mediaUpload';
 import type { ReplyPreviewContext } from '@/src/features/chat/replyPreview';
 import { QuickReplySuggestions } from '@/src/features/chat/QuickReplySuggestions';
 import { applyQuickReply, filterQuickReplies, resolveQuickReplyVariables, slashTerm } from '@/src/features/chat/quickReplyMatch';
@@ -366,6 +367,7 @@ function ConversationScreen() {
       return;
     }
     let reply: ApiReplyPreview | null = null;
+    let compressing: boolean | undefined = false;
     // Só depois de escolher o arquivo: quem desiste no seletor continua respondendo.
     const takeReply = () => {
       reply = activeReply;
@@ -382,14 +384,20 @@ function ConversationScreen() {
           }
         }
         const res = kind === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images', 'videos'], quality: 0.85 })
+          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images', 'videos'], quality: 0.85, ...VIDEO_EXPORT })
           : await ImagePicker.launchImageLibraryAsync({
               mediaTypes: ['images', 'videos'],
               quality: 0.85,
+              ...VIDEO_EXPORT,
             });
         if (res.canceled || !res.assets?.[0]) return;
         const asset = res.assets[0];
-        await sendMediaMessage(
+        const limit = tooBigMb(asset.fileSize, asset.mimeType);
+        if (limit) {
+          showToast(t('conversation.mediaTooBig', { limit }), 'error');
+          return;
+        }
+        ({ compressing = false } = await sendMediaMessage(
           id,
           {
             uri: asset.uri,
@@ -398,12 +406,17 @@ function ConversationScreen() {
           },
           undefined,
           takeReply(),
-        );
+        ));
       } else {
         const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true });
         if (res.canceled || !res.assets?.[0]) return;
         const asset = res.assets[0];
-        await sendMediaMessage(
+        const limit = tooBigMb(asset.size, asset.mimeType);
+        if (limit) {
+          showToast(t('conversation.mediaTooBig', { limit }), 'error');
+          return;
+        }
+        ({ compressing = false } = await sendMediaMessage(
           id,
           {
             uri: asset.uri,
@@ -412,15 +425,15 @@ function ConversationScreen() {
           },
           undefined,
           takeReply(),
-        );
+        ));
       }
       armFollow();
       await liveQuery.refetch();
-      showToast(t('conversation.mediaSent'));
+      showToast(t(compressing ? 'conversation.videoCompressing' : 'conversation.mediaSent'));
     } catch (e) {
       const sent = reply as ApiReplyPreview | null;
       restoreReply(sent);
-      showToast(quoteRefused(e, sent?.id) ? t('reply.cannotQuote') : t('conversation.mediaFailed'), 'error');
+      showToast(quoteRefused(e, sent?.id) ? t('reply.cannotQuote') : (mediaRefusal(e) ?? t('conversation.mediaFailed')), 'error');
     }
   };
 

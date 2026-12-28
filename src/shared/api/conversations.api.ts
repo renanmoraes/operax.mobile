@@ -171,7 +171,7 @@ export async function sendMediaMessage(
   file: { uri: string; name: string; type: string },
   caption?: string,
   replyToMessageId?: string | null,
-) {
+): Promise<{ compressing?: boolean }> {
   const form = new FormData();
   // O servidor lê o multipart em ordem: a citação e a legenda precisam vir ANTES do arquivo.
   if (replyToMessageId) form.append('reply_to_message_id', replyToMessageId);
@@ -179,6 +179,8 @@ export async function sendMediaMessage(
   await appendUpload(form, 'file', file);
   const { data } = await api.post(`/api/conversations/${conversationId}/messages/media`, form, {
     headers: { 'Content-Type': 'multipart/form-data' },
+    // Vídeo grande no 4G leva minutos. Desistir antes faria a pessoa enviar de novo e o cliente receber duas vezes.
+    timeout: 15 * 60_000,
   });
   return data;
 }
